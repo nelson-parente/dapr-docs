@@ -28,8 +28,6 @@ spec:
   # Required when not using Microsoft Entra ID Authentication
   - name: connectionString
     value: "Endpoint=sb://{ServiceBusNamespace}.servicebus.windows.net/;SharedAccessKeyName={PolicyName};SharedAccessKey={Key};EntityPath={ServiceBus}"
-  # - name: consumerID # Optional
-  #   value: channel1
   # - name: timeoutInSec # Optional
   #   value: 60
   # - name: handlerTimeoutInSec # Optional
@@ -70,11 +68,10 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
-| `connectionString`   | Y  | Shared access policy connection string for the Service Bus. Required unless using Microsoft Entra ID authentication. | See example above
-| `consumerID`       | N | Consumer ID (consumer tag) organizes one or more consumers into a group. Consumers with the same consumer ID work as one virtual consumer; for example, a message is processed only once by one of the consumers in the group. If the `consumerID` is not provided, the Dapr runtime set it to the Dapr application ID (`appID`) value. | Can be set to string value (such as `"channel1"` in the example above) or string format value (such as `"{podName}"`, etc.). [See all of template tags you can use in your component metadata.]({{% ref "component-schema.md#templated-metadata-values" %}})
+| `connectionString`   | Y*  | Shared access policy connection string for the Service Bus. Required unless using Microsoft Entra ID authentication. Must not be set together with `namespaceName`. | See example above|
 | `namespaceName`| N | Parameter to set the address of the Service Bus namespace, as a fully-qualified domain name. Required if using Microsoft Entra ID authentication. | `"namespace.servicebus.windows.net"` |
 | `timeoutInSec`       | N  | Timeout for sending messages and for management operations. Default: `60` |`30`
-| `handlerTimeoutInSec`| N  |  Timeout for invoking the app's handler. Default: `60` | `30`
+| `handlerTimeoutInSec`| N  |  Timeout for invoking the app's handler. Default: `60`. From 1.18.5, the timeout also bounds inbound resiliency retries: when it expires, Dapr stops retrying and, if the subscription has a [dead-letter topic]({{% ref pubsub-deadletter.md %}}), sends the message there. | `30`|
 | `lockRenewalInSec`      | N  | Defines the frequency at which buffered message locks will be renewed. Default: `20`. | `20`
 | `maxActiveMessages`     | N  | Defines the maximum number of messages to be processing or in the buffer at once. This should be at least as big as the maximum concurrent handlers. Default: `1000` | `2000`
 | `maxConcurrentHandlers` | N  | Defines the maximum number of concurrent message handlers. Default: `0` (unlimited) | `10`
@@ -133,7 +130,8 @@ To set Azure Service Bus metadata when sending a message, set the query paramete
 - `metadata.To`
 - `metadata.ContentType`
 - `metadata.ScheduledEnqueueTimeUtc`
-- `metadata.ReplyToSessionId`
+
+The names are case-sensitive. Dapr adds all other metadata to the `ApplicationProperties` of the Azure Service Bus message. If you set both `metadata.SessionId` and `metadata.PartitionKey`, the two values must be equal.
 
 {{% alert title="Note" color="primary" %}}
 - The `metadata.MessageId` property does not set the `id` property of the cloud event returned by Dapr and should be treated in isolation.

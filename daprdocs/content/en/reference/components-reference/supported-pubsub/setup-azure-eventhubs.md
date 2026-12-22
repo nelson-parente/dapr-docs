@@ -26,9 +26,9 @@ spec:
     # Use connectionString when *not* using Microsoft Entra ID
     - name: connectionString
       value: "Endpoint=sb://{EventHubNamespace}.servicebus.windows.net/;SharedAccessKeyName={PolicyName};SharedAccessKey={Key};EntityPath={EventHub}"
-    # Use eventHubNamespace when using Microsoft Entra ID
-    - name: eventHubNamespace
-      value: "namespace"
+    # Use eventHubNamespace when using Microsoft Entra ID. Do not set both
+    # - name: eventHubNamespace
+    #   value: "namespace"
     - name: consumerID # Optional. If not supplied, the runtime will create one.
       value: "channel1"
     - name: enableEntityManagement
@@ -72,10 +72,11 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `enableEntityManagement` | N | Boolean value to allow management of the EventHub namespace and storage account. Default: `false`                                                                                                                                                                                                                                       | `"true", "false"`
 | `enableInOrderMessageDelivery` | N | Boolean value that controls whether messages are processed in order within each partition. This assumes `partitionKey` is set when publishing to preserve ordering for related messages. Default: `false`.<br><br>When `true`, the component processes one batch at a time in partition order. When `false`, handlers run concurrently. Both modes provide at-least-once delivery and checkpoint only contiguous successfully processed messages. | `"true"`, `"false"`
 | `maxConcurrentHandlers` | N | Applies only when `enableInOrderMessageDelivery` is `false`. Maximum number of outstanding handler invocations per partition. An invocation is outstanding while it runs before succeeding, and after it succeeds if an earlier invocation on the partition has not succeeded yet. The slot is freed once the invocation and every earlier one have succeeded, whether or not the checkpoint has been written. At the limit, the component stops receiving from the partition until a slot frees up. See [Message delivery behavior](#message-delivery-behavior). Must be greater than `0`. Default: `100`. | `"100"`
-| `storageAccountName`  | Y  | Storage account name to use for the checkpoint store.                                                                                                                                                                                                                                                                                   |`"myeventhubstorage"`
+| `getAllMessageProperties` | N | When `true`, Dapr forwards all [custom properties](#receiving-custom-properties) of a message to the app, for all subscriptions of the component. Default: `false` | `"true"`, `"false"`
+| `storageAccountName`  | Y* | Storage account name to use for the checkpoint store. Required to subscribe to a topic.                                                                                                                                                                                                                                                                                   |`"myeventhubstorage"`|
 | `storageAccountKey`   | Y*  | Storage account key for the checkpoint store account.<br>* When using Microsoft Entra ID, it's possible to omit this if the service principal has access to the storage account too.                                                                                                                                                    | `"112233445566778899"`
 | `storageConnectionString`   | Y*  | Connection string for the checkpoint store, alternative to specifying `storageAccountKey`                                                                                                                                                                                                                                               | `"DefaultEndpointsProtocol=https;AccountName=myeventhubstorage;AccountKey=<account-key>"`
-| `storageContainerName` | Y | Storage container name for the storage account name.                                                                                                                                                                                                                                                                                    | `"myeventhubstoragecontainer"`
+| `storageContainerName` | Y* | Storage container name for the storage account name. Required to subscribe to a topic.                                                                                                                                                                                                                                                                                    | `"myeventhubstoragecontainer"`|
 | `resourceGroupName` | N | Name of the resource group the Event Hub namespace is part of. Required when entity management is enabled                                                                                                                                                                                                                               | `"test-rg"`
 | `subscriptionID` | N | Azure subscription ID value. Required when entity management is enabled                                                                                                                                                                                                                                                                 | `"azure subscription id"`
 | `partitionCount` | N | Number of partitions for the new Event Hub namespace. Used only when entity management is enabled. Default: `"1"`                                                                                                                                                                                                                       | `"2"`
@@ -115,6 +116,7 @@ spec:
     - name: partitionCount
       value: "1"
     - name: messageRetentionInDays
+      value: "3"
     # Checkpoint store attributes
     # In this case, we're using Microsoft Entra ID to access the storage account too
     - name: storageAccountName
@@ -199,7 +201,7 @@ See the [documentation](https://docs.microsoft.com/azure/event-hubs/authorize-ac
 
 For every Dapr app that wants to subscribe to events, create an Event Hubs consumer group with the name of the Dapr app ID. For example, a Dapr app running on Kubernetes with `dapr.io/app-id: "myapp"` will need an Event Hubs consumer group named `myapp`.
 
-Note: Dapr passes the name of the consumer group to the Event Hub, so this is not supplied in the metadata.
+Note: To use a consumer group with a different name, set `consumerID` in the component metadata.
 
 ## Entity Management
 
@@ -209,7 +211,7 @@ The Evet Hub name is the `topic` field in the incoming request to publish or sub
 
 Entity management is only possible when using [Microsoft Entra ID Authentication]({{% ref "authenticating-azure.md" %}}) and not using a connection string.
 
-> Dapr passes the name of the consumer group to the Event Hub, so this is not supplied in the metadata.
+> To use a consumer group with a different name, set `consumerID` in the component metadata.
 
 ## Receiving custom properties
 

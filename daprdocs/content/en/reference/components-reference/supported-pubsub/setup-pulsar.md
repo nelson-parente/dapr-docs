@@ -77,38 +77,33 @@ The above example uses secrets as plain strings. It is recommended to use a [sec
 
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
-| host               | Y  | Address of the Pulsar broker. Default is `"localhost:6650"` | `"localhost:6650"` OR `"http://pulsar-pj54qwwdpz4b-pulsar.ap-sg.public.pulsar.com:8080"`|
+| host               | Y  | Address of the Pulsar broker | `"localhost:6650"` OR `"http://pulsar-pj54qwwdpz4b-pulsar.ap-sg.public.pulsar.com:8080"`|
 | listenerName       | N  | Selects which of a broker's [advertised listeners](https://pulsar.apache.org/docs/3.0.x/concepts-multiple-advertised-listeners/) the client connects through, for brokers that expose more than one network endpoint (for example separate internal and external addresses). The value is a single listener **name** that must match one the broker operator defined in its `advertisedListeners` configuration — it is *not* the `<name>:pulsar://<host>:<port>` address map, which is configured on the broker, not in Dapr. Listener names are chosen by the operator; `internal` and `external` are common conventions rather than a fixed set of values. Default: `""` (no listener name is sent and the broker's default listener is used, so behavior is unchanged). | `"external"` |
 | enableTLS          | N  | Verifies the broker's certificate when set to `"true"`. Setting this does not switch the connection to TLS by itself. Use a TLS scheme in `host` (e.g. `pulsar+ssl://broker:6651`) to actually connect over TLS. Without this, `host` defaults to plaintext `pulsar://`. The broker must also have TLS configured. Default: `"false"` | `"true"`, `"false"` |
 | tenant             | N  | The topic tenant within the instance. Tenants are essential to multi-tenancy in Pulsar, and spread across clusters.  Default: `"public"` | `"public"` |
 | consumerID         | N  | Used to set the subscription name or consumer ID.  | Can be set to string value (such as `"channel1"` in the example above) or string format value (such as `"{podName}"`, etc.). [See all of template tags you can use in your component metadata.]({{% ref "component-schema.md#templated-metadata-values" %}})
 | namespace          | N  | The administrative unit of the topic, which acts as a grouping mechanism for related topics.  Default: `"default"` | `"default"`
-| persistent         | N  | Pulsar supports two kinds of topics: [persistent](https://pulsar.apache.org/docs/en/concepts-architecture-overview#persistent-storage) and [non-persistent](https://pulsar.apache.org/docs/en/concepts-messaging/#non-persistent-topics). With persistent topics, all messages are durably persisted on disks (if the broker is not standalone, messages are durably persisted on multiple disks), whereas data for non-persistent topics is not persisted to storage disks.
+| persistent         | N  | Pulsar supports two kinds of topics: [persistent](https://pulsar.apache.org/docs/en/concepts-architecture-overview#persistent-storage) and [non-persistent](https://pulsar.apache.org/docs/en/concepts-messaging/#non-persistent-topics). With persistent topics, all messages are durably persisted on disks (if the broker is not standalone, messages are durably persisted on multiple disks), whereas data for non-persistent topics is not persisted to storage disks. Default: `"true"`| `"true"`, `"false"` |
 | disableBatching | N | disable batching.When batching enabled default batch delay is set to 10 ms and default batch size is 1000 messages,Setting `disableBatching: true` will make the producer to send messages individually. Default: `"false"` | `"true"`, `"false"`|
 | receiverQueueSize | N | Sets the size of the consumer receiver queue. Controls how many messages can be accumulated by the consumer before it is explicitly called to read messages by Dapr. Default: `"1000"` | `"1000"` |
 | redeliveryDelay | N | Delay before redelivering a message that was not acknowledged by the app. Default: `"30s"` | `"30s"`, `"200ms"` |
-| redeliveryDelay | N | Delay before redelivering a message that was not acknowledged by the app. Default: `"30s"` | `"30s"`, `"200ms"` |
-| batchingMaxPublishDelay | N | batchingMaxPublishDelay set the time period within which the messages sent will be batched,if batch messages are enabled. If set to a non zero value, messages will be queued until this time interval or  batchingMaxMessages (see below) or  batchingMaxSize (see below). There are two valid formats, one is the fraction with a unit suffix format, and the other is the pure digital format that is processed as milliseconds. Valid time units are "ns", "us" (or "µs"), "ms", "s", "m", "h". Default: `"10ms"` | `"10ms"`, `"10"`|
+| batchingMaxPublishDelay | N | batchingMaxPublishDelay set the time period within which the messages sent will be batched,if batch messages are enabled. If set to a non zero value, messages will be queued until this time interval or  batchingMaxMessages (see below) or  batchingMaxSize (see below). There are two valid formats, one is the fraction with a unit suffix format, and the other is the pure digital format that is processed as seconds. Valid time units are "ns", "us" (or "µs"), "ms", "s", "m", "h". Default: `"10ms"` | `"10ms"`, `"1s"`|
 | batchingMaxMessages | N | batchingMaxMessages set the maximum number of messages permitted in a batch.If set to a value greater than 1, messages will be queued until this threshold is reached or  batchingMaxSize (see below) has been reached or the batch interval has elapsed. Default: `"1000"` | `"1000"`|
 | batchingMaxSize | N | batchingMaxSize sets the maximum number of bytes permitted in a batch. If set to a value greater than 1, messages will be queued until this threshold is reached or batchingMaxMessages (see above) has been reached or the batch interval has elapsed. Default: `"128KB"` | `"131072"`|
 | compressionType | N | Sets the compression type for messages sent by the producer. Default: `"none"` | `"none"`, `"lz4"`, `"zlib"`, `"zstd"` |
 | compressionLevel | N | Sets the compression level used when `compressionType` is enabled. Default: `"default"` | `"default"`, `"faster"`, `"better"` |
-| <topic-name>.jsonschema          | N  | Enforces JSON schema validation for the configured topic. When CloudEvents wrapping is enabled (the default), the schema registered with the Pulsar Schema Registry is a CloudEvents envelope JSON schema containing the provided schema as the `data` field. See [Publishing & subscribing messages with Cloudevents]({{% ref pubsub-cloudevents.md %}})| |
+| <topic-name>.jsonschema          | N  | Enforces JSON schema validation for the configured topic. Write the schema as an Avro schema definition, as in the example above. Dapr cannot parse a [JSON Schema](https://json-schema.org/) document. When CloudEvents wrapping is enabled (the default), the schema registered with the Pulsar Schema Registry is a CloudEvents envelope JSON schema containing the provided schema as the `data` field. See [Publishing & subscribing messages with Cloudevents]({{% ref pubsub-cloudevents.md %}})| |
 | <topic-name>.avroschema          | N  | Enforces Avro schema validation for the configured topic. When CloudEvents wrapping is enabled (the default), the schema registered with the Pulsar Schema Registry is a CloudEvents envelope Avro schema containing the provided schema as the `data` field. See [Publishing & subscribing messages with Cloudevents]({{% ref pubsub-cloudevents.md %}}) | |
 | <topic-name>.rawschema          | N  | When set to `"true"`, registers the raw message schema (Avro or JSON) directly with the Pulsar Schema Registry instead of wrapping it in a CloudEvents envelope. Use this for topics that exclusively receive raw payloads. Callers must also set the publisher request metadata `rawPayload=true`. See [Publishing & subscribing messages without CloudEvents]({{% ref pubsub-raw.md %}}). Default: `"false"` | `"true"`, `"false"` |
-| compressionType | N | Sets the compression type for messages sent by the producer. Default: `"none"` | `"none"`, `"lz4"`, `"zlib"`, `"zstd"` |
-| compressionLevel | N | Sets the compression level used when `compressionType` is enabled. Default: `"default"` | `"default"`, `"faster"`, `"better"` |
-| <topic-name>.rawschema          | N  | Registers the provided Avro or JSON schema as-is instead of wrapping it in a CloudEvents envelope schema. Default: `"false"` | `"true"`, `"false"` |
-| publicKey          | N  | A public key to be used for publisher and consumer encryption. Value can be one of two options: file path for a local PEM cert, or the cert data string value  |
-| privateKey          | N  | A private key to be used for consumer encryption. Value can be one of two options: file path for a local PEM cert, or the cert data string value  |
-| keys          | N  | A comma delimited string containing names of [Pulsar session keys](https://pulsar.apache.org/docs/3.0.x/security-encryption/#how-it-works-in-pulsar). Used in conjunction with `publicKey` for publisher encryption |
+| publicKey          | N  | A public key to be used for publisher and consumer encryption. Value can be one of two options: file path for a local PEM cert, or the cert data string value  | `"./public.key"` |
+| privateKey          | N  | A private key to be used for consumer encryption. Value can be one of two options: file path for a local PEM cert, or the cert data string value  | `"./private.key"` |
+| keys          | N  | A comma delimited string containing names of [Pulsar session keys](https://pulsar.apache.org/docs/3.0.x/security-encryption/#how-it-works-in-pulsar). Used in conjunction with `publicKey` for publisher encryption | `"myapp.key"` |
 | processMode | N | Controls whether messages are processed one-at-a-time (`sync`) or concurrently (`async`). Can be set at the component level and overridden per subscription via subscription request metadata. Default: `"async"` | `"async"`, `"sync"`|
-| subscribeType | N | Pulsar supports four kinds of [subscription types](https://pulsar.apache.org/docs/3.0.x/concepts-messaging/#subscription-types). Default: `"shared"` | `"shared"`, `"exclusive"`, `"failover"`, `"key_shared"`|
+| subscribeType | N | Pulsar supports four kinds of [subscription types](https://pulsar.apache.org/docs/3.0.x/concepts-messaging/#subscription-types). Can be set at the component level and overridden per subscription via subscription request metadata. Default: `"shared"` | `"shared"`, `"exclusive"`, `"failover"`, `"key_shared"`|
 | subscribeInitialPosition | N | Subscription position is the initial position which the cursor is set when start consuming. Default: `"latest"` | `"latest"`, `"earliest"` |
 | subscribeMode | N | Subscription mode indicates the cursor persistence, durable subscription retains messages and persists the current position. Default: `"durable"` | `"durable"`, `"non_durable"` |
 | topicsPattern | N | A regular expression used to subscribe to all topics whose name matches the pattern within the configured `tenant` and `namespace`, instead of a single explicit topic. When set, it takes precedence over the subscription's topic and Pulsar automatically discovers new matching topics over time (see `autoDiscoveryPeriod`). Can be set at the component level (applies to all subscriptions) or overridden per subscription via subscription request metadata. See [Subscribe to multiple topics with a pattern](#subscribe-to-multiple-topics-with-a-pattern). Default: `""` | `"orders-.*"`, `"event-.+-v2"` |
 | autoDiscoveryPeriod | N | When `topicsPattern` is set, controls how often Pulsar re-evaluates the pattern to pick up newly created (or removed) matching topics. The component default is `"0"`, which uses the Pulsar client's own default interval (currently 1m). Has no effect unless `topicsPattern` is set. Can be overridden per subscription via subscription request metadata. Default: `"0"` | `"30s"`, `"5m"` |
-| partitionKey | N | Sets the key of the message for routing policy. Default: `""` | |
 | `maxConcurrentHandlers` | N  | Defines the maximum number of concurrent message handlers in `async` process mode. A fixed worker pool of this size processes messages concurrently. When all workers are busy, backpressure is applied. A value of `0` falls back to the default. Default: `100` | `10`
 | replicateSubscriptionState | N | Enable replication of subscription state across geo-replicated Pulsar clusters. Default: `"false"` | `"true"`, `"false"` |
 
@@ -155,10 +150,10 @@ If the `oauth2TokenCAPEM` field is omitted then the system's certificate pool is
 | oauth2TokenURL | N | URL to request the OIDC client_credentials token from. Required if not using `oauth2CredentialsFile`. | `"https://oauth.example.com/token"` |
 | oauth2ClientID | N | OIDC client ID. Required if not using `oauth2CredentialsFile`. | `"my-client-id"` |
 | oauth2ClientSecret | N | OIDC client secret. Required if using `oauth2ClientID` (not `oauth2ClientSecretPath`). | `"my-client-secret"` |
-| oauth2ClientSecretPath | N | Plain text file with client secret. Requires `oauth2ClientID` and `oauth2TokenURL`. | `"/path/to/client_secret.txt"` |
-| oauth2TokenCAPEM | N | CA PEM certificate bundle to connect to the OAuth2 issuer. If not defined, the system's certificate pool will be used. | `"---BEGIN CERTIFICATE---\n...\n---END CERTIFICATE---"` |
-| oauth2Audiences | N | Comma separated list of audiences to request for. Must not be empty. | `"my-audience-1,my-audience-2"` |
-| oauth2Scopes | N | Comma separated list of scopes to request. Must not be empty. | `"openid,profile,email"` |
+| oauth2ClientSecretPath | N | Plain text file with client secret. Requires `oauth2ClientID` and `oauth2TokenURL`. Cannot be used with `oauth2CredentialsFile`. | `"/path/to/client_secret.txt"` |
+| oauth2TokenCAPEM | N | CA PEM certificate bundle to connect to the OAuth2 issuer. If not defined, the system's certificate pool will be used. | `"-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"` |
+| oauth2Audiences | N | Comma separated list of audiences to request for. Required when you use OAuth2 authentication. | `"my-audience-1,my-audience-2"` |
+| oauth2Scopes | N | Comma separated list of scopes to request. Required when you use OAuth2 authentication. | `"openid,profile,email"` |
 
 #### Using metadata fields directly
 
@@ -176,7 +171,7 @@ spec:
   - name: oauth2TokenURL
     value: https://oauth.example.com/o/oauth2/token
   - name: oauth2TokenCAPEM
-    value: "---BEGIN CERTIFICATE---\n...\n---END CERTIFICATE---"
+    value: "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
   - name: oauth2ClientID
     value: my-client-id
   - name: oauth2ClientSecret
@@ -187,8 +182,6 @@ spec:
     value: "my.pulsar.example.com,another.pulsar.example.com"
   - name: oauth2Scopes
     value: "openid,profile,email"
-  - name: oauth2ClientSecretPath
-    value: "/path/to/oauth2/client_secret.json"
 ```
 
 #### Using a JSON credentials file
@@ -217,7 +210,7 @@ spec:
   - name: oauth2CredentialsFile
     value: "/path/to/oauth2/credentials.json"
   - name: oauth2TokenCAPEM
-    value: "---BEGIN CERTIFICATE---\n...\n---END CERTIFICATE---"
+    value: "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
   - name: oauth2Audiences
     value: "my.pulsar.example.com,another.pulsar.example.com"
   - name: oauth2Scopes
@@ -246,7 +239,7 @@ spec:
   - name: oauth2ClientSecretPath
     value: "/path/to/oauth2/client_secret.txt"
   - name: oauth2TokenCAPEM
-    value: "---BEGIN CERTIFICATE---\n...\n---END CERTIFICATE---"
+    value: "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
   - name: oauth2Audiences
     value: "my.pulsar.example.com,another.pulsar.example.com"
   - name: oauth2Scopes
@@ -279,7 +272,7 @@ spec:
   - name: oauth2CredentialsFile
     value: "/path/to/oauth2/credentials.json"
   - name: oauth2TokenCAPEM
-    value: "---BEGIN CERTIFICATE---\n...\n---END CERTIFICATE---"
+    value: "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
   - name: oauth2Audiences
     value: "my.pulsar.example.com,another.pulsar.example.com"
   - name: oauth2Scopes
@@ -308,7 +301,7 @@ spec:
   - name: oauth2ClientSecretPath
     value: "/path/to/oauth2/client_secret.txt"
   - name: oauth2TokenCAPEM
-    value: "---BEGIN CERTIFICATE---\n...\n---END CERTIFICATE---"
+    value: "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
   - name: oauth2Audiences
     value: "my.pulsar.example.com,another.pulsar.example.com"
   - name: oauth2Scopes
@@ -354,7 +347,7 @@ spec:
 ```
 
 Publishing with `rawPayload=true` to a CloudEvent-wrapped topic returns the error:
-> `rawPayload=true is not compatible with schema topics using CloudEvents envelope; use a separate topic for raw payloads`
+> `rawPayload=true is not compatible with Avro schema topics using CloudEvents envelope; use a topic configured with rawschema=true`
 
 #### Schema validation with raw messages
 
@@ -376,7 +369,7 @@ spec:
     value: "true"
   # Raw-payload-only topic — JSON schema example
   - name: events-raw.jsonschema
-    value: '{"type":"object","properties":{"id":{"type":"integer"},"name":{"type":"string"}},"required":["id","name"]}'
+    value: '{"type":"record","name":"Event","fields":[{"name":"id","type":"int"},{"name":"name","type":"string"}]}'
   - name: events-raw.rawschema
     value: "true"
 ```
@@ -425,7 +418,7 @@ spec:
 
 ### Enabling message delivery retries
 
-The Pulsar pub/sub component has no built-in support for retry strategies. This means that sidecar sends a message to the service only once and is not retried in case of failures. To make Dapr use more spohisticated retry policies, you can apply a [retry resiliency policy]({{% ref "retries-overview.md" %}}) to the Pulsar pub/sub component. This retry policy will work on top of whatever is set for the `sendTimeoutMs` on the Pulsar message broker, which is by default [30 seconds](https://pulsar.apache.org/reference/#/4.2.x/client/client-configuration-producer?id=sendtimeoutms). Note that it will be the same Dapr sidecar retrying the redelivery the message to the same app instance and not other instances.
+The Pulsar pub/sub component has no built-in support for retry strategies. When the service returns an error, the sidecar sends a negative acknowledgement, and Pulsar redelivers the message after the `redeliveryDelay` (30 seconds by default). To make Dapr use more spohisticated retry policies, you can apply a [retry resiliency policy]({{% ref "retries-overview.md" %}}) to the Pulsar pub/sub component. This retry policy will work on top of whatever is set for the `sendTimeoutMs` on the Pulsar message broker, which is by default [30 seconds](https://pulsar.apache.org/reference/#/4.2.x/client/client-configuration-producer?id=sendtimeoutms). Note that it will be the same Dapr sidecar retrying the redelivery the message to the same app instance and not other instances.
 
 ### Delay queue
 
@@ -600,10 +593,10 @@ curl -X POST http://localhost:3500/v1.0/publish/myPlusar/myTopic?metadata.partit
 
 ### Message headers
 
-All other metadata key/value pairs (that are not `partitionKey`) are set as headers in the Pulsar message. For example, set a `correlationId` for the message:
+All other metadata key/value pairs (that are not `partitionKey`, `deliverAt`, or `deliverAfter`) are set as headers in the Pulsar message. For example, set a `correlationId` for the message:
 
 ```shell
-curl -X POST http://localhost:3500/v1.0/publish/myPlusar/myTopic?metadata.correlationId=myCorrelationID&metadata.partitionKey=key1 \
+curl -X POST "http://localhost:3500/v1.0/publish/myPlusar/myTopic?metadata.correlationId=myCorrelationID&metadata.partitionKey=key1" \
   -H "Content-Type: application/json" \
   -d '{
         "data": {
@@ -617,7 +610,7 @@ curl -X POST http://localhost:3500/v1.0/publish/myPlusar/myTopic?metadata.correl
 To ensure that messages arrive in order for each consumer subscribed to a specific key, three conditions must be met.
 
 1. `subscribeType` should be set to `key_shared`.
-2. `partitionKey` must be set.
+2. `partitionKey` must be set in the [publish metadata](#partition-key).
 3. `processMode` should be set to `sync`.
 
 ## Create a Pulsar instance

@@ -46,9 +46,9 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `consumerID` | N | The client ID used to connect to the MQTT broker. Defaults to the Dapr app ID. | Can be set to string value (such as `"channel1"` in the example above) or string format value (such as `"{podName}"`, etc.). [See all of template tags you can use in your component metadata.]({{% ref "component-schema.md#templated-metadata-values" %}})
 | `retain` | N  | Defines whether the message is saved by the broker as the last known good value for a specified topic. Defaults to `"false"`. | `"true"`, `"false"`
 | `cleanSession` | N | Sets the `clean_session` flag in the connection message to the MQTT broker if `"true"` ([more info](http://www.steves-internet-guide.com/mqtt-clean-sessions-example/)). Defaults to `"false"`. | `"true"`, `"false"`
-| `caCert` | Required for using TLS | Certificate Authority (CA) certificate in PEM format for verifying server TLS certificates. | See example below
-| `clientCert`  | Required for using TLS | TLS client certificate in PEM format. Must be used with `clientKey`. | See example below
-| `clientKey` | Required for using TLS | TLS client key in PEM format. Must be used with `clientCert`. Can be `secretKeyRef` to use a secret reference. | See example below
+| `caCert` | N | Certificate Authority (CA) certificate in PEM format for verifying server TLS certificates. If not set, the system CA trust is used. | See example below|
+| `clientCert`  | N | TLS client certificate in PEM format. Must be used with `clientKey`. | See example below|
+| `clientKey` | N | TLS client key in PEM format. Must be used with `clientCert`. Can be `secretKeyRef` to use a secret reference. | See example below|
 | `qos`    | N  | Indicates the Quality of Service Level (QoS) of the message ([more info](https://www.hivemq.com/blog/mqtt-essentials-part-6-mqtt-quality-of-service-levels/)). Defaults to `1`. |`0`, `1`, `2`
 
 ### Communication using TLS
@@ -124,6 +124,13 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 Note that in the case, the value of the consumer ID is random every time Dapr restarts, so you should set `cleanSession` to `true` as well.
 
 It is recommended to use [StatefulSets]({{% ref "howto-subscribe-statefulset.md" %}}) with shared subscriptions.
+
+## Request metadata
+
+| Metadata | Used in | Details | Example |
+|----------|---------|---------|---------|
+| `retain` | Publish request | Overrides the `retain` value of the component for one message. | `"true"`, `"false"` |
+| `unsubscribeOnClose` | Subscription | If `"true"`, Dapr unsubscribes from the topic on the broker when the subscription stops. By default, Dapr does this only when `cleanSession` is `"true"`. Defaults to `"false"`. | `"true"`, `"false"` |
 
 ## Create a MQTT3 broker
 

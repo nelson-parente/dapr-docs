@@ -24,11 +24,11 @@ spec:
     value: "amqp://localhost:5672"
   - name: protocol
     value: amqp  
-  - name: hostname
+  - name: hostname # Ignored when connectionString is set
     value: localhost 
-  - name: username
+  - name: username # Ignored when connectionString is set
     value: username
-  - name: password
+  - name: password # Ignored when connectionString is set
     value: password  
   - name: consumerID
     value: channel1
@@ -44,8 +44,8 @@ spec:
     value: false
   - name: prefetchCount
     value: 0
-  - name: reconnectWait
-    value: 0
+  - name: reconnectWaitSeconds
+    value: 3
   - name: concurrencyMode
     value: parallel
   - name: publisherConfirm
@@ -63,7 +63,7 @@ spec:
   - name: ttlInSeconds
     value: 60
   - name: clientName
-    value: {podName}
+    value: "{podName}"
   - name: heartBeat
     value: 10s
   - name: publishMessagePropertiesToMetadata
@@ -78,32 +78,32 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 | Field              | Required | Details                                                                                                                                                                                                                                                                                                                                 | Example |
 |--------------------|:--------:|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------|
-| connectionString | Y* | The RabbitMQ connection string. *Mutually exclusive with protocol, hostname, username, password field                                                                                                                                                                                                                                   | `amqp://user:pass@localhost:5672` |
-| protocol | N* | The RabbitMQ protocol. *Mutually exclusive with connectionString field                                                                                                                                                                                                                                                                  | `amqp` |
-| hostname | N* | The RabbitMQ hostname. *Mutually exclusive with connectionString field                                                                                                                                                                                                                                                                  | `localhost` |
+| connectionString | N* | The RabbitMQ connection string. If not set, Dapr builds it from the protocol, hostname, username, and password fields. *Mutually exclusive with protocol, hostname, username, password field                                                                                                                                                                                                                                   | `amqp://user:pass@localhost:5672` |
+| protocol | N* | The RabbitMQ protocol, `amqp` or `amqps`. Defaults to `amqp`. *Mutually exclusive with connectionString field                                                                                                                                                                                                                                                                  | `amqp` |
+| hostname | N* | The RabbitMQ hostname. Defaults to `localhost`. *Mutually exclusive with connectionString field                                                                                                                                                                                                                                                                  | `localhost` |
 | username | N* | The RabbitMQ username. *Mutually exclusive with connectionString field                                                                                                                                                                                                                                                                  | `username` |
 | password | N* | The RabbitMQ password. *Mutually exclusive with connectionString field                                                                                                                                                                                                                                                                  | `password` |
 | consumerID         | N        | Consumer ID (consumer tag) organizes one or more consumers into a group. Consumers with the same consumer ID work as one virtual consumer; for example, a message is processed only once by one of the consumers in the group. If the `consumerID` is not provided, the Dapr runtime set it to the Dapr application ID (`appID`) value. | Can be set to string value (such as `"channel1"` in the example above) or string format value (such as `"{podName}"`, etc.). [See all of template tags you can use in your component metadata.]({{% ref "component-schema.md#templated-metadata-values" %}})
-| durable            | N        | Whether or not to use [durable](https://www.rabbitmq.com/queues.html#durability) queues. Defaults to `"false"`                                                                                                                                                                                                                          | `"true"`, `"false"`
+| durable            | N        | Whether or not to use [durable](https://www.rabbitmq.com/queues.html#durability) queues. Defaults to `"true"`                                                                                                                                                                                                                          | `"true"`, `"false"`|
 | deletedWhenUnused  | N        | Whether or not the queue should be configured to [auto-delete](https://www.rabbitmq.com/queues.html) Defaults to `"true"`                                                                                                                                                                                                               | `"true"`, `"false"`
 | autoAck  | N        | Whether or not the queue consumer should [auto-ack](https://www.rabbitmq.com/confirms.html) messages. Defaults to `"false"`                                                                                                                                                                                                             | `"true"`, `"false"`
 | deliveryMode  | N        | Persistence mode when publishing messages. Defaults to `"0"`. RabbitMQ treats `"2"` as persistent, all other numbers as non-persistent                                                                                                                                                                                                  | `"0"`, `"2"`
 | requeueInFailure  | N        | Whether or not to requeue when sending a [negative acknowledgement](https://www.rabbitmq.com/nack.html) in case of a failure. Defaults to `"false"`                                                                                                                                                                                     | `"true"`, `"false"`
 | prefetchCount  | N        | Number of messages to [prefetch](https://www.rabbitmq.com/consumer-prefetch.html). Consider changing this to a non-zero value for production environments. Defaults to `"0"`, which means that all available messages will be pre-fetched.                                                                                              | `"2"`
 | publisherConfirm  | N        | If enabled, client waits for [publisher confirms](https://www.rabbitmq.com/confirms.html#publisher-confirms) after publishing a message. Defaults to `"false"`                                                                                                                                                                          | `"true"`, `"false"`
-| reconnectWait  | N        | How long to wait (in seconds) before reconnecting if a connection failure occurs                                                                                                                                                                                                                                                        | `"0"`
+| reconnectWaitSeconds  | N        | How long to wait (in seconds) before reconnecting if a connection failure occurs. Defaults to `"3"`                                                                                                                                                                                                                                                        | `"5"`|
 | concurrencyMode | N        | `parallel` is the default, and allows processing multiple messages in parallel (limited by the `app-max-concurrency` annotation, if configured). Set to `single` to disable parallel processing. In most situations there's no reason to change this.                                                                                   | `parallel`, `single`
 | enableDeadLetter      | N        | Enable forwarding Messages that cannot be handled to a dead-letter topic. Defaults to `"false"`                                                                                                                                                                                                                                         | `"true"`, `"false"` |
-| maxLen      | N        | The maximum number of messages of a queue and its dead letter queue (if dead letter enabled). If both `maxLen` and `maxLenBytes` are set then both will apply; whichever limit is hit first will be enforced.  Defaults to no limit.                                                                                                    | `"1000"` |
-| maxLenBytes      | N        | Maximum length in bytes of a queue and its dead letter queue (if dead letter enabled). If both `maxLen` and `maxLenBytes` are set then both will apply; whichever limit is hit first will be enforced.  Defaults to no limit.                                                                                                           | `"1048576"` |
+| maxLen      | N        | The maximum number of messages of a queue and its dead letter queue (if dead letter enabled). If both `maxLen` and `maxLenBytes` are set then both will apply; whichever limit is hit first will be enforced.  Defaults to no limit. To override the value for one subscription, set the same key in the subscription metadata.                                                                                                    | `"1000"` |
+| maxLenBytes      | N        | Maximum length in bytes of a queue and its dead letter queue (if dead letter enabled). If both `maxLen` and `maxLenBytes` are set then both will apply; whichever limit is hit first will be enforced.  Defaults to no limit. To override the value for one subscription, set the same key in the subscription metadata.                                                                                                           | `"1048576"` |
 | exchangeKind      | N        | Exchange kind of the rabbitmq exchange.  Defaults to `"fanout"`. `"x-consistent-hash"` requires the [`rabbitmq_consistent_hash_exchange`](https://github.com/rabbitmq/rabbitmq-server/tree/main/deps/rabbitmq_consistent_hash_exchange) plugin to be enabled on the broker. When `exchangeDeclareMode` is `"passive"`, any exchange kind the broker supports is accepted, since the component does not declare the exchange.                                                          | `"fanout"`,`"topic"`,`"direct"`,`"headers"`,`"x-consistent-hash"` |
 | exchangeDeclareMode | N      | How the component obtains the exchange for a topic. `"declare"` (the default) creates the exchange if it does not exist. `"passive"` only asserts that it already exists, and never creates or modifies it. See [Use an externally managed topology](#use-an-externally-managed-topology).                                              | `"declare"`, `"passive"` |
 | queueDeclareMode  | N        | How the component obtains the queue for a subscription. `"declare"` (the default) creates the queue and binds it to the exchange. `"passive"` only asserts that it already exists, and leaves its bindings to the external owner. See [Use an externally managed topology](#use-an-externally-managed-topology).                        | `"declare"`, `"passive"` |
 | saslExternal      | N        | With TLS, should the username be taken from an additional field (for example, CN). See [RabbitMQ Authentication Mechanisms](https://www.rabbitmq.com/access-control.html#mechanisms).  Defaults to `"false"`.                                                                                                                           | `"true"`, `"false"` |
 | ttlInSeconds      | N        | Set message TTL at the component level, which can be overwritten by message level TTL per request.                                                                                                                                                                                                                                      | `"60"` |
-| caCert | Required for using TLS | Certificate Authority (CA) certificate in PEM format for verifying server TLS certificates.                                                                                                                                                                                                                                             | `"-----BEGIN CERTIFICATE-----\n<base64-encoded DER>\n-----END CERTIFICATE-----"`
-| clientCert  | Required for using TLS | TLS client certificate in PEM format. Must be used with `clientKey`.                                                                                                                                                                                                                                                                    | `"-----BEGIN CERTIFICATE-----\n<base64-encoded DER>\n-----END CERTIFICATE-----"`
-| clientKey | Required for using TLS  | TLS client key in PEM format. Must be used with `clientCert`. Can be `secretKeyRef` to use a secret reference.                                                                                                                                                                                                                          | `"-----BEGIN RSA PRIVATE KEY-----\n<base64-encoded PKCS8>\n-----END RSA PRIVATE KEY-----"`
+| caCert | N | Certificate Authority (CA) certificate in PEM format for verifying server TLS certificates. If not set, the system CA trust is used. Required when `saslExternal` is `"true"`.                                                                                                                                                                                                                                             | `"-----BEGIN CERTIFICATE-----\n<base64-encoded DER>\n-----END CERTIFICATE-----"`|
+| clientCert  | N | TLS client certificate in PEM format. Must be used with `clientKey`. Required when `saslExternal` is `"true"`.                                                                                                                                                                                                                                                                    | `"-----BEGIN CERTIFICATE-----\n<base64-encoded DER>\n-----END CERTIFICATE-----"`|
+| clientKey | N | TLS client key in PEM format. Must be used with `clientCert`. Required when `saslExternal` is `"true"`. Can be `secretKeyRef` to use a secret reference.                                                                                                                                                                                                                          | `"-----BEGIN RSA PRIVATE KEY-----\n<base64-encoded PKCS8>\n-----END RSA PRIVATE KEY-----"`|
 | clientName | N | This RabbitMQ [client-provided connection name](https://www.rabbitmq.com/connections.html#client-provided-names) is a custom identifier. If set, the identifier is mentioned in RabbitMQ server log entries and management UI. Can be set to {uuid}, {podName}, or {appID}, which is replaced by Dapr runtime to the real value.        | `"app1"`, `{uuid}`, `{podName}`, `{appID}`
 | heartBeat  | N | Defines the heartbeat interval with the server, detecting the aliveness of the peer TCP connection with the RabbitMQ server. Defaults to `10s` .                                                                                                                                                                                        | `"10s"`
 | `publishMessagePropertiesToMetadata` | N | Whether to publish AMQP message properties (headers, message ID, etc.) to the metadata.                                                                                                                                                                                                                                                 | "true", "false"
@@ -121,7 +121,7 @@ spec:
   type: pubsub.rabbitmq
   version: v1
   metadata:
-  - name: host
+  - name: connectionString
     value: "amqps://localhost:5671"
   - name: consumerID
     value: myapp
@@ -137,8 +137,8 @@ spec:
     value: false
   - name: prefetchCount
     value: 0
-  - name: reconnectWait
-    value: 0
+  - name: reconnectWaitSeconds
+    value: 3
   - name: concurrencyMode
     value: parallel
   - name: publisherConfirm
@@ -488,8 +488,10 @@ app.get('/dapr/subscribe', (req, res) => {
 ```go
 package main
 
+import (
 	"encoding/json"
 	"net/http"
+)
 
 const appPort = 3000
 
@@ -515,7 +517,7 @@ func configureSubscribeHandler(w http.ResponseWriter, _ *http.Request) {
 				Default: "/orders",
 			},
       Metadata: map[string]string{
-        "maxPriority": "3"
+        "maxPriority": "3",
       },
 		},
 	}
@@ -530,7 +532,7 @@ func configureSubscribeHandler(w http.ResponseWriter, _ *http.Request) {
 
 ### Setting a priority when publishing a message
 
-To set a priority on a message, add the publish metadata key `maxPriority` to the publish endpoint or SDK method.
+To set a priority on a message, add the publish metadata key `priority` to the publish endpoint or SDK method.
 
 {{< tabpane text=true >}}
 
@@ -551,7 +553,7 @@ with DaprClient() as client:
             topic_name=TOPIC_NAME,
             data=json.dumps(orderId),
             data_content_type='application/json',
-            metadata= { 'priority': '3' })
+            publish_metadata={ 'priority': '3' })
 ```
 
 {{% /tab %}}
@@ -559,7 +561,7 @@ with DaprClient() as client:
 {{% tab "JavaScript" %}}
 
 ```javascript
-await client.pubsub.publish(PUBSUB_NAME, TOPIC_NAME, orderId, { 'priority': '3' });
+await client.pubsub.publish(PUBSUB_NAME, TOPIC_NAME, orderId, { metadata: { 'priority': '3' } });
 ```
 
 {{% /tab %}}
@@ -567,7 +569,7 @@ await client.pubsub.publish(PUBSUB_NAME, TOPIC_NAME, orderId, { 'priority': '3' 
 {{% tab "Go" %}}
 
 ```go
-client.PublishEvent(ctx, PUBSUB_NAME, TOPIC_NAME, []byte(strconv.Itoa(orderId)), map[string]string{"priority": "3"})
+client.PublishEvent(ctx, PUBSUB_NAME, TOPIC_NAME, []byte(strconv.Itoa(orderId)), dapr.PublishEventWithMetadata(map[string]string{"priority": "3"}))
 ```
 {{% /tab %}}
 
@@ -598,6 +600,17 @@ You can set a time-to-live (TTL) value at either the message or component level.
 {{% alert title="Note" color="primary" %}}
 If you set both component-level and message-level TTL, the default component-level TTL is ignored in favor of the message-level TTL.
 {{% /alert %}}
+
+## Set AMQP message properties
+
+To set AMQP properties on a message, add these keys to the publish metadata:
+
+| Metadata key | AMQP property |
+|--------------|---------------|
+| `contentType` | Content type. Defaults to `text/plain`. |
+| `messageID` | Message ID |
+| `correlationID` | Correlation ID |
+| `type` | Message type |
 
 ## Single Active Consumer
 
