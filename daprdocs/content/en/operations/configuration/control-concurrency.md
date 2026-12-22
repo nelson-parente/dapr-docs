@@ -88,7 +88,7 @@ spec:
 ## Limitations
 
 ### Controlling concurrency on external requests
-Rate limiting is guaranteed for every event coming _from_ Dapr, including pub/sub events, direct invocation from other services, bindings events, etc. However, Dapr can't enforce the concurrency policy on requests that are coming _to_ your app externally.
+For apps that use the HTTP protocol, rate limiting is guaranteed for every event coming _from_ Dapr, including pub/sub events, direct invocation from other services, bindings events, etc. For apps that use the gRPC protocol, the limit applies only to service invocation through `InvokeService` and to job events. It does not apply to pub/sub events, bindings events, or [proxied gRPC calls]({{% ref howto-invoke-services-grpc.md %}}). Also, Dapr can't enforce the concurrency policy on requests that are coming _to_ your app externally.
 
 ## Related links
 

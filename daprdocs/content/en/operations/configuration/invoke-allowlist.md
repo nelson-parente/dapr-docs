@@ -26,6 +26,8 @@ You can provide a default global action for all calling applications. If no acce
 
 A "trust domain" is a logical group that manages trust relationships. Every application is assigned a trust domain, which can be specified in the access control list policy spec. If no policy spec is defined or an empty trust domain is specified, then a default value "public" is used. This trust domain is used to generate the identity of the application in the TLS cert.
 
+A trust domain can contain only lowercase letters, numbers, dots, dashes, and underscores. In self-hosted mode, the Sentry service always issues application certificates with the trust domain `public`, so policies must use `trustDomain: "public"`.
+
 ### App Identity
 
 Dapr requests the sentry service to generate a [SPIFFE](https://spiffe.io/) ID for all applications. This ID is attached in the TLS cert. 
@@ -44,17 +46,17 @@ The following tables lists the different properties for access control, policies
 |---------------|--------|-------------|
 | `defaultAction` | string | Global default action when no other policy is matched
 | `trustDomain`   | string | Trust domain assigned to the application. Default is "public".
-| `policies`      | string | Policies to determine what operations the calling app can do on the called app
+| `policies`      | list   | Policies to determine what operations the calling app can do on the called app
 
 ### Policies
 
 | Property      | Type   | Description |
 |---------------|--------|-------------|
-| `app`           | string | AppId of the calling app to allow/deny service invocation from
-| `namespace`     | string | Namespace value that needs to be matched with the namespace of the calling app
-| `trustDomain`   | string | Trust domain that needs to be matched with the trust domain of the calling app. Default is "public"
+| `appId`         | string | AppId of the calling app to allow/deny service invocation from. Required.
+| `namespace`     | string | Namespace value that needs to be matched with the namespace of the calling app. Required.
+| `trustDomain`   | string | Trust domain that needs to be matched with the trust domain of the calling app. Required. There is no default: the Dapr sidecar does not start if a policy has no `trustDomain`.
 | `defaultAction` | string | App level default action in case the app is found but no specific operation is matched
-| `operations`    | string | operations that are allowed from the calling app
+| `operations`    | list   | operations that are allowed from the calling app
 
 ### Operations
 
@@ -62,7 +64,7 @@ The following tables lists the different properties for access control, policies
 | -------- | ------ | ------------------------------------------------------------ |
 | `name`     | string | Path name of the operations allowed on the called app. Wildcard "\*" can be used in a path to match. Wildcard "\**" can be used to match under multiple paths. |
 | `httpVerb` | list   | List specific http verbs that can be used by the calling app. Wildcard "\*" can be used to match any http verb. Unused for grpc invocation. |
-| `action`   | string | Access modifier. Accepted values "allow" (default) or "deny" |
+| `action`   | string | Access modifier. Accepted values "allow" or "deny". Always set this value: an operation without an `action` is denied. |
 
 ## Policy rules
 
@@ -138,7 +140,7 @@ Deny access to all apps except when a specific verb for HTTP and operation for G
 With this configuration, only the scenarios below are allowed access. All other method requests from all other apps, including other methods on `app1` or `app2`, are denied. 
 
 - `trustDomain` = `public`, `namespace` = `default`, `appID` = `app1`, `operation` = `op1`, `httpVerb` = `POST`/`PUT`
-- `trustDomain` = `"myDomain"`, `namespace` = `"ns1"`, `appID` = `app2`, `operation` = `op2` and application protocol is GRPC
+- `trustDomain` = `"mydomain"`, `namespace` = `"ns1"`, `appID` = `app2`, `operation` = `op2` and application protocol is GRPC
 
 Only the `httpVerb` `POST`/`PUT` on method `op1` from `appId` = `app1` are allowe. All other method requests from all other apps, including other methods on `app1`, are denied.
 
@@ -162,7 +164,7 @@ spec:
         action: allow
     - appId: app2
       defaultAction: deny
-      trustDomain: 'myDomain'
+      trustDomain: 'mydomain'
       namespace: "ns1"
       operations:
       - name: /op2
@@ -249,7 +251,7 @@ In these examples, you learn how to apply access control to the [hello world](ht
 
 Access control lists rely on the Dapr [Sentry service]({{% ref "security-concept.md" %}}) to generate the TLS certificates with a SPIFFE ID for authentication. This means the Sentry service either has to be running locally or deployed to your hosting environment, such as a Kubernetes cluster.
 
-The `nodeappconfig` example below shows how to **deny** access to the `neworder` method from the `pythonapp`, where the Python app is in the `myDomain` trust domain and `default` namespace. The Node.js app is in the `public` trust domain.
+The `nodeappconfig` example below shows how to **deny** access to the `neworder` method from the `pythonapp`, where the Python app is in the `public` trust domain and `default` namespace. The Node.js app is also in the `public` trust domain.
 
 ### nodeappconfig.yaml
 
@@ -267,7 +269,7 @@ spec:
     policies:
     - appId: pythonapp
       defaultAction: allow
-      trustDomain: 'myDomain'
+      trustDomain: 'public'
       namespace: "default"
       operations:
       - name: /neworder
@@ -287,7 +289,7 @@ spec:
     samplingRate: "1"
   accessControl:
     defaultAction: allow
-    trustDomain: "myDomain"
+    trustDomain: "public"
 ```
 
 ### Self-hosted mode
@@ -312,8 +314,6 @@ When walking through this tutorial, you:
 
       ```bash
       export DAPR_TRUST_ANCHORS=`cat $HOME/.dapr/certs/ca.crt`
-      export DAPR_CERT_CHAIN=`cat $HOME/.dapr/certs/issuer.crt`
-      export DAPR_CERT_KEY=`cat $HOME/.dapr/certs/issuer.key`
       export NAMESPACE=default
       ```
 
@@ -323,8 +323,6 @@ When walking through this tutorial, you:
 
       ```powershell
       $env:DAPR_TRUST_ANCHORS=$(Get-Content -raw $env:USERPROFILE\.dapr\certs\ca.crt)
-      $env:DAPR_CERT_CHAIN=$(Get-Content -raw $env:USERPROFILE\.dapr\certs\issuer.crt)
-      $env:DAPR_CERT_KEY=$(Get-Content -raw $env:USERPROFILE\.dapr\certs\issuer.key)
       $env:NAMESPACE="default"
       ```
 
@@ -354,8 +352,6 @@ When walking through this tutorial, you:
 
     ```bash
     export DAPR_TRUST_ANCHORS=`cat $HOME/.dapr/certs/ca.crt`
-    export DAPR_CERT_CHAIN=`cat $HOME/.dapr/certs/issuer.crt`
-    export DAPR_CERT_KEY=`cat $HOME/.dapr/certs/issuer.key`
     export NAMESPACE=default
    ```
    {{% /tab %}}
@@ -364,8 +360,6 @@ When walking through this tutorial, you:
 
    ```powershell
    $env:DAPR_TRUST_ANCHORS=$(Get-Content -raw $env:USERPROFILE\.dapr\certs\ca.crt)
-   $env:DAPR_CERT_CHAIN=$(Get-Content -raw $env:USERPROFILE\.dapr\certs\issuer.crt)
-   $env:DAPR_CERT_KEY=$(Get-Content -raw $env:USERPROFILE\.dapr\certs\issuer.key)
    $env:NAMESPACE="default"
    ```
   

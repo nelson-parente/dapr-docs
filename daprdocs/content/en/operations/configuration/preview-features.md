@@ -6,7 +6,7 @@ weight: 7000
 description: "How to specify and enable preview features"
 ---
 
-[Preview features]({{% ref support-preview-features %}}) in Dapr are considered experimental when they are first released. These preview features require you to explicitly opt-in to use them. You specify this opt-in in Dapr's Configuration file.
+[Preview features]({{% ref support-preview-features %}}) in Dapr are considered experimental when they are first released. Most preview features require you to explicitly opt-in to use them. The [preview features list]({{% ref support-preview-features %}}) shows which features are enabled by default. You specify this opt-in in Dapr's Configuration file.
 
 Preview features are enabled on a per application basis by setting configuration when running an application instance.
 

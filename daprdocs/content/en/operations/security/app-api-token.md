@@ -16,7 +16,7 @@ Dapr uses shared tokens for API authentication. You are free to define the API t
 Although Dapr does not impose any format for the shared token, a good idea is to generate a random byte sequence and encode it to Base64. For example, this command generates a random 32-byte key and encodes that as Base64:
 
 ```sh
-openssl rand 16 | base64
+openssl rand 32 | base64
 ```
 
 ## Configure app API token authentication in Dapr
@@ -69,8 +69,8 @@ kind: Secret
 metadata:
   name: app-api-token
 type: Opaque
-data:
-  token: <your-new-token>
+stringData:
+  token: "<your-new-token>"
 ```
 
 And then apply it to each namespace:
@@ -120,9 +120,12 @@ Assuming we created a secret with the name `app-api-token` to hold the token:
 containers:
   - name: mycontainer
     image: myregistry/myapp
-    envFrom:
-    - secretRef:
-      name: app-api-token
+    env:
+      - name: APP_API_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: app-api-token
+            key: token
 ```
 
 ### Self-hosted
