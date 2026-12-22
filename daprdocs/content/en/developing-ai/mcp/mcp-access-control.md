@@ -46,6 +46,7 @@ spec:
     policies:
     - appId: analyst-agent
       defaultAction: allow     # this caller is explicitly allowed
+      trustDomain: "public"
       namespace: "default"
 ```
 
@@ -62,12 +63,17 @@ dapr run \
 
 On Kubernetes, set the configuration on the pod by annotating it with `dapr.io/config: mcp-server-policy`.
 
+{{% alert title="Note" color="primary" %}}
+Dapr reads the caller's App ID from its mTLS certificate. mTLS is off by default in self-hosted mode. Without mTLS, Dapr cannot match a caller to an entry in `policies` and applies the top-level `defaultAction` to every caller. With the policy above, `analyst-agent` then also gets a `403`. To use `policies` in self-hosted mode, [run Sentry and enable mTLS]({{% ref "mtls.md#self-hosted" %}}).
+{{% /alert %}}
+
 | Field | Description |
 |---|---|
 | `defaultAction` (top-level) | Default for any App ID not listed in `policies`. Set to `deny` for a zero-trust posture. |
 | `trustDomain` | Trust domain in which the policy applies. `"public"` covers traffic within a single Dapr namespace. |
 | `policies[].appId` | The Dapr App ID of the calling agent. |
 | `policies[].defaultAction` | `allow` or `deny` for this caller. |
+| `policies[].trustDomain` | The trust domain of the calling app. Required: the sidecar does not start if a policy has no `trustDomain`. |
 | `policies[].namespace` | The Dapr namespace the caller runs in (typically `"default"`). |
 
 ACL changes take effect after the target Dapr sidecar reloads the configuration — restart the sidecar to apply.
@@ -102,6 +108,7 @@ spec:
     policies:
     - appId: analyst-agent
       defaultAction: allow
+      trustDomain: "public"
       namespace: "default"
 ```
 
@@ -151,13 +158,17 @@ spec:
         #   {"jsonrpc":"2.0","id":1,"method":"tools/call",
         #    "params":{"name":"get_inventory","arguments":{...}}}
         #
-        # `input.request.headers["dapr-caller-app-id"]` is the verified caller App ID.
+        # `input.request.headers["Dapr-Caller-App-Id"]` is the verified caller App ID.
+        # OPA receives header names in canonical form, so the case matters here.
         body := json.unmarshal(input.request.body)
-        caller := input.request.headers["dapr-caller-app-id"]
+        caller := input.request.headers["Dapr-Caller-App-Id"]
 
         # Allow MCP handshake / discovery for any allowed caller.
         allow {
           body.method == "initialize"
+        }
+        allow {
+          body.method == "notifications/initialized"
         }
         allow {
           body.method == "tools/list"
@@ -212,7 +223,7 @@ An attacker would need to defeat both layers: forge or steal a valid App ID *and
 ## Troubleshooting
 
 **My agent gets `403` even though I added a policy for its App ID.**
-Verify the App ID in the policy exactly matches the `--app-id` the agent was started with (case-sensitive). Make sure the MCP server's sidecar has been restarted to pick up the new configuration. Confirm the `namespace` field matches the namespace the calling Dapr app runs in.
+Verify the App ID in the policy exactly matches the `--app-id` the agent was started with (case-sensitive). Make sure the MCP server's sidecar has been restarted to pick up the new configuration. Confirm the `namespace` field matches the namespace the calling Dapr app runs in. In self-hosted mode, make sure that mTLS is enabled.
 
 **I want to allow all operations for a specific agent.**
 Set `defaultAction: allow` at the `policies[].defaultAction` level for that App ID:
@@ -221,6 +232,7 @@ Set `defaultAction: allow` at the `policies[].defaultAction` level for that App 
 policies:
 - appId: admin-agent
   defaultAction: allow
+  trustDomain: "public"
   namespace: "default"
 ```
 

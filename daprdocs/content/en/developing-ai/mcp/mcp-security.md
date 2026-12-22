@@ -26,10 +26,10 @@ Dapr answers each of these at the infrastructure layer, so the answers stay cons
 
 Dapr's defaults favor refusal over permissiveness. None of the below requires you to "turn on a security mode" — they are how the platform behaves out of the box.
 
-- **No identity is implicit.** An MCP server reached through Dapr service invocation is mTLS-authenticated using the caller's SPIFFE identity. There is no anonymous service-invocation path.
+- **No identity is implicit.** With mTLS on, an MCP server reached through Dapr service invocation is mTLS-authenticated using the caller's SPIFFE identity. There is no anonymous service-invocation path.
 - **Access policies are declarative and explicit.** An `accessControl` block attached to an MCP server's App ID with `defaultAction: deny` makes the server unreachable until callers are explicitly allow-listed. See [MCP access control]({{% ref mcp-access-control.md %}}).
 - **Secrets are never exposed to agent code.** Credentials referenced by middleware components (issuer URLs, audiences, signing keys, OAuth client secrets) are stored in your project's [secret store]({{% ref secrets-overview %}}) and resolved at request time. The agent receives tool results, not credentials.
-- **mTLS is on everywhere.** Sentry issues short-lived SVIDs to every workload and rotates them automatically. You don't configure it per-resource.
+- **mTLS is on by default on Kubernetes.** Sentry issues short-lived SVIDs to every workload and rotates them automatically. You don't configure it per-resource. In self-hosted mode, mTLS is off by default and you must [enable it]({{% ref "mtls.md#self-hosted" %}}).
 
 ## Threat model
 

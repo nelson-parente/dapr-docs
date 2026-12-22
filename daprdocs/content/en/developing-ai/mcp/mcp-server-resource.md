@@ -63,7 +63,7 @@ For each loaded MCPServer named `<server>`, daprd:
 
 Callers start these workflows through the standard [Dapr Workflow API]({{% ref workflow_api %}}). Dapr Workflows takes care of scheduling, retries on transient failures, and resuming after sidecar restarts.
 
-You don't need to enable workflows separately — loading an MCPServer is sufficient. Dapr's workflow engine activates as soon as any MCPServer resource is present, even if no SDK workflow client ever connects.
+You don't need to enable workflows separately — loading an MCPServer is sufficient. Dapr's workflow engine activates as soon as any MCPServer resource is present, even if no SDK workflow client ever connects. The sidecar still needs a [state store that supports workflows]({{% ref supported-state-stores %}}), with `actorStateStore` set to `"true"`, because workflows keep their state there.
 
 ### Calling a tool
 
@@ -82,16 +82,19 @@ Poll for the result with `GET /v1.0-beta1/workflows/dapr/<instanceID>`. The work
 
 ```json
 {
-  "isError": false,
   "content": [
     {"type": "text", "text": "Weather in Seattle: sunny, 72°F"}
   ]
 }
 ```
 
+Dapr leaves out `isError` when the tool call succeeds, so treat a missing `isError` as `false`. The output can also have a `structuredContent` field, if the server returns one.
+
 Other content shapes are similarly flat: `{"type": "image", "data": "<base64>", "mimeType": "image/png"}` (likewise for `audio`); resource references use `{"type": "resource_link", "uri": "...", "name": "...", "mimeType": "...", "description": "..."}` or `{"type": "resource", "resource": {"uri": "...", "mimeType": "...", "text": "..." | "blob": "<base64>"}}`.
 
-If the tool call fails at the MCP level (unknown tool, validation failure, server-side auth error), `isError` is `true` and the failure is described in `content` — the workflow itself completes successfully so the calling agent or LLM receives a structured error it can act on (retry, pick a different tool, or surface to the user).
+If the tool call fails at the MCP level (validation failure, tool error, server-side auth error), `isError` is `true` and the failure is described in `content` — the workflow itself completes successfully so the calling agent or LLM receives a structured error it can act on (retry, pick a different tool, or surface to the user).
+
+An unknown tool is different. No workflow is registered for it, so the workflow gets the status `FAILED` with the error `workflow named '...' is not registered`.
 
 If daprd restarts while the tool call is in flight, Dapr Scheduler re-delivers the pending activity to the new daprd instance and the workflow resumes — no application-side retry logic required.
 
@@ -172,7 +175,7 @@ spec:
   endpoint:
     stdio:
       command: npx
-      args: ["-y", "@modelcontextprotocol/server-filesystem"]
+      args: ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/allowed/dir"]
 ```
 
 ### Built-in limits
@@ -251,7 +254,7 @@ Middleware hooks turn tool-call governance into declarative YAML enforced by Dap
 
 - **Before hooks**: if any hook returns an error, the chain stops and the operation is aborted.
 - **`afterCallTool` hooks**: errors **fail the workflow** — these hooks can act as authz gates that block the response from reaching the caller.
-- **`afterListTools` hooks**: errors are logged but do not affect the result returned to the caller.
+- **`afterListTools` hooks**: errors **fail the workflow**, the same as for `afterCallTool` hooks.
 - **Mutating hooks**: set `mutate: true` to make the hook's return value replace the data flowing through the pipeline (arguments before the tool call, result after it). Default is `false` (observe-only — the hook validates or audits but its output is discarded). `mutate` is not supported on `beforeListTools`.
 
 ### Hook input shapes
@@ -260,24 +263,25 @@ Each hook is a Dapr workflow that receives a typed input from the runtime:
 
 ```text
 beforeCallTool input:  { name, toolName, arguments }
-afterCallTool  input:  { name, toolName, arguments, result }   # result: bytes — JSON-encoded MCP CallToolResult
+afterCallTool  input:  { name, toolName, arguments, result }   # result: base64 string — JSON-encoded MCP CallToolResult
 beforeListTools input: { name }
-afterListTools  input: { name, result }                         # result: bytes — JSON-encoded MCP ListToolsResult
+afterListTools  input: { name, result }                         # result: base64 string — JSON-encoded MCP ListToolsResult
 ```
 
-`name` is the MCPServer resource name. `arguments` is the JSON object the caller passed. `result` is the JSON-encoded MCP-spec result (camelCase wire shape, byte-compatible with the [MCP specification](https://modelcontextprotocol.io/specification/)). Hook workflows deserialize it with the language's MCP SDK or with plain JSON decoding:
+`name` is the MCPServer resource name. `arguments` is the JSON object the caller passed. `result` is the JSON-encoded MCP-spec result (camelCase wire shape, byte-compatible with the [MCP specification](https://modelcontextprotocol.io/specification/)). In the hook input, `result` is a base64 string. Hook workflows decode the base64, then deserialize the JSON with the language's MCP SDK or with plain JSON decoding:
 
 ```python
 # Python hook example
+import base64
 import json
 def after_call_tool(ctx, input):
-    result = json.loads(input["result"])
-    is_error = result["isError"]
+    result = json.loads(base64.b64decode(input["result"]))
+    is_error = result.get("isError", False)
     text = result["content"][0]["text"] if result["content"] else ""
     ...
 ```
 
-Mutating hooks return the same shape they receive — modify, then return.
+Mutating hooks return the same shape they receive — modify, then return. Encode `result` as base64 again before you return it.
 
 ### Worked example: argument-level RBAC
 
@@ -331,8 +335,8 @@ spec:
 ```text
 workflow audit-logger(input):
   # input: { name, toolName, arguments, result }
-  # `result` is bytes carrying a JSON-encoded MCP CallToolResult; decode first.
-  result = json_decode(input.result)
+  # `result` is a base64 string carrying a JSON-encoded MCP CallToolResult; decode first.
+  result = json_decode(base64_decode(input.result))
   emit_audit({
     server:    input.name,
     tool:      input.toolName,
@@ -373,9 +377,9 @@ spec:
 | Argument RBAC | `beforeCallTool` | `false` | Inspect `arguments`, return error to deny. |
 | Rate limiting | `beforeCallTool` | `false` | Look up budget keyed by `toolName`; return error when exhausted. |
 | PII redaction (request) | `beforeCallTool` | `true` | Transform `arguments`, return the cleaned shape. |
-| Audit logging | `afterCallTool` | `false` | Emit `{toolName, arguments, result.isError}` (decode `result` bytes first) to a state store / log sink. |
-| Response filtering | `afterCallTool` | `true` | Strip / mask fields inside the decoded `CallToolResult` `content`, then JSON-encode and return. |
-| Tool list filtering | `afterListTools` | `true` | Drop tools the caller isn't entitled to discover, return the updated `ListToolsResult` as JSON bytes. |
+| Audit logging | `afterCallTool` | `false` | Emit `{toolName, arguments, result.isError}` (decode `result` from base64 first) to a state store / log sink. |
+| Response filtering | `afterCallTool` | `true` | Strip / mask fields inside the decoded `CallToolResult` `content`, then encode as JSON and base64, and return. |
+| Tool list filtering | `afterListTools` | `true` | Drop tools the caller isn't entitled to discover, return the updated `ListToolsResult` as base64-encoded JSON. |
 
 Each pattern is a single workflow with the input/output shape from [Hook input shapes](#hook-input-shapes) above. See the [MCPServer spec]({{% ref mcpserver-schema %}}) for the full middleware field reference.
 
@@ -433,7 +437,7 @@ spec:
       url: https://maybe-flaky.internal/mcp
 ```
 
-When `ignoreErrors` is `true` and load fails, the MCPServer's workflows are not registered, so calls to `dapr.internal.mcp.<server>.*` return `ERR_WORKFLOW_NAME_RESERVED` until the server loads successfully (e.g. via hot-reload).
+When `ignoreErrors` is `true` and load fails, the MCPServer's workflows are not registered, so calls to `dapr.internal.mcp.<server>.*` fail until the server loads successfully (e.g. via hot-reload). If the sidecar has another workflow worker, the start request returns `202 Accepted` and the workflow gets the status `FAILED` with the error `workflow named '...' is not registered`. If not, the start request returns `500` with `ERR_START_WORKFLOW`.
 
 ## Related links
 

@@ -80,14 +80,15 @@ Poll for the result as in Step 2. The output is an [MCP `CallToolResult`](https:
 
 ```json
 {
-  "isError": false,
   "content": [
     {"type": "text", "text": "Weather in Seattle: sunny, 72°F"}
   ]
 }
 ```
 
-If the tool call fails at the MCP level (e.g. unknown tool, auth error), `isError` is `true` and the error is in `content`. The workflow itself completes successfully — `isError` is not a workflow failure.
+Dapr leaves out `isError` when the tool call succeeds.
+
+If the tool call fails at the MCP level (e.g. tool error, auth error), `isError` is `true` and the error is in `content`. The workflow itself completes successfully — `isError` is not a workflow failure. If the server has no tool with that name, no workflow is registered and the workflow status is `FAILED`.
 
 If your call is missing a required argument, you get the same `isError: true` shape immediately — Dapr validates against the tool's cached JSON Schema before contacting the MCP server, so agents/LLMs see actionable errors without burning a network round-trip.
 

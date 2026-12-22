@@ -120,7 +120,7 @@ $env:OLLAMA_MODEL = "qwen3:0.6b"
 
 {{< /tabpane >}}
 
-The `resources/llm-provider.yaml` component resolves `{{OLLAMA_ENDPOINT}}` and `{{OLLAMA_MODEL}}` from your environment automatically.
+The `resources/llm-provider.yaml` component reads `OLLAMA_ENDPOINT` and `OLLAMA_MODEL` from your environment through `envRef`.
 
 ### Alternative: OpenAI
 
@@ -136,7 +136,7 @@ spec:
   version: v1
   metadata:
   - name: key
-    value: "{{OPENAI_API_KEY}}"
+    envRef: OPENAI_API_KEY
   - name: model
     value: "gpt-4o-mini"
 ```
@@ -263,9 +263,9 @@ spec:
   - name: key
     value: "ollama"
   - name: model
-    value: "{{OLLAMA_MODEL}}"
+    envRef: OLLAMA_MODEL
   - name: endpoint
-    value: "{{OLLAMA_ENDPOINT}}"
+    envRef: OLLAMA_ENDPOINT
 ```
 
 * The `conversation.openai` component type is used for the Ollama-compatible OpenAI API.
@@ -303,8 +303,8 @@ spec:
       value: ""
 ```
 
-* The state store uses Redis to persist conversation turns.
-* The agent reads and writes messages here so the LLM can maintain context across multiple HTTP calls.
+* The state store uses Redis to persist a summary of each run.
+* The agent stores this data per workflow run. Each POST to `/agent/run` starts a new run, and the LLM does not see the messages of earlier runs.
 
 You can browse this state later (for example, with Redis Insight) to see how conversation history is stored.
 
@@ -366,17 +366,17 @@ curl -i -X POST http://localhost:8001/agent/run \
   -d '{"task": "What is the weather in London?"}'
 ```
 
-The response includes a `WORKFLOW_ID` that represents the workflow execution.
+The response includes an `instance_id` that represents the workflow execution.
 
 ### Query the workflow status or result
 
-Use the `WORKFLOW_ID` from the POST response to query progress or final result:
+Use the `instance_id` from the POST response to query progress or final result:
 
 ```bash
 curl -i -X GET http://localhost:8001/agent/instances/WORKFLOW_ID
 ```
 
-Replace `WORKFLOW_ID` with the value you received from the POST request.
+Replace `WORKFLOW_ID` with the `instance_id` value you received from the POST request.
 
 ### Expected behavior
 
@@ -395,7 +395,7 @@ Replace `WORKFLOW_ID` with the value you received from the POST request.
 To see durable execution in action:
 
 1. **Start a run**
-   Send the POST request to `/agent/run` as shown above and note the `WORKFLOW_ID`.
+   Send the POST request to `/agent/run` as shown above and note the `instance_id`.
 
 2. **Kill the agent process**
    While the request is being processed (during `slow_weather_func`, which is intentionally delayed 5 seconds), stop the agent process:

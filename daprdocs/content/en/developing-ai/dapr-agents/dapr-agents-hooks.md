@@ -44,7 +44,7 @@ Every hook receives a `HookContext`:
 
 | Field | Description |
 |-------|-------------|
-| `step_name` | The tool function name (e.g. `"DeleteOldData"`) or the literal `"llm"` for LLM calls |
+| `step_name` | The tool function name (e.g. `"delete_old_data"`) or the literal `"llm"` for LLM calls |
 | `step_kind` | `"tool"` or `"llm"` |
 | `source`    | Origin indicator: `"local"`, `"mcp"`, `"openapi"`, or `"agent"` for the agent's own LLM call |
 | `payload`   | For tools: the arguments dict the LLM produced. For LLM calls: the kwargs dict passed to `llm.generate(...)` — most usefully `messages`. For `after_llm_call`, it can also carry `response_metadata` (see [Reading response metadata](#reading-response-metadata)) |
@@ -111,7 +111,7 @@ A `before_tool_call` hook can rewrite the arguments the LLM produced before the 
 
 ```python
 def sanitize_search(ctx: ToolHookContext) -> HookDecision:
-    if ctx.step_name == "WebSearch":
+    if ctx.step_name == "web_search":
         cleaned = ctx.payload["query"].strip().lower()
         return Mutate(payload={**ctx.payload, "query": cleaned})
     return Proceed()
@@ -125,7 +125,7 @@ def sanitize_search(ctx: ToolHookContext) -> HookDecision:
 _cache: dict[str, str] = {}
 
 def cache(ctx: ToolHookContext) -> HookDecision:
-    if ctx.step_name == "ExpensiveLookup":
+    if ctx.step_name == "expensive_lookup":
         key = ctx.payload.get("key")
         if key in _cache:
             return Skip(result=_cache[key])
@@ -177,7 +177,7 @@ agent = DurableAgent(
 )
 ```
 
-When `pubsub_name` is set, the agent publishes an `ApprovalRequiredEvent` to the topic and waits for an `ApprovalResponseEvent` in reply.
+When `pubsub_name` is set, the agent publishes an `ApprovalRequiredEvent` to the topic. The agent does not subscribe to a topic for the reply. To send the decision, your approval service calls `agent.raise_approval_event(...)`, or raises the workflow event `approval_response_<approval_request_id>` with an `ApprovalResponseEvent` as the payload. The HTTP endpoints below also work.
 
 When `pubsub_name` is `None` and the agent is exposed via `AgentRunner.serve()`, approvals are managed in-memory and surfaced via two auto-mounted HTTP endpoints:
 
@@ -292,7 +292,10 @@ An `after_llm_call` hook can post-process the assistant message — for example,
 
 ```python
 def redact_pii(ctx: LLMHookContext, message: dict) -> HookDecision:
-    cleaned = message["content"].replace("@example.com", "@redacted")
+    content = message.get("content")
+    if not content:  # tool-call messages can have no text
+        return Proceed()
+    cleaned = content.replace("@example.com", "@redacted")
     return Mutate(payload={**message, "content": cleaned})
 
 agent = DurableAgent(

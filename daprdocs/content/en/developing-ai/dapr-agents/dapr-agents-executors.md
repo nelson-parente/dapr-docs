@@ -98,7 +98,7 @@ pip install "dapr-agents[claude]"
 `import dapr_agents` works without the extra. Only accessing `ClaudeAgentExecutor` loads the SDK, and without the extra it raises an `ImportError` that tells you which package to install.
 
 {{% alert title="Package size" color="warning" %}}
-The `claude-agent-sdk` wheel includes the Claude Code CLI, so each wheel is about 100 MB. Wheels are published for macOS (arm64 and x86_64), glibc Linux (x86_64 and aarch64) and Windows (x86_64). There is no wheel for musl Linux: on Alpine-based images, install the `claude` CLI on the `PATH` yourself, or set `cli_path` to point at it. Node.js is not needed.
+The `claude-agent-sdk` wheel includes the Claude Code CLI, so each wheel is about 160 MB. Wheels are published for macOS (arm64 and x86_64), glibc Linux (x86_64 and aarch64) and Windows (x86_64). There is no wheel for musl Linux: on Alpine-based images, install the `claude` CLI on the `PATH` yourself, or set `cli_path` to point at it. Node.js is not needed.
 {{% /alert %}}
 
 ### Authentication
@@ -422,7 +422,7 @@ The executor reports failures as `error` events, never as exceptions. The error 
 - **Tools run in one activity.** The executor, its tools and its MCP calls all run inside one `run_executor` activity. Dapr Workflow does not checkpoint each tool call, and the activity retry policy applies to the whole run, not to each tool.
 - **At-least-once execution.** Like any workflow activity, `run_executor` can run more than once, for example when a pod fails during a run. Tools may then run again. A retried attempt resumes the session the failed attempt saved and sends the task again, so Claude sees it twice. Make tools with side effects [idempotent]({{% ref "workflow-features-concepts.md#workflow-activities" %}}), or put them behind approval. A run that is retried after a resume has already finished does not start the task again: the executor returns the final answer from the stored transcript. If the earlier attempt stopped after the approved tool ran but before Claude answered, the retry continues the session from the tool result. Failures that would repeat on every attempt, such as reaching `max_turns` or `max_budget_usd`, a prompt that is too long, or an authentication error, fail the workflow right away instead of being retried.
 - **Long runs hold an activity open.** A Claude run can take minutes. Set the activity retry and timeout policies with that in mind. Waiting for approval does not hold an activity open.
-- **Package size and platforms.** The SDK wheel includes the Claude Code CLI (about 100 MB), and there is no wheel for musl Linux. See [Install](#install).
+- **Package size and platforms.** The SDK wheel includes the Claude Code CLI (about 160 MB), and there is no wheel for musl Linux. See [Install](#install).
 - **Same options on every resume.** A resumed session must use the same tools, MCP servers, hooks and permission mode. If the tool that was deferred is gone when the session resumes, the run fails.
 
 ## Example

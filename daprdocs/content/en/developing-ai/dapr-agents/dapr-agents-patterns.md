@@ -69,7 +69,7 @@ Dapr Agents automatically handles:
 - **Memory persistence** - The agent manages conversation memory 
 - **Tool integration** - The `@tool` decorator handles input validation, type conversion, and output formatting
 
-The foundational building block of any agentic system is the Augmented LLM - a language model enhanced with external capabilities like memory, tools, and retrieval. In Dapr Agents, this is represented by the `DurableAgent` class. While a simple `Agent` class also exists, it is **deprecated as of v1.0.0-rc.1**; `DurableAgent` is the recommended choice for all new development. Augmented LLM capabilities alone are often not sufficient for complex enterprise scenarios, so they are typically combined with workflow orchestration that provides structure, reliability, and coordination for multi-step processes.
+The foundational building block of any agentic system is the Augmented LLM - a language model enhanced with external capabilities like memory, tools, and retrieval. In Dapr Agents, this is represented by the `DurableAgent` class. The simple `Agent` class of earlier versions was removed in v1.0.1. Augmented LLM capabilities alone are often not sufficient for complex enterprise scenarios, so they are typically combined with workflow orchestration that provides structure, reliability, and coordination for multi-step processes.
 
 ## Prompt Chaining
 
@@ -85,10 +85,12 @@ The Prompt Chaining pattern addresses complex requirements by decomposing tasks 
 **Implementation with Dapr Agents:**
 
 ```python
-from dapr_agents import DaprWorkflowContext, workflow
+import dapr.ext.workflow as wf
 
-@workflow(name='travel_planning_workflow')
-def travel_planning_workflow(ctx: DaprWorkflowContext, user_input: str):
+wfr = wf.WorkflowRuntime()
+
+@wfr.workflow(name='travel_planning_workflow')
+def travel_planning_workflow(ctx: wf.DaprWorkflowContext, user_input: str):
     # Step 1: Extract destination using a simple prompt (no agent)
     destination_text = yield ctx.call_activity(extract_destination, input=user_input)
     
@@ -131,8 +133,8 @@ The Routing pattern addresses diverse request types by classifying inputs and di
 **Implementation with Dapr Agents:**
 
 ```python
-@workflow(name="travel_assistant_workflow")
-def travel_assistant_workflow(ctx: DaprWorkflowContext, input_params: dict):
+@wfr.workflow(name="travel_assistant_workflow")
+def travel_assistant_workflow(ctx: wf.DaprWorkflowContext, input_params: dict):
     user_query = input_params.get("query")
     
     # Classify the query type using an LLM
@@ -180,8 +182,8 @@ The Parallelization pattern enables processing multiple dimensions of a problem 
 **Implementation with Dapr Agents:**
 
 ```python
-@workflow(name="travel_planning_workflow")
-def travel_planning_workflow(ctx: DaprWorkflowContext, input_params: dict):
+@wfr.workflow(name="travel_planning_workflow")
+def travel_planning_workflow(ctx: wf.DaprWorkflowContext, input_params: dict):
     destination = input_params.get("destination")
     preferences = input_params.get("preferences")
     days = input_params.get("days")
@@ -206,7 +208,7 @@ def travel_planning_workflow(ctx: DaprWorkflowContext, input_params: dict):
     ]
 
     # Wait for all parallel tasks to complete
-    results = yield wfapp.when_all(parallel_tasks)
+    results = yield wf.when_all(parallel_tasks)
     
     # Aggregate results into final plan
     final_plan = yield ctx.call_activity(create_final_plan, input={"results": results})
@@ -236,8 +238,8 @@ Unlike previous patterns where workflows are predefined, the orchestrator determ
 **Implementation with Dapr Agents:**
 
 ```python
-@workflow(name="orchestrator_travel_planner")
-def orchestrator_travel_planner(ctx: DaprWorkflowContext, input_params: dict):
+@wfr.workflow(name="orchestrator_travel_planner")
+def orchestrator_travel_planner(ctx: wf.DaprWorkflowContext, input_params: dict):
     travel_request = input_params.get("request")
 
     # Step 1: Orchestrator analyzes request and determines required tasks
@@ -292,8 +294,8 @@ Quality is often achieved through iteration and refinement. The Evaluator-Optimi
 **Implementation with Dapr Agents:**
 
 ```python
-@workflow(name="evaluator_optimizer_travel_planner")
-def evaluator_optimizer_travel_planner(ctx: DaprWorkflowContext, input_params: dict):
+@wfr.workflow(name="evaluator_optimizer_travel_planner")
+def evaluator_optimizer_travel_planner(ctx: wf.DaprWorkflowContext, input_params: dict):
     travel_request = input_params.get("request")
     max_iterations = input_params.get("max_iterations", 3)
     
@@ -346,7 +348,7 @@ The benefits of using Dapr for this pattern include:
 
 Some agent actions are too consequential to leave entirely to the model. The Human-in-the-Loop (HITL) pattern pauses the agent on specific tool calls (or other high-risk steps) and waits for a human to approve or deny before continuing. Because the wait happens inside a Dapr workflow, the pause can last seconds, hours, or days — the workflow rehydrates wherever it left off when the human responds.
 
-In Dapr Agents this pattern is implemented through the **hook system**: register a `before_tool_call` hook on a `DurableAgent` and return `RequireApproval(...)` for the steps that need human sign-off. The framework publishes an approval-request event to whichever delivery channel you've configured (HTTP, Dapr pub/sub, or a workflow event), suspends the workflow on `wait_for_external_event`, and resumes when an approve / deny response arrives — or auto-denies on timeout.
+In Dapr Agents this pattern is implemented through the **hook system**: register a `before_tool_call` hook on a `DurableAgent` and return `RequireApproval(...)` for the steps that need human sign-off. The framework makes the approval request available over HTTP and, if you configure it, publishes it to a Dapr pub/sub topic. It then suspends the workflow on `wait_for_external_event`, and resumes when an approve / deny response arrives — or auto-denies on timeout.
 
 **Use Cases:**
 - Approving destructive operations (deleting data, dropping tables, refunds above a threshold)
@@ -389,7 +391,7 @@ agent = DurableAgent(
 
 The benefits of using Dapr for this pattern include:
 - **Durable pause** - The workflow survives crashes and restarts while waiting; approvals are persisted in the state store
-- **Choice of delivery channel** - Approve over HTTP (`GET /hitl/approvals`, `POST /hitl/approvals/{id}/respond`), Dapr pub/sub, or direct workflow events
+- **Choice of delivery channel** - Receive requests over HTTP (`GET /hitl/approvals`) or Dapr pub/sub, and approve over HTTP (`POST /hitl/approvals/{id}/respond`) or with a workflow event
 - **Timeout safety** - Pending requests auto-deny if no human responds, so workflows never hang forever
 - **Composable with other patterns** - HITL is a hook decision, so it layers cleanly on top of any of the patterns above
 
@@ -399,7 +401,7 @@ For the full hook API surface, including the other decisions (`Skip`, `Mutate`, 
 
 Moving to the far end of the agentic spectrum, the Durable Agent pattern represents a shift from workflow-based approaches. Instead of predefined steps, we have an autonomous agent that can plan its own steps and execute them based on its understanding of the goal.
 
-Enterprise applications often need durable execution and reliability that go beyond in-memory capabilities. Dapr's `DurableAgent` class helps you implement autonomous agents with the reliability of workflows, as these agents are backed by Dapr workflows behind the scenes. The `DurableAgent` extends the basic `Agent` class by adding durability to agent execution.
+Enterprise applications often need durable execution and reliability that go beyond in-memory capabilities. Dapr's `DurableAgent` class helps you implement autonomous agents with the reliability of workflows, as these agents are backed by Dapr workflows behind the scenes. The `DurableAgent` class adds durability to agent execution.
 
 {{< diagram name="agents-stateful-llm" width="60" >}}
 
@@ -459,7 +461,6 @@ travel_planner = DurableAgent(
     memory=AgentMemoryConfig(
         store=ConversationDaprStateMemory(
             store_name="conversationstore",
-            session_id="travel-session",
         )
     ),
 )
@@ -495,7 +496,7 @@ These options make it easy to process requests asynchronously and integrate seam
 
 The Durable Agent supports Dapr Workflow's `RetryPolicy` with the its `WorkflowRetryPolicy`:
 
-- `max_attempts`: max_attempts: Maximum number of retry attempts for workflow operations. Default is 1 (no retries). Set `DAPR_API_MAX_RETRIES` environment variable to override default.
+- `max_attempts`: Maximum number of attempts for workflow operations, including the first one. Default is 3. Set the `DAPR_API_MAX_RETRIES` environment variable to override default.
 - `initial_backoff_seconds`: Initial backoff duration in seconds. Default is 5 seconds.
 - `max_backoff_seconds`: Maximum backoff duration in seconds. Default is 30 seconds.
 - `backoff_multiplier`: Backoff multiplier for exponential backoff. Default is 1.5.
@@ -514,7 +515,7 @@ travel_planner = DurableAgent(
         max_backoff_seconds=60,
         backoff_multiplier=2.0,
         retry_timeout=300,
-    )
+    ),
     ...
 )
 ```

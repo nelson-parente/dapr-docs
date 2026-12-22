@@ -39,6 +39,6 @@ from dapr_agents.document.embedder.openai import OpenAIEmbedder  # Replace with 
 store = PostgresVectorStore(
     connection_string="postgresql://user:pass@localhost:5432/mydb",
     embedding_function=OpenAIEmbedder(),
-    embedding_dimensions=1536,
+    embedding_dim=1536,
 )
 ```

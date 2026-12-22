@@ -15,7 +15,7 @@ Because [service invocation]({{% ref service-invocation-overview.md %}}) speaks 
 The service invocation path reuses Dapr primitives you almost certainly already operate, so MCP traffic gets enterprise controls without a new programming model:
 
 - **Zero MCP SDK lock-in.** Any MCP client or framework (LangGraph, the official MCP SDK, custom JSON-RPC HTTP clients) drives MCP servers through the sidecar unchanged. Adopting Dapr is a deployment-time change, not a code change.
-- **App ID identity with mTLS by default.** Every Dapr-to-Dapr call is mutually authenticated using SPIFFE identities issued and rotated by [Sentry]({{% ref mtls.md %}}). The MCP server sees the caller's verified App ID; you don't need to bolt on a separate identity layer.
+- **App ID identity with mTLS.** With mTLS on, every Dapr-to-Dapr call is mutually authenticated using SPIFFE identities issued and rotated by [Sentry]({{% ref mtls.md %}}). mTLS is on by default on Kubernetes and off by default in self-hosted mode. The MCP server sees the caller's verified App ID; you don't need to bolt on a separate identity layer.
 - **Coarse-grained App-ID access control.** A [`Configuration` `accessControl`]({{% ref mcp-access-control.md %}}) attached to the MCP server's App ID gates which agent App IDs may reach it, with `deny` as the default action so untrusted callers cannot reach an MCP server by accident.
 - **Per-tool authorization via OPA.** When App-ID gating isn't fine-grained enough, an [OPA middleware]({{% ref mcp-access-control.md %}}) on the MCP server's inbound pipeline inspects the JSON-RPC body, extracts the tool name (and arguments, if needed), and applies a Rego policy keyed by `(caller App ID, tool name)`. This brings per-tool authz to off-the-shelf MCP clients without an SDK change.
 - **Declarative OAuth 2.0 / bearer auth.** A [bearer middleware]({{% ref mcp-authentication.md %}}) on the inbound pipeline validates JWTs against the issuer's JWKS, `iss`, and `aud` claims. Outbound, a separate middleware acquires tokens for upstream MCP servers. All declarative, no code in the MCP server.
@@ -49,7 +49,7 @@ These features apply to MCP calls just like any other service-to-service call, w
 
 ### Step 1: Run an MCP server as a Dapr app
 
-A minimal MCP server using the Python `mcp` library:
+A minimal MCP server using version 1 of the Python `mcp` library. The samples on this page do not run with version 2, so install the library with `pip install "mcp<2"`:
 
 ```python
 # server.py
@@ -81,6 +81,7 @@ The agent's MCP client targets its local Dapr sidecar's service-invocation endpo
 
 ```python
 # agent.py
+import asyncio
 import os
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
@@ -94,6 +95,9 @@ async def main():
             await session.initialize()
             tools = await session.list_tools()
             print("Available tools:", tools)
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 Run the agent as its own Dapr app:
@@ -101,6 +105,7 @@ Run the agent as its own Dapr app:
 ```bash
 dapr run \
   --app-id my-agent \
+  --dapr-http-port 3500 \
   -- python agent.py
 ```
 
@@ -115,7 +120,7 @@ MCP tool calls flow through Dapr's service invocation layer, so you can layer tw
 - **OAuth 2.0 authentication** — a [bearer middleware]({{% ref middleware-bearer.md %}}) on the MCP server validates inbound JWTs against the issuer's JWKS, `iss`, and `aud` claims. Requests without a valid token are rejected with `401 Unauthorized` before reaching MCP server code. See [Authenticating an MCP server]({{% ref mcp-authentication.md %}}).
 - **Access policies (ACLs)** — a `Configuration` resource attached to the MCP server's App ID defines which agent App IDs may invoke it, with a deny-by-default posture. See [MCP access control]({{% ref mcp-access-control.md %}}).
 
-These mechanisms can be used independently or layered together for defense in depth. mTLS using SPIFFE-issued workload identity is on by default for all Dapr-to-Dapr traffic — see [Dapr mTLS]({{% ref mtls.md %}}).
+These mechanisms can be used independently or layered together for defense in depth. On Kubernetes, mTLS using SPIFFE-issued workload identity is on by default for all Dapr-to-Dapr traffic. In self-hosted mode, you must enable it — see [Dapr mTLS]({{% ref mtls.md %}}).
 
 For the full threat-model framing and what the platform does versus what stays your responsibility, see [MCP security posture]({{% ref mcp-security.md %}}).
 

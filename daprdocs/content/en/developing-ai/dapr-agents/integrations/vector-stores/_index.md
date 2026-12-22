@@ -16,12 +16,11 @@ from dapr_agents.document.embedder.openai import OpenAIEmbedder  # Replace with 
 from dapr_agents.memory import ConversationVectorMemory
 
 store = ChromaVectorStore(
-    collection_name="my_collection",
+    name="my_collection",
     embedding_function=OpenAIEmbedder(),
 )
 memory = ConversationVectorMemory(
     vector_store=store,
-    distance_metric="cosine",
 )
 ```
 

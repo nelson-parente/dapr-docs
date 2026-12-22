@@ -85,7 +85,7 @@ response = llm.generate([UserMessage("Tell me a joke about dogs.")])
 print(response.get_message().content)
 ```
 
-System messages are moved into the Messages API's top-level `system` parameter automatically. Keyword arguments that `generate(...)` doesn't handle itself are passed through to the Anthropic Messages API, so you can use options such as `temperature`, `top_k`, `stop_sequences`, or `thinking`:
+System messages are moved into the Messages API's top-level `system` parameter automatically. Keyword arguments that `generate(...)` doesn't handle itself are passed through to the Anthropic Messages API, so you can use options such as `stop_sequences` or `thinking`:
 
 ```python
 response = llm.generate(
@@ -94,6 +94,8 @@ response = llm.generate(
     thinking={"type": "enabled", "budget_tokens": 1024},
 )
 ```
+
+Version 1 and later of the Anthropic SDK has no `temperature`, `top_p`, or `top_k` argument. For a model that accepts these options, pass them in `extra_body`, for example `extra_body={"temperature": 0.7}`.
 
 ### With a Durable Agent
 
@@ -291,7 +293,6 @@ model:
     name: claude-sonnet-4-6
   parameters:
     max_tokens: 1024
-    temperature: 0.7
 inputs:
   question:
     type: string

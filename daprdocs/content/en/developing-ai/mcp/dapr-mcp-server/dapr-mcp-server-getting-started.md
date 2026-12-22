@@ -275,6 +275,8 @@ claude mcp add --transport http dapr http://localhost:8080/
 
 {{% tab header="Python MCP SDK" %}}
 
+This sample uses version 1 of the Python MCP SDK. Install it with `pip install "mcp<2"`.
+
 ```python
 import asyncio
 

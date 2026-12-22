@@ -16,12 +16,12 @@ Agents are autonomous units powered by Large Language Models (LLMs), designed to
 
 {{< diagram name="agents-loop" width="75" >}}
 
-Dapr Agents provides two agent types, each designed for different use cases:
+Dapr Agents provides the `DurableAgent` type. Versions before v1.0.1 also had the `Agent` type:
 
 ### Agent
 
-{{% alert title="Deprecated" color="warning" %}}
-The `Agent` class is **deprecated as of v1.0.0-rc.1** and will be removed in a future release. Use [`DurableAgent`](#durable-agent) for all new development.
+{{% alert title="Removed" color="warning" %}}
+The `Agent` class was deprecated in v1.0.0-rc.1 and **removed in v1.0.1**. The code in this section does not run with later versions. Use [`DurableAgent`](#durable-agent) instead.
 {{% /alert %}}
 
 The `Agent` class is a conversational agent that manages tool calls and conversations using a language model. It provides synchronous execution with built-in conversation memory.
@@ -71,7 +71,6 @@ async def main():
         memory = AgentMemoryConfig(
             store=ConversationDaprStateMemory(
                 store_name="conversationstore",
-                session_id="travel-session",
             )
         )
     )
@@ -110,7 +109,7 @@ In Summary:
 
 | Agent Type      | Memory Type             | Execution | Interaction Mode         | Status |
 |-----------------|-------------------------|-----------|--------------------------|--------|
-| `Agent`         | In-memory or Persistent | Ephemeral | Embedded                 | **Deprecated** (v1.0.0-rc.1) |
+| `Agent`         | In-memory or Persistent | Ephemeral | Embedded                 | **Removed** (v1.0.1) |
 | `DurableAgent`  | Persistent              | Durable   | PubSub / HTTP / Embedded | Recommended |
 
 
@@ -274,7 +273,7 @@ Agents retain context across interactions, enhancing their ability to provide co
 
 
 ```python
-from dapr_agents import Agent, DurableAgent
+from dapr_agents import DurableAgent
 from dapr_agents.agents.configs import AgentMemoryConfig
 from dapr_agents.memory import (
     ConversationDaprStateMemory,
@@ -288,22 +287,13 @@ memory_list = ConversationListMemory()
 # 2. ConversationVectorMemory (Vector Store)
 memory_vector = ConversationVectorMemory(
     vector_store=your_vector_store_instance,
-    distance_metric="cosine",
 )
 
 # 3. ConversationDaprStateMemory (Dapr State Store) via AgentMemoryConfig
 durable_memory = AgentMemoryConfig(
     store=ConversationDaprStateMemory(
         store_name="historystore",  # Dapr component name
-        session_id="my-session",
     )
-)
-
-# Using with a regular Agent (pass the memory instance directly)
-agent = Agent(
-    name="MyAgent",
-    role="Assistant",
-    memory=memory_list,
 )
 
 # Using with a DurableAgent (pass the AgentMemoryConfig)
@@ -343,7 +333,6 @@ vector_store = RedisVectorStore(
 
 memory = ConversationVectorMemory(
     vector_store=vector_store,
-    distance_metric="cosine",
 )
 ```
 
@@ -484,7 +473,7 @@ wfr = wf.WorkflowRuntime()
 @wfr.workflow(name="support_workflow")
 def support_workflow(ctx: wf.DaprWorkflowContext, request: dict) -> str:
     triage_result = yield ctx.call_child_workflow(
-        workflow="agent_workflow",
+        workflow="dapr.agents.triage_agent.workflow",
         input={"task": f"Assist with the following support request:\n\n{request}"},
         app_id="triage-agent",
     )
@@ -492,7 +481,7 @@ def support_workflow(ctx: wf.DaprWorkflowContext, request: dict) -> str:
         print("Triage result:", triage_result.get("content", ""), flush=True)
 
     recommendation = yield ctx.call_child_workflow(
-        workflow="agent_workflow",
+        workflow="dapr.agents.expert_agent.workflow",
         input={"task": triage_result.get("content", "")},
         app_id="expert-agent",
     )
@@ -517,7 +506,7 @@ client.wait_for_workflow_completion(instance_id, timeout_in_seconds=60)
 wfr.shutdown()
 ```
 
-Here the `call_child_workflow` is used to invoke the workflow of two Dapr Agents and pass output from one as input to the other. This requires the `DurableAgent` to run as:
+Here the `call_child_workflow` is used to invoke the workflow of two Dapr Agents and pass output from one as input to the other. The workflow of an agent has the name `dapr.agents.<agent name>.workflow`. This requires the `DurableAgent` to run as:
 
 ```python
 from dapr_agents import DurableAgent
@@ -537,7 +526,6 @@ expert_agent = DurableAgent(
     memory=AgentMemoryConfig(
         store=ConversationDaprStateMemory(
             store_name="agent-memory",
-            session_id=f"expert-agent-session",
         )
     ),
 )
@@ -558,7 +546,7 @@ The `@message_router` decorator binds a workflow directly to a Dapr Pub/Sub topi
 
 ```python
 from pydantic import BaseModel
-from dapr_agents.workflow.decorators.routers import message_router
+from dapr_agents.workflow.decorators import message_router
 
 class StartBlogMessage(BaseModel):
     topic: str
@@ -642,7 +630,6 @@ frodo = DurableAgent(
     memory=AgentMemoryConfig(
         store=ConversationDaprStateMemory(
             store_name="memorystore",
-            session_id="frodo-session",
         )
     ),
 )
@@ -660,21 +647,22 @@ asyncio.run(main())
 
 #### Orchestrator
 
-The orchestrator coordinates interactions between agents and manages conversation flow by selecting appropriate agents, managing interaction sequences, and tracking progress. Dapr Agents offers three orchestration strategies: Random, RoundRobin, and LLM-based orchestration.
+The orchestrator coordinates interactions between agents and manages conversation flow by selecting appropriate agents, managing interaction sequences, and tracking progress. Dapr Agents offers three orchestration strategies: Random, RoundRobin, and LLM-based orchestration. An orchestrator is a `DurableAgent` with `orchestration_mode` set to `OrchestrationMode.RANDOM`, `OrchestrationMode.ROUNDROBIN`, or `OrchestrationMode.AGENT` (LLM-based).
 
 ```python
+from dapr_agents import DurableAgent
 from dapr_agents.agents.configs import (
     AgentExecutionConfig,
     AgentPubSubConfig,
     AgentRegistryConfig,
     AgentStateConfig,
+    OrchestrationMode,
 )
 from dapr_agents.llm.openai import OpenAIChatClient
 from dapr_agents.storage.daprstores.stateservice import StateStoreService
 from dapr_agents.workflow.runners import AgentRunner
-import dapr.ext.workflow as wf
 
-llm_orchestrator = LLMOrchestrator(
+llm_orchestrator = DurableAgent(
     name="LLMOrchestrator",
     llm=OpenAIChatClient(),
     pubsub=AgentPubSubConfig(
@@ -691,17 +679,21 @@ llm_orchestrator = LLMOrchestrator(
         store=StateStoreService(store_name="agentregistrystore"),
         team_name="fellowship",
     ),
-    execution=AgentExecutionConfig(max_iterations=3),
-    runtime=wf.WorkflowRuntime(),
+    execution=AgentExecutionConfig(
+        max_iterations=3,
+        orchestration_mode=OrchestrationMode.AGENT,
+    ),
 )
 
 runner = AgentRunner()
 runner.serve(llm_orchestrator, port=8004)
 ```
 
+The orchestrator finds the agents in the registry. If each agent runs as its own Dapr app, set `keyPrefix` to `none` in the metadata of the registry state store component, so that all apps read the same keys.
+
 The LLM-based orchestrator uses intelligent agent selection for context-aware decision making, while Random and RoundRobin provide alternative coordination strategies for simpler use cases. The runner keeps the orchestrator online as a Dapr app or HTTP service so clients can publish tasks over topics or REST calls.
 
-Because both `DurableAgent.agent_workflow` and the orchestrators above are decorated with `@message_router(message_model=TriggerAction)`, `runner.subscribe(...)` automatically wires the topics declared in `AgentPubSubConfig` and validates every incoming CloudEvent against the expected schema before scheduling the `@workflow_entry`. You can add additional message routers (each with its own `message_model`) to the same agent; the runner will discover them the next time it starts and extend the subscription list automatically.
+Because both `DurableAgent.agent_workflow` and the orchestrators above are decorated with `@message_router(message_model=TriggerAction)`, `runner.subscribe(...)` automatically wires the topics declared in `AgentPubSubConfig` and validates every incoming CloudEvent against the expected schema before scheduling the `@workflow_entry`. The runner binds the handlers of an agent to these configured topics only. To start workflows from other topics, use `register_message_routes`, as shown in [Message Router Workflows](#message-router-workflows).
 
 ### Communication Flow
 

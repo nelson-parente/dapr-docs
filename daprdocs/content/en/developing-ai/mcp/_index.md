@@ -15,7 +15,7 @@ Both the agent and the MCP server run as Dapr apps, each with its own App ID. Th
 For each call, Dapr can:
 
 - **Route the request** from the calling app to the target app by App ID.
-- **Authenticate the caller's workload identity** using [mTLS]({{% ref mtls.md %}}) with SPIFFE-issued credentials. On by default.
+- **Authenticate the caller's workload identity** using [mTLS]({{% ref mtls.md %}}) with SPIFFE-issued credentials. On by default on Kubernetes, off by default in self-hosted mode.
 - **Apply access control policies** defined for the target MCP server's App ID — coarse-grained App-ID gating, plus per-tool authorization via [OPA]({{% ref mcp-access-control.md %}}).
 - **Apply HTTP middleware** on the inbound pipeline, such as [OAuth 2.0 bearer validation]({{% ref middleware-bearer.md %}}).
 - **Capture observability** — logs, metrics, and traces for the call, sliced by caller and target App ID.
@@ -33,7 +33,7 @@ Off-the-shelf MCP clients work unchanged — there is no Dapr-specific MCP SDK t
 
 | Layer | What it controls | Reference |
 |---|---|---|
-| **mTLS + SPIFFE identity** | Every Dapr-to-Dapr call is mutually authenticated using identities Sentry issues and rotates automatically. On by default. | [Dapr mTLS]({{% ref mtls.md %}}) |
+| **mTLS + SPIFFE identity** | Every Dapr-to-Dapr call is mutually authenticated using identities Sentry issues and rotates automatically. On by default on Kubernetes. | [Dapr mTLS]({{% ref mtls.md %}}) |
 | **`Configuration` `accessControl`** | Which caller App IDs may reach which MCP servers. Default-deny is supported. | [MCP access control]({{% ref mcp-access-control.md %}}) |
 | **HTTP middleware (bearer / OAuth2)** | Inbound JWT validation on `appHttpPipeline`; outbound token acquisition on `httpPipeline`. | [Authenticating an MCP server]({{% ref mcp-authentication.md %}}) |
 | **OPA per-tool policies** | Argument- and tool-aware authorization that inspects the MCP JSON-RPC body. | [MCP access control]({{% ref mcp-access-control.md %}}) |

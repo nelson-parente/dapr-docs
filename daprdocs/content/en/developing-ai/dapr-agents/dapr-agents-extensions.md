@@ -17,7 +17,7 @@ Out of the box, a `DurableAgent` is triggered by a `TriggerAction` message on it
 1. An extension registers a callback: `agent.add_activation(cb)`.
 2. When the agent is hosted via **any** `AgentRunner` entry point, including `serve()`, `subscribe()`, `register_routes()`, `workflow()`, `run()`, or `run_stream()`, the runner fires each registered callback exactly once, passing an `ActivationContext`.
 3. The callback opens its event source (a subscription, a route, a poller) and **returns an optional closer** — a zero-arg callable the runner invokes on `shutdown()`.
-4. For each external event, the extension schedules an agent run with `ctx.runner.run(ctx.agent, payload={"task": ...}, wait=False)`.
+4. For each external event, the extension schedules an agent run with `ctx.runner.run(ctx.agent, payload={"task": ...}, wait=False)`. `run()` is a coroutine, so the extension must await it or run it in an event loop.
 
 The callback fires once per `(runner, agent)` pair. Hosting the same agent through several entry points (for example `serve()`, which calls `subscribe()` internally) still fires it only once.
 
@@ -42,6 +42,9 @@ Because `app` may be `None`, a robust extension **branches on the transport**: m
 The canonical shape is a factory that builds an `_activate(ctx)` closure, registers it, and returns it (so it can also be used as a decorator over a mapper):
 
 ```python
+import asyncio
+
+from dapr.clients.grpc._response import TopicEventResponse
 from dapr_agents import ActivationContext
 
 def queue_trigger(agent, *, source, mapper=None):
@@ -51,16 +54,16 @@ def queue_trigger(agent, *, source, mapper=None):
     def _activate(ctx: ActivationContext):
         # No FastAPI app under subscribe()/workflow()/run()/run_stream().
         if ctx.app is not None:
-            handle = _mount_route(ctx.app, ctx, mapper)      # HTTP-style source
+            close_source = _mount_route(ctx.app, ctx, mapper)      # HTTP-style source
         else:
-            handle = _open_stream(ctx.dapr_client, source, ctx, mapper)  # streaming source
+            close_source = _open_stream(ctx.dapr_client, source, ctx, mapper)  # streaming source
 
         closed = {"done": False}
         def _close():                       # closers MUST be idempotent
             if closed["done"]:
                 return
             closed["done"] = True
-            handle.cancel()
+            close_source()
         return _close
 
     agent.add_activation(_activate)
@@ -70,8 +73,10 @@ def _open_stream(dapr_client, source, ctx, mapper):
     def on_event(event):
         task = mapper(event)               # translate to a TriggerAction payload
         if task:                            # return None from mapper to skip an event
-            ctx.runner.run(ctx.agent, payload=task, wait=False)
-    return dapr_client.subscribe_with_handler(...)   # returns a cancel handle
+            # run() is a coroutine; the handler runs in its own thread with no event loop
+            asyncio.run(ctx.runner.run(ctx.agent, payload=task, wait=False, log=False))
+        return TopicEventResponse("success")            # acknowledge the message
+    return dapr_client.subscribe_with_handler(...)   # returns a function that closes the subscription
 ```
 
 The consumer attaches it with one line, then hosts the agent normally:
