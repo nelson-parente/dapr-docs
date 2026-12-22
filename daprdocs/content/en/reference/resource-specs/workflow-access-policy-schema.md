@@ -12,6 +12,8 @@ The `WorkflowAccessPolicy` is a Dapr resource that controls which applications c
 Workflows are always scoped to a single namespace. Cross-namespace workflow and activity calls are always denied, regardless of policy contents and regardless of whether any policy is loaded. All callers and targets in a multi-application workflow must be in the same namespace.
 {{% /alert %}}
 
+A policy requires [mTLS]({{% ref mtls %}}), because Dapr reads the App ID of the caller from the mTLS certificate. If a policy is loaded and mTLS is disabled, Dapr denies all cross-app calls. Dapr always allows calls from an application to itself.
+
 ## Format
 
 ```yaml
@@ -44,8 +46,8 @@ Fields are listed in the order they appear in the YAML document.
 | `rules[].callers` | Y | list | List of caller objects that this rule applies to. Must contain at least one entry. | See below |
 | `rules[].callers[].appID` | Y | string | The Dapr App ID of the calling application. The caller must be in the same namespace as the target; cross-namespace workflow calls are always denied and are not supported. | `frontend-app` |
 | `rules[].workflows` | N* | list | Workflow rules granted to the matched callers. | See below |
-| `rules[].workflows[].name` | Y | string | Exact name or [glob pattern](https://pkg.go.dev/path#Match) of the workflow. Supports `*`, `?`, and `[abc]` character classes. | `OrderWF`, `Report*` |
-| `rules[].workflows[].operations` | Y | list | Set of granted operations: `schedule`, `terminate`, `raise`, `pause`, `resume`, `purge`, `get`, `rerun`. Each operation is enforced when a cross-app caller invokes it against the named workflow. | `[schedule, terminate]` |
+| `rules[].workflows[].name` | Y | string | Exact name or [glob pattern](https://pkg.go.dev/path#Match) of the workflow. Supports `*`, `?`, and `[abc]` character classes. `*` and `?` do not match a `/`. | `OrderWF`, `Report*` |
+| `rules[].workflows[].operations` | Y | list | Set of granted operations, without duplicates: `schedule`, `terminate`, `raise`, `pause`, `resume`, `purge`, `get`, `rerun`. Each operation is enforced when a cross-app caller invokes it against the named workflow. | `[schedule, terminate]` |
 | `rules[].workflows[].requires` | N | list | Optional ordered list of history events (max 20) that must all be present, in order, in the caller's [propagated history]({{% ref workflow-history-propagation.md %}}) for the rule to apply. Only valid when the rule's single operation is `schedule`. Requires [history signing]({{% ref workflow-history-signing.md %}}); with signing disabled a `requires` rule always denies. | See below |
 | `rules[].activities` | N* | list | Activity rules granted to the matched callers. Activities only support scheduling, so there is no `operations` field. | See below |
 | `rules[].activities[].name` | Y | string | Exact name or [glob pattern](https://pkg.go.dev/path#Match) of the activity. | `ChargePayment`, `Refund*` |
@@ -56,7 +58,7 @@ Fields are listed in the order they appear in the YAML document.
 
 \* At least one of `workflows` or `activities` must be present in each rule.
 
-The schema also sets size limits, so a large or generated policy can fail validation: `rules`, `rules[].callers`, `rules[].workflows`, and `rules[].activities` hold at most 100 entries each, `operations` holds at most 8, and each `requires` list holds at most 20. Every `appID` and `name` value is 1 to 256 characters. With the 1.19 CRD applied, the Kubernetes API server rejects a policy that breaks these limits. The sidecar also validates each policy against the same schema when it loads or reloads it, in both Kubernetes and self-hosted mode, and skips an invalid policy with a warning in its log.
+The schema also sets size limits, so a large or generated policy can fail validation: `rules`, `rules[].callers`, `rules[].workflows`, and `rules[].activities` hold at most 100 entries each, `operations` holds at most 8, and each `requires` list holds at most 20. Every `appID` and `name` value is 1 to 256 characters. With the 1.19 CRD applied, the Kubernetes API server rejects a policy that breaks these limits. The sidecar also validates each policy against the same schema when it loads or reloads it, in both Kubernetes and self-hosted mode, and skips an invalid policy with a warning in its log. If no other policy is loaded, the application then allows all cross-app calls.
 
 ## Example
 

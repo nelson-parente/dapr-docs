@@ -32,6 +32,7 @@ spec:
     rules:
       - match: <REPLACE-WITH-CEL-FILTER>
         path: <REPLACE-WITH-PATH>
+    default: <REPLACE-WITH-PATH>
   pubsubname: <REPLACE-WITH-PUBSUB-NAME> # Required
   deadLetterTopic: <REPLACE-WITH-DEADLETTERTOPIC-NAME> # Optional
   bulkSubscribe: # Optional
@@ -48,8 +49,8 @@ scopes:
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | topic | Y | The name of the topic to which your component subscribes. | `orders` |
-| routes | Y | The routes configuration for this topic, including specifying the condition for sending a message to a specific path. Includes the following fields: <br><ul><li>match: The CEL expression used to match the event. If not specified, the route is considered the default. </li><li>path: The path for events that match this rule. </li></ul>The endpoint to which all topic messages are sent. | `match: event.type == "widget"` <br>`path: /widgets` |
-| pubsubname | N | The name of your pub/sub component. | `pubsub` |
+| routes | Y | The routes configuration for this topic, including specifying the condition for sending a message to a specific path. Includes the following fields: <br><ul><li>match: The CEL expression used to match the event. This field is required. If it is an empty string (`""`), the route is considered the default. </li><li>path: The path for events that match this rule. </li><li>default: The path for events that do not match a rule. If you have no rules, all topic messages go to this path. </li></ul> | `match: event.type == "widget"` <br>`path: /widgets` |
+| pubsubname | Y | The name of your pub/sub component. | `pubsub` |
 | deadLetterTopic | N | The name of the dead letter topic that forwards undeliverable messages. | `poisonMessages` |
 | bulkSubscribe | N | Enable bulk subscribe properties. | `true`, `false` |
 | metadata | N | Set subscribe metadata. | `{"key": "value"}` |
@@ -84,7 +85,7 @@ scopes:
 |--------------------|:--------:|---------|---------|
 | topic | Y | The name of the topic to which your component subscribes. | `orders` |
 | route | Y | The endpoint to which all topic messages are sent. | `/checkout` |
-| pubsubname | N | The name of your pub/sub component. | `pubsub` |
+| pubsubname | Y | The name of your pub/sub component. | `pubsub` |
 | deadlettertopic | N | The name of the dead letter topic that forwards undeliverable messages. | `poisonMessages` |
 | metadata | N | Set subscribe metadata. | `{"key": "value"}` |
 | bulksubscribe | N | Enable bulk subscribe properties. | `true`, `false` |
