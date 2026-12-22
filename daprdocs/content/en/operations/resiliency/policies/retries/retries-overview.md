@@ -41,7 +41,7 @@ spec:
       retryForever:
         policy: exponential
         maxInterval: 15s
-        maxRetries: -1 # Retry indefinitely
+        maxRetries: -1 # No limit on the number of retries
 ```
 
 **Example 2**
@@ -67,8 +67,8 @@ The following retry options are configurable:
 | ------------ | ----------- |
 | `policy` | Determines the back-off and retry interval strategy. Valid values are `constant` and `exponential`.<br/>Defaults to `constant`. |
 | `duration` | Determines the time interval between retries. Only applies to the `constant` policy.<br/>Valid values are of the form `200ms`, `15s`, `2m`, etc.<br/> Defaults to `5s`.|
-| `maxInterval` | Determines the maximum interval between retries to which the [`exponential` back-off policy](#exponential-back-off-policy) can grow.<br/>Additional retries always occur after a duration of `maxInterval`. Defaults to `60s`. Valid values are of the form `5s`, `1m`, `1m30s`, etc |
-| `maxRetries` | The maximum number of retries to attempt. <br/>`-1` denotes an unlimited number of retries, while `0` means the request will not be retried (essentially behaving as if the retry policy were not set).<br/>Defaults to `-1`. |
+| `maxInterval` | Determines the maximum interval to which the [`exponential` back-off policy](#exponential-back-off-policy) can grow, before the random factor is applied.<br/>Defaults to `60s`. Valid values are of the form `5s`, `1m`, `1m30s`, etc |
+| `maxRetries` | The maximum number of retries to attempt. <br/>`-1` denotes an unlimited number of retries, while `0` means the request will not be retried.<br/>The `exponential` policy always stops after 15 minutes, also when `maxRetries` is `-1`.<br/>Defaults to `-1`. |
 | `matching.httpStatusCodes` | Optional: a comma-separated string of [HTTP status codes or code ranges to retry](#retry-status-codes). Status codes not listed are not retried.<br/>Valid values: 100-599, [Reference](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status)<br/>Format: `<code>` or range `<start>-<end>`<br/>Example: "429,501-503"<br/>Default: empty string `""` or field is not set. Retries on all HTTP errors. |
 | `matching.gRPCStatusCodes` | Optional: a comma-separated string of [gRPC status codes or code ranges to retry](#retry-status-codes). Status codes not listed are not retried.<br/>Valid values: 0-16, [Reference](https://grpc.io/docs/guides/status-codes/)<br/>Format: `<code>` or range `<start>-<end>`<br/>Example: "4,8,14"<br/>Default: empty string `""` or field is not set. Retries on all gRPC errors. |
 
@@ -78,9 +78,11 @@ The following retry options are configurable:
 The exponential back-off window uses the following formula:
 
 ```
-BackOffDuration = PreviousBackOffDuration * (Random value from 0.5 to 1.5) * 1.5
-if BackOffDuration > maxInterval {
-  BackoffDuration = maxInterval
+Interval = 500ms # for the first retry
+BackOffDuration = Interval * (Random value from 0.5 to 1.5)
+Interval = Interval * 1.5 # for the next retry
+if Interval > maxInterval {
+  Interval = maxInterval
 }
 ```
 
@@ -132,6 +134,8 @@ spec:
           gRPCStatusCodes: "4,8-11,13,14" # retry gRPC status codes in these ranges and separate single codes.
 ```
 
+Retry filtering applies to service invocation, publishing and delivering pub/sub messages, input bindings over HTTP, and search and vector components. For actors, state stores and output bindings, the filter has no effect. For HTTP service invocation, a failure without a status code from the target app, such as a timeout or a failed connection, is also always retried.
+
 Retry filtering on status codes only filters on the transport-level status code of the call to your application. It does not apply to [bulk subscribe]({{% ref pubsub-bulk.md %}}), since that status isn't carried as an HTTP or gRPC status code. For instance, a bulk subscribe handler returning `RETRY` for an entry is always retried according to the policy's settings, regardless of what codes are configured.
 
 {{% alert title="Note" color="primary" %}}
@@ -146,7 +150,7 @@ Watch a demo presented during [Diagrid's Dapr v1.15 celebration](https://www.dia
 
 ## Next steps
 
-- [Learn how to override default retry policies for specific APIs.]({[< ref override-default-retries.md >]})
+- [Learn how to override default retry policies for specific APIs.]({{% ref override-default-retries.md %}})
 - [Learn how to target your retry policies from the resiliency spec.]({{% ref targets.md %}})
 - Learn more about:
   - [Timeout policies]({{% ref timeouts.md %}})

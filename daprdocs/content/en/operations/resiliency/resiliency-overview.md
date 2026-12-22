@@ -7,7 +7,7 @@ description: "Configure Dapr retries, timeouts, and circuit breakers"
 ---
 
 Dapr provides the capability for defining and applying fault tolerance resiliency policies via a [resiliency spec]({{% ref "resiliency-overview.md#complete-example-policy" %}}). Resiliency specs are saved in the same location as components specs and are applied when the Dapr sidecar starts. The sidecar determines how to apply resiliency policies to your Dapr API calls. 
-- **In self-hosted mode:** The resiliency spec must be named `resiliency.yaml`. 
+- **In self-hosted mode:** Dapr loads the resiliency specs from the YAML files in the resources directory. The files can have any name.
 - **In Kubernetes:** Dapr finds the named resiliency specs used by your application. 
 
 ## Policies
@@ -98,7 +98,7 @@ spec:
       retryForever:
         policy: exponential
         maxInterval: 15s
-        maxRetries: -1 # retry indefinitely
+        maxRetries: -1 # no limit on the number of retries
 
       important:
         policy: constant
@@ -114,7 +114,7 @@ spec:
         duration: 5s
         maxRetries: 3
 
-    # circuit breakers are automatically instantiated per component and app instance.
+    # circuit breakers are automatically instantiated per component, and per app ID and method.
     # circuit breakers maintain counters that live as long as the Dapr sidecar is running. They are not persisted.
     circuitBreakers:
       simpleCB:
@@ -134,16 +134,16 @@ spec:
       appB:
         timeout: general
         retry: important
-        # circuit breakers for services are scoped app instance.
-        # when a breaker is tripped, that route is removed from load balancing for the configured `timeout` duration.
+        # circuit breakers for services are scoped per app ID and method, for all instances of the app.
+        # when a breaker is tripped, calls to that method fail immediately for the configured `timeout` duration.
         circuitBreaker: simpleCB
 
     actors:
       myActorType: # custom Actor Type Name
         timeout: general
         retry: important
-        # circuit breakers for actors are scoped by type, id, or both.
-        # when a breaker is tripped, that type or id is removed from the placement table for the configured `timeout` duration.
+        # circuit breakers for actors are scoped by type or id.
+        # when a breaker is tripped, calls to that type or id fail immediately for the configured `timeout` duration.
         circuitBreaker: simpleCB
         circuitBreakerScope: both ## 
         circuitBreakerCacheSize: 5000
@@ -185,7 +185,7 @@ See [Updating resources]({{% ref "component-updates.md" %}}) for more informatio
 
 ## Limitations
 
-- **Service invocation via gRPC:** Currently, resiliency policies are not supported for service invocation via gRPC.
+- **Streaming gRPC service invocation:** Resiliency policies apply only to the initial handshake, and the caller must set the `dapr-stream` metadata option. See [Streaming gRPCs and Resiliency]({{% ref "howto-invoke-services-grpc.md#streaming-grpcs-and-resiliency" %}}).
 
 ## Demos
 

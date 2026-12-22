@@ -35,7 +35,7 @@ As shown by the red boundary lines in the diagram above, the `v1.0/healthz/` end
 
 This is used to check the complete initialization of the Dapr sidecar and its health. 
 
-Setting the `DAPR_HEALTH_TIMEOUT` environment variable lets you control the health timeout, which, for example, can be important in different environments with higher latency.
+In the Python SDK, setting the `DAPR_HEALTH_TIMEOUT` environment variable lets you control the health timeout, which, for example, can be important in different environments with higher latency.
 
 On the other hand, as shown by the green boundary lines in the diagram above, the `v1.0/healthz/outbound` endpoint returns successfully when:
 - All the components are initialized;
@@ -108,13 +108,12 @@ When integrating with Kubernetes, the Dapr sidecar is injected with a Kubernetes
 
 As mentioned above, this configuration is done automatically by the Sidecar Injector service. This section describes the specific values that are set on the liveness and readiness probes.
 
-Dapr has its HTTP health endpoint `/v1.0/healthz` on port 3500. This can be used with Kubernetes for readiness and liveness probe. When the Dapr sidecar is injected, the readiness and liveness probes are configured in the pod configuration file with the following values:
+Dapr has its HTTP health endpoint `/v1.0/healthz` on port 3500, and on the public port 3501 when it runs on Kubernetes. When the Dapr sidecar is injected, the readiness and liveness probes are configured in the pod configuration file with the following values:
 
 ```yaml
     livenessProbe:
-      httpGet:
-        path: /v1.0/healthz
-        port: 3500
+      tcpSocket:
+        port: 3501
       initialDelaySeconds: 180
       periodSeconds: 10
       timeoutSeconds: 3
@@ -122,7 +121,7 @@ Dapr has its HTTP health endpoint `/v1.0/healthz` on port 3500. This can be used
     readinessProbe:
       httpGet:
         path: /v1.0/healthz
-        port: 3500
+        port: 3501
       initialDelaySeconds: 1
       periodSeconds: 1
       timeoutSeconds: 1
@@ -131,13 +130,13 @@ Dapr has its HTTP health endpoint `/v1.0/healthz` on port 3500. This can be used
 
 ## Delay graceful shutdown
 
-Dapr accepts a [`dapr.io/block-shutdown-duration` annotation or `--dapr-block-shutdown-duration` CLI flag]({{% ref arguments-annotations-overview.md %}}), which delays the full shutdown procedure for the specified duration, or until the app reports as unhealthy, whichever is sooner.
+Dapr accepts a [`dapr.io/block-shutdown-duration` annotation or `--dapr-block-shutdown-duration` `daprd` flag]({{% ref arguments-annotations-overview.md %}}), which delays the full shutdown procedure for the specified duration, or until the app reports as unhealthy, whichever is sooner.
 
 During this period, all subscriptions and input bindings are closed. This is useful for applications that need to use the Dapr APIs as part of their own shutdown procedure.
 
 For actor hosts on Kubernetes, the block only helps if the application outlives it *and* the actor drain and deactivation that follow — keep the app container alive with a `preStop` hook sized for all three. See [Graceful shutdown for actor hosts]({{% ref "kubernetes-production.md#graceful-shutdown-for-actor-hosts" %}}).
 
-Applicable annotations or CLI flags include:
+Applicable annotations or `daprd` flags include:
 
 - `--dapr-graceful-shutdown-seconds`/`dapr.io/graceful-shutdown-seconds`
 - `--dapr-block-shutdown-duration`/`dapr.io/block-shutdown-duration`

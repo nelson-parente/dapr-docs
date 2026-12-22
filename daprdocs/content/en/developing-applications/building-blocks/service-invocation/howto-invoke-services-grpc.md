@@ -131,11 +131,12 @@ All languages supported by gRPC allow for adding metadata. Here are a few exampl
 {{% tab "Java" %}}
 ```java
 Metadata headers = new Metadata();
-Metadata.Key<String> jwtKey = Metadata.Key.of("dapr-app-id", "server");
+Metadata.Key<String> appIdKey = Metadata.Key.of("dapr-app-id", Metadata.ASCII_STRING_MARSHALLER);
+headers.put(appIdKey, "server");
 
-GreeterService.ServiceBlockingStub stub = GreeterService.newBlockingStub(channel);
-stub = MetadataUtils.attachHeaders(stub, header);
-stub.SayHello(new HelloRequest() { Name = "Darth Malak" });
+GreeterGrpc.GreeterBlockingStub stub = GreeterGrpc.newBlockingStub(channel);
+stub = stub.withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers));
+stub.sayHello(HelloRequest.newBuilder().setName("Darth Malak").build());
 ```
 {{% /tab %}}
 
@@ -153,7 +154,7 @@ var call = client.SayHello(new HelloRequest { Name = "Darth Nihilus" }, metadata
 {{% tab "Python" %}}
 ```python
 metadata = (('dapr-app-id', 'server'),)
-response = stub.SayHello(request={ name: 'Darth Revan' }, metadata=metadata)
+response = stub.SayHello(request=HelloRequest(name='Darth Revan'), metadata=metadata)
 ```
 {{% /tab %}}
 
@@ -162,14 +163,16 @@ response = stub.SayHello(request={ name: 'Darth Revan' }, metadata=metadata)
 const metadata = new grpc.Metadata();
 metadata.add('dapr-app-id', 'server');
 
-client.sayHello({ name: "Darth Malgus" }, metadata)
+client.sayHello({ name: "Darth Malgus" }, metadata, (err, response) => {
+  console.log(err || response.message);
+});
 ```
 {{% /tab %}}
 
 {{% tab "Ruby" %}}
 ```ruby
-metadata = { 'dapr-app-id' : 'server' }
-response = service.sayHello({ 'name': 'Darth Bane' }, metadata)
+metadata = { 'dapr-app-id' => 'server' }
+response = stub.say_hello(Helloworld::HelloRequest.new(name: 'Darth Bane'), metadata: metadata)
 ```
 {{% /tab %}}
 
@@ -261,8 +264,8 @@ ctx = metadata.AppendToOutgoingContext(ctx, "dapr-stream", "true")
 {{% tab "Java" %}}
 ```java
 Metadata headers = new Metadata();
-Metadata.Key<String> jwtKey = Metadata.Key.of("dapr-app-id", "server");
-Metadata.Key<String> jwtKey = Metadata.Key.of("dapr-stream", "true");
+headers.put(Metadata.Key.of("dapr-app-id", Metadata.ASCII_STRING_MARSHALLER), "server");
+headers.put(Metadata.Key.of("dapr-stream", Metadata.ASCII_STRING_MARSHALLER), "true");
 ```
 {{% /tab %}}
 
@@ -292,8 +295,7 @@ metadata.add('dapr-stream', 'true');
 
 {{% tab "Ruby" %}}
 ```ruby
-metadata = { 'dapr-app-id' : 'server' }
-metadata = { 'dapr-stream' : 'true' }
+metadata = { 'dapr-app-id' => 'server', 'dapr-stream' => 'true' }
 ```
 {{% /tab %}}
 
@@ -308,8 +310,6 @@ context.AddMetadata("dapr-stream", "true");
 {{< /tabpane >}}
 
 ### Streaming gRPCs and Resiliency
-
-> Currently, resiliency policies are not supported for service invocation via gRPC.
 
 When proxying streaming gRPCs, due to their long-lived nature, [resiliency]({{% ref "resiliency-overview" %}}) policies are applied on the "initial handshake" only. As a consequence:
 

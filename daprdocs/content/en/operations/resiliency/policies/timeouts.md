@@ -20,7 +20,6 @@ spec:
   policies:
     # Timeouts are simple named durations.
     timeouts:
-      timeoutName: timeout1
       general: 5s
       important: 60s
       largeResponse: 10s
@@ -29,7 +28,7 @@ spec:
 ### Spec metadata
 
 | Field | Details | Example |
-| timeoutName | Name of the timeout policy | `timeout1` |
+| ----- | ------- | ------- |
 | general | Time duration for timeouts marked as "general". Uses Go's [time.ParseDuration](https://pkg.go.dev/time#ParseDuration) format. No set maximum value. | `15s`, `2m`, `1h30m` |
 | important | Time duration for timeouts marked as "important". Uses Go's [time.ParseDuration](https://pkg.go.dev/time#ParseDuration) format. No set maximum value. | `15s`, `2m`, `1h30m` |
 | largeResponse | Time duration for timeouts awaiting a large response. Uses Go's [time.ParseDuration](https://pkg.go.dev/time#ParseDuration) format. No set maximum value. | `15s`, `2m`, `1h30m` |

@@ -28,8 +28,13 @@ Below is a table of all possible default policy keywords and how they translate 
 | `PubsubComponentInbound`         | All inbound pubsub (subscribe) component operations. | `DefaultPubsubComponentInboundTimeoutPolicy`                |
 | `BindingComponentOutbound`       | All outbound binding (invoke) component operations.  | `DefaultBindingComponentOutboundCircuitBreakerPolicy`       |
 | `BindingComponentInbound`        | All inbound binding (read) component operations.     | `DefaultBindingComponentInboundRetryPolicy`                 |
-| `SecretstoreComponentOutbound`   | All secretstore component operations.                | `DefaultSecretstoreComponentTimeoutPolicy`                  |
+| `SecretstoreComponentOutbound`   | All secretstore component operations.                | `DefaultSecretstoreComponentOutboundTimeoutPolicy`          |
 | `ConfigurationComponentOutbound` | All configuration component operations.              | `DefaultConfigurationComponentOutboundCircuitBreakerPolicy` |
+| `CryptoComponentOutbound`        | All cryptography component operations.               | `DefaultCryptoComponentOutboundRetryPolicy`                 |
+| `ConversationComponentOutbound`  | All conversation component operations.               | `DefaultConversationComponentOutboundTimeoutPolicy`         |
+| `SearchComponentOutbound`        | All search component operations.                     | `DefaultSearchComponentOutboundRetryPolicy`                 |
+| `VectorComponentOutbound`        | All vector component operations.                     | `DefaultVectorComponentOutboundRetryPolicy`                 |
+| `BinarystoreComponentOutbound`   | All binary store component operations.               | `DefaultBinarystoreComponentOutboundRetryPolicy`            |
 | `LockComponentOutbound`          | All lock component operations.                       | `DefaultLockComponentOutboundRetryPolicy`                   |
 
 ## Policy hierarchy resolution
@@ -59,10 +64,10 @@ Policy resolution hierarchy for actors, from most specific to most broad:
 Policy resolution hierarchy for components, from most specific to most broad:
 
 1. Named Policies in Component Targets
-2. Default Component Type + Component Direction Policies / Built-In Actor Reminder Retries (if applicable)
-3. Default Component Direction Policies / Built-In Actor Reminder Retries (if applicable)
-4. Default Component Policies / Built-In Actor Reminder Retries (if applicable)
-5. Default Policies / Built-In Actor Reminder Retries (if applicable)
+2. Default Component Type + Component Direction Policies
+3. Default Component Direction Policies
+4. Default Component Policies
+5. Default Policies
 
 As an example, take the following solution consisting of three applications, three components and two actor types:
 
@@ -145,7 +150,8 @@ spec:
 
     components:
       actorstore:
-        retry: fastRetries
+        outbound:
+          retry: fastRetries
 ```
 
 The table below is a break down of which policies are applied when attempting to call the various targets in this solution.
@@ -154,7 +160,7 @@ The table below is a break down of which policies are applied when attempting to
 | ------------------ | ----------------------------------------------- |
 | AppA               | fastRetries                                     |
 | AppB               | retryForever                                    |
-| AppC               | DefaultAppRetryPolicy / DaprBuiltInActorRetries |
+| AppC               | DefaultAppRetryPolicy / DaprBuiltInServiceRetries |
 | pubsub - Publish   | DefaultRetryPolicy                              |
 | pubsub - Subscribe | DefaultComponentInboundRetryPolicy              |
 | statestore         | DefaultStatestoreComponentOutboundRetryPolicy   |

@@ -32,7 +32,7 @@ When calling an application in a namespace using service invocation, you qualify
 Call the `ping` method on `myapp` scoped to the `production` namespace:
 
 ```bash
-https://localhost:3500/v1.0/invoke/myapp.production/method/ping
+http://localhost:3500/v1.0/invoke/myapp.production/method/ping
 ```
 
 **Example 3**

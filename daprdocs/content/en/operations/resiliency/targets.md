@@ -15,9 +15,9 @@ Named policies are applied to targets. Dapr supports three target types that app
 
 #### Apps
 
-With the `apps` target, you can apply `retry`, `timeout`, and `circuitBreaker` policies to service invocation calls between Dapr apps. Under `targets/apps`, policies are applied to each target service's `app-id`. The policies are invoked when a failure occurs in communication between sidecars, as shown in the diagram below.
+With the `apps` target, you can apply `retry`, `timeout`, and `circuitBreaker` policies to service invocation calls between Dapr apps. Under `targets/apps`, policies are applied to each target service's `app-id`. The policies are invoked when a failure occurs in communication between sidecars, as shown in the diagram below. To apply policies to calls that include the namespace of the target app, such as `appB.production`, use the same `appB.production` value as the target name.
 
-> Dapr provides [built-in service invocation retries]({{% ref "service-invocation-overview.md#resiliency-including-retries" %}}), so any applied `retry` policies are additional.
+> Dapr provides [built-in service invocation retries]({{% ref "service-invocation-overview.md#resiliency-including-retries" %}}), which Dapr does not use for an app that is defined as a target. A [default retry policy]({{% ref default-policies.md %}}) is additional to the built-in retries.
 
 > For HTTP service invocation, `retry` policies are automatically bypassed for streaming requests (those without a known `Content-Length`). Circuit breakers continue to apply. See [Streaming requests and resiliency]({{% ref "service-invocation-overview#streaming-requests-and-resiliency" %}}).
 
@@ -114,11 +114,11 @@ spec:
 
 With the `actors` target, you can apply `retry`, `timeout`, and `circuitBreaker` policies to actor operations. 
 
-When using a `circuitBreaker` policy for the `actors` target, you can specify how circuit breaking state should be scoped by using `circuitBreakerScope`:
+When using a `circuitBreaker` policy for the `actors` target, you must specify how circuit breaking state should be scoped by using `circuitBreakerScope`:
 
 - `id`: an individual actor ID
 - `type`: all actors of a given actor type
-- `both`: both of the above
+- `both`: currently the same as `id`
 
 You can also specify a cache size for the number of circuit breakers to keep in memory with the `circuitBreakerCacheSize` property, providing an integer value, e.g. `5000`.
 

@@ -21,7 +21,7 @@ App health checks are disabled by default. Once you enable app health checks, th
 
 - Unsubscribing from all pub/sub subscriptions
 - Stopping all input bindings
-- Short-circuiting all service-invocation requests, which terminate in the Dapr runtime and are not forwarded to the application
+- Short-circuiting all service-invocation requests, which terminate in the Dapr runtime and are not forwarded to the application. Calls that use [gRPC proxying]({{% ref howto-invoke-services-grpc.md %}}) are still forwarded
 - Unregistering Dapr Actor types, thereby causing Actor instances to migrate to a different replica if one is available
 
 These changes are meant to be temporary, and Dapr resumes normal operations once it detects that the application is responsive again.
@@ -62,7 +62,7 @@ The full list of options are listed in this table:
 | [`--app-health-check-path`]({{% ref "app-health.md#health-check-paths" %}})     | `dapr.io/app-health-check-path`     | Path that Dapr invokes for health probes when the app channel is HTTP (this value is ignored if the app channel is using gRPC) | `/healthz` |
 | [`--app-health-probe-interval`]({{% ref "app-health.md#intervals-timeouts-and-thresholds" %}}) | `dapr.io/app-health-probe-interval` | Number of *seconds* between each health probe | `5` |
 | [`--app-health-probe-timeout`]({{% ref "app-health.md#intervals-timeouts-and-thresholds" %}})  | `dapr.io/app-health-probe-timeout`  | Timeout in *milliseconds* for health probe requests | `500` |
-| [`--app-health-threshold`]({{% ref "app-health.md#intervals-timeouts-and-thresholds" %}})      | `dapr.io/app-health-threshold`     | Max number of consecutive failures before the app is considered unhealthy | `3` |
+| [`--app-health-threshold`]({{% ref "app-health.md#intervals-timeouts-and-thresholds" %}})      | `dapr.io/app-health-threshold`     | Number of failures before the app is considered unhealthy | `3` |
 
 > See the [full Dapr arguments and annotations reference]({{% ref arguments-annotations-overview %}}) for all options and how to enable them.
 
@@ -79,7 +79,7 @@ A low app health probe timeout value can classify an application as unhealthy if
 ### Health check paths
 
 #### HTTP
-When using HTTP (including `http`, `https`, and `h2c`) for `app-protocol`, Dapr performs health probes by making an HTTP call to the path specified in `app-health-check-path`, which is `/health` by default.  
+When using HTTP (including `http`, `https`, and `h2c`) for `app-protocol`, Dapr performs health probes by making an HTTP call to the path specified in `app-health-check-path`, which is `/healthz` by default.
 
 For your app to be considered healthy, the response must have an HTTP status code in the 200-299 range. Any other status code is considered a failure. Dapr is only concerned with the status code of the response, and ignores any response header or body.
 
@@ -99,7 +99,7 @@ When the Dapr runtime (sidecar) is initially started, Dapr waits for a successfu
 Health probe requests are considered successful if the application sends a successful response (as explained above) within the timeout configured in `app-health-probe-timeout`. The default value is 500, corresponding to 500 milliseconds (half a second).
 
 #### Thresholds
-Before Dapr considers an app to have entered an unhealthy state, it will wait for `app-health-threshold` consecutive failures, whose default value is 3. This default value means that your application must fail health probes 3 times *in a row* to be considered unhealthy.  
+Before Dapr considers an app to have entered an unhealthy state, it will wait for `app-health-threshold` failures, whose default value is 3. This default value means that your application must fail health probes 3 times to be considered unhealthy. The failures do not have to be consecutive: a successful probe does not reset the count while the app is healthy.
 
 If you set the threshold to 1, any failure causes Dapr to assume your app is unhealthy and will stop delivering work to it.  
 

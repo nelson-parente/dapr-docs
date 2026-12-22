@@ -151,7 +151,7 @@ spec:
   baseUrl: https://my-mcp-server:443
   headers:
   - name: "Accept"
-    value: "test/event-stream"
+    value: "text/event-stream"
 ```
 
 ## Related Links

@@ -159,6 +159,8 @@ Below are code examples that leverage Dapr SDKs for service invocation.
 
 ```python
 #dependencies
+import json
+import os
 import random
 from time import sleep
 import logging
@@ -166,16 +168,19 @@ import requests
 
 #code
 logging.basicConfig(level = logging.INFO) 
+base_url = 'http://localhost:' + os.getenv('DAPR_HTTP_PORT', '3500')
+#Adding target app id as part of the header
+headers = {'dapr-app-id': 'order-processor', 'content-type': 'application/json'}
 while True:
     sleep(random.randrange(50, 5000) / 1000)
     orderId = random.randint(1, 1000)
-        #Invoke a service
-        result = requests.post(
-           url='%s/orders' % (base_url),
-           data=json.dumps(order),
-           headers=headers
-        )    
-    logging.basicConfig(level = logging.INFO)
+    order = {'orderId': orderId}
+    #Invoke a service
+    result = requests.post(
+        url='%s/orders' % (base_url),
+        data=json.dumps(order),
+        headers=headers
+    )
     logging.info('Order requested: ' + str(orderId))
     logging.info('Result: ' + str(result))
 ```
@@ -190,29 +195,31 @@ import axios from "axios";
 
 //code
 const daprHost = "127.0.0.1"; 
+const daprPort = process.env.DAPR_HTTP_PORT || "3500";
 
-var main = function() {
+//Adding target app id as part of the header
+const axiosConfig = { headers: { "dapr-app-id": "order-processor" } };
+
+var main = async function() {
     for(var i=0;i<10;i++) {
-        sleep(5000);
+        await sleep(5000);
         var orderId = Math.floor(Math.random() * (1000 - 1) + 1);
-        start(orderId).catch((e) => {
-            console.error(e);
-            process.exit(1);
-        });
+
+        //Invoke a service
+        const result = await axios.post(`http://${daprHost}:${daprPort}/orders`, { orderId: orderId }, axiosConfig);
+        console.log("Order requested: " + orderId);
+        console.log("Result: " + result.config.data);
     }
 }
-
-    //Invoke a service
-    const result = await axios.post('order-processor' , "orders/" + orderId , axiosConfig);
-    console.log("Order requested: " + orderId);
-    console.log("Result: " + result.config.data);
-
 
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-main();
+main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+});
 ```
 
 {{% /tab %}}
@@ -224,20 +231,21 @@ main();
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
-using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using System.Threading;
+using Dapr.Client;
 
 //code
 namespace EventService
 {
+  public record Order(string OrderId);
+
   class Program
    {
        static async Task Main(string[] args)
        {
           while(true) {
-               await Task.Delay(5000)
+               await Task.Delay(5000);
                var random = new Random();
                var orderId = random.Next(1,1000);
 
@@ -272,10 +280,16 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
+import org.json.JSONObject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 //code
-@SpringBootApplication
 public class CheckoutServiceApplication {
+    private static final Logger log = LoggerFactory.getLogger(CheckoutServiceApplication.class);
+    private static final String dapr_url = "http://localhost:"
+            + System.getenv().getOrDefault("DAPR_HTTP_PORT", "3500") + "/orders";
+
     private static final HttpClient httpClient = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_2)
             .connectTimeout(Duration.ofSeconds(10))
@@ -339,7 +353,7 @@ func main() {
 	}
 
 	for i := 0; i < 10; i++ {
-		time.Sleep(5000)
+		time.Sleep(5000 * time.Millisecond)
 		orderId := rand.Intn(1000-1) + 1
 
 		url := fmt.Sprintf("http://localhost:%s/checkout/%v", daprHttpPort, orderId)
@@ -393,24 +407,24 @@ curl http://localhost:3602/v1.0/invoke/checkout/method/checkout/100
 is equivalent to:
 
 ```bash
-curl -H 'dapr-app-id: checkout' 'http://localhost:3602/checkout/100' -X POST
+curl -H 'dapr-app-id: checkout' 'http://localhost:3602/checkout/100'
 ```
 
 or:
 
 ```bash
-curl 'http://dapr-app-id:checkout@localhost:3602/checkout/100' -X POST
+curl 'http://dapr-app-id:checkout@localhost:3602/checkout/100'
 ```
 
 Using CLI:
 
 ```bash
-dapr invoke --app-id checkout --method checkout/100
+dapr invoke --app-id checkout --method checkout/100 --verb GET
 ```
 
 #### Including a query string in the URL
 
-You can also append a query string or a fragment to the end of the URL and Dapr will pass it through unchanged. This means that if you need to pass some additional arguments in your service invocation that aren't part of a payload or the path, you can do so by appending a `?` to the end of the URL, followed by the key/value pairs separated by `=` signs and delimited by `&`. For example:
+You can also append a query string to the end of the URL and Dapr will pass it through unchanged. This means that if you need to pass some additional arguments in your service invocation that aren't part of a payload or the path, you can do so by appending a `?` to the end of the URL, followed by the key/value pairs separated by `=` signs and delimited by `&`. For example:
 
 ```bash
 curl 'http://dapr-app-id:checkout@localhost:3602/checkout/100?basket=1234&key=abc' -X POST
