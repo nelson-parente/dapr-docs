@@ -58,7 +58,7 @@ You can set all of your applications resources and configurations at the `~/.dap
 
 ### Separate file locations for each application (with convention)
 
-When using Multi-App Run, each application directory can have a `.dapr` folder, which contains a `config.yaml` file and a `resources` directory. Otherwise, if the `.dapr` directory is not present within the app directory, the default `~/.dapr/resources/` and `~/.dapr/config.yaml` locations are used.
+When using Multi-App Run, each application directory can have a `.dapr` folder, which contains a `config.yaml` file and a `resources` directory. Otherwise, if the `.dapr` directory is not present within the app directory, the default `~/.dapr/components/` and `~/.dapr/config.yaml` locations are used.
 
 If you decide to add a `.dapr` directory in each application directory, with a `/resources` directory and `config.yaml` file, you can specify different resources paths for each application. This approach remains within convention by using the default `~/.dapr`.
 
@@ -140,7 +140,7 @@ apps:
 > **Note:**
 > - If the `containerImage` field is not specified, `dapr run -k -f` produces an error.
 > - The containerImagePullPolicy indicates that a new container image is always downloaded for this app.
-> - The `createService` field defines a basic service in Kubernetes (ClusterIP or LoadBalancer) that targets the `--app-port` specified in the template. If `createService` isn't specified, the application is not accessible from outside the cluster.
+> - The `createService` field defines a basic service in Kubernetes (LoadBalancer) that targets the `--app-port` specified in the template. If `createService` isn't specified, the application is not accessible from outside the cluster.
 
 For a more in-depth example and explanation of the template properties, see [Multi-app template]({{% ref multi-app-template.md %}}).
 

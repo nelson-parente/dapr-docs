@@ -157,10 +157,9 @@ common: # optional section for variables shared across apps
 apps:
   - appID: webapp # optional
     appDirPath: .dapr/webapp/ # REQUIRED
-    resourcesPath: .dapr/resources # deprecated
-    resourcesPaths: .dapr/resources # comma separated resources paths. (optional) can be left to default value by convention.
+    resourcesPaths: [".dapr/resources"] # list of resources paths. (optional) can be left to default value by convention.
     appChannelAddress: 127.0.0.1 # network address where the app listens on. (optional) can be left to default value by convention.
-    configFilePath: .dapr/config.yaml # (optional) can be default by convention too, ignore if file is not found.
+    configFilePath: .dapr/config.yaml # (optional) can be default by convention too. If set, the file must exist.
     appProtocol: http
     appPort: 8080
     appHealthCheckPath: "/healthz"
@@ -209,6 +208,7 @@ apps:
     appDirPath: .dapr/backend/ # REQUIRED
     appProtocol: grpc
     appPort: 3000
+    containerImage: ghcr.io/dapr/samples/hello-k8s-python:latest
     unixDomainSocket: "/tmp/test-socket"
     env:
       DEBUG: false
@@ -239,8 +239,8 @@ The properties for the Multi-App Run template align with the `dapr run` CLI flag
 | `appDirPath`             | Y        | Path to the your application code | `./webapp/`, `./backend/` |
 | `appID`                  | N        | Application's app ID. If not provided, will be derived from `appDirPath` | `webapp`, `backend` |
 | `resourcesPath`          | N        | **Deprecated**. Path to your Dapr resources. Can be default value  by convention| `./app/components`, `./webapp/components` |
-| `resourcesPaths`         | N        | Comma separated paths to your Dapr resources. Can be default value by convention | `./app/components`, `./webapp/components` |
-| `appChannelAddress`      | N        | The network address the application listens on. Can be left to the default value by convention. | `127.0.0.1` | `localhost` |
+| `resourcesPaths`         | N        | List of paths to your Dapr resources. Can be default value by convention | `["./app/components", "./webapp/components"]` |
+| `appChannelAddress`      | N        | The network address the application listens on. Can be left to the default value by convention. | `127.0.0.1`, `localhost` |
 | `configFilePath`         | N        | Path to your application's configuration file | `./webapp/config.yaml` |
 | `appProtocol`            | N        | The protocol Dapr uses to talk to the application. | `http`, `grpc` |
 | `appPort`                | N        | The port your application is listening on | `8080`, `3000` |
@@ -248,7 +248,7 @@ The properties for the Multi-App Run template align with the `dapr run` CLI flag
 | `daprGRPCPort`           | N        | Dapr GRPC port |  |
 | `daprInternalGRPCPort`   | N        | gRPC port for the Dapr Internal API to listen on; used when parsing the value from a local DNS component |  |
 | `metricsPort`            | N        | The port that Dapr sends its metrics information to |  |
-| `unixDomainSocket`       | N        | Path to a unix domain socket dir mount. If specified, communication with the Dapr sidecar uses unix domain sockets for lower latency and greater throughput when compared to using TCP ports. Not available on Windows. | `/tmp/test-socket` |
+| `unixDomainSocket`       | N        | Path to a unix domain socket dir mount. If specified, communication with the Dapr sidecar uses unix domain sockets for lower latency and greater throughput when compared to using TCP ports. The directory must exist. Not available on Windows. | `/tmp/test-socket` |
 | `profilePort`            | N        | The port for the profile server to listen on |  |
 | `enableProfiling`        | N        | Enable profiling via an HTTP endpoint |  |
 | `apiListenAddresses`     | N        | Dapr API listen addresses |  |
@@ -291,7 +291,7 @@ The properties for the Multi-App Run template align with the `dapr run -k` CLI f
 |----------------------------|:--------:|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------|
 | `appDirPath`               |    Y     | Path to the your application code                                                                                                                                                                                       | `./webapp/`, `./backend/`                      |
 | `appID`                    |    N     | Application's app ID. If not provided, will be derived from `appDirPath`                                                                                                                                                | `webapp`, `backend`                            |
-| `appChannelAddress`        |    N     | The network address the application listens on. Can be left to the default value by convention.                                                                                                                         | `127.0.0`, `localhost`                         |
+| `appChannelAddress`        |    N     | The network address the application listens on. Can be left to the default value by convention.                                                                                                                         | `127.0.0.1`, `localhost`                       |
 | `appProtocol`              |    N     | The protocol Dapr uses to talk to the application.                                                                                                                                                                      | `http`, `grpc`                                 |
 | `appPort`                  |    N     | The port your application is listening on                                                                                                                                                                               | `8080`, `3000`                                 |
 | `daprHTTPPort`             |    N     | Dapr HTTP port                                                                                                                                                                                                          |                                                |
@@ -323,6 +323,8 @@ The properties for the Multi-App Run template align with the `dapr run -k` CLI f
 | `createService`            |    N     | Create a Kubernetes service for the application when deploying to dev/test environment.                                                                                                                                 | `true`, `false`                                |
 
 {{% /table %}}
+
+In Dapr CLI 1.19, `dapr run -k` uses only these properties: `appDirPath`, `appID`, `appPort`, `metricsPort`, `unixDomainSocket`, `env`, `appLogDestination`, `daprdLogDestination`, `containerImage`, `containerImagePullPolicy`, and `createService`. The `appChannelAddress`, `daprHTTPPort`, and `daprGRPCPort` properties only set environment variables in the application container. The other properties, for example `appProtocol`, have no effect on the deployment.
 
 ## Next steps
 

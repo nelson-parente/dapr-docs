@@ -38,7 +38,7 @@ Alternately, if you are running Dapr in a Docker container and your app as a pro
 If you are running Podman on Linux host then you can run the following to launch Dapr:
 
 ```shell
-podman run --network="host" --mount type=bind,source="$(pwd)"/components,target=/components daprio/daprd:edge ./daprd -app-id <my-app-id> -app-port <my-app-port>
+podman run --network="host" --mount type=bind,source="$(pwd)"/components,target=/components docker.io/daprio/daprd:edge ./daprd -app-id <my-app-id> -app-port <my-app-port> -resources-path /components
 ```
 
 Then you can run your app on the host and they should connect over the localhost network interface.
