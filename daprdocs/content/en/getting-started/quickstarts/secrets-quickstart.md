@@ -250,10 +250,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [.NET 6](https://dotnet.microsoft.com/download/dotnet/6.0), [.NET 8](https://dotnet.microsoft.com/download/dotnet/8.0) or [.NET 9](https://dotnet.microsoft.com/download/dotnet/9.0) installed
-
-**NOTE:** .NET 6 is the minimally supported version of .NET for the Dapr .NET SDK packages in this release. Only .NET 8 and .NET 9
-will be supported in Dapr v1.16 and later releases.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) installed. The sample targets `net10.0`, so earlier SDKs cannot build it.
 
 ### Step 1: Set up the environment
 
@@ -295,13 +292,12 @@ Notice how the `order-processor` service below points to:
 
 ```csharp
 // Program.cs
-const string DAPR_SECRET_STORE = "localsecretstore";
-const string SECRET_NAME = "secret";
-var client = new DaprClientBuilder().Build();
-
-var secret = await client.GetSecretAsync(DAPR_SECRET_STORE, SECRET_NAME);
-var secretValue = string.Join(", ", secret);
-Console.WriteLine($"Fetched Secret: {secretValue}");
+// Constants.cs sets DAPR_SECRET_STORE to "localsecretstore" and SECRET_NAME to "secret"
+host.Services.AddDaprSecretsManagementClient();
+// ...
+var secretsClient = app.Services.GetRequiredService<DaprSecretsManagementClient>();
+var retrievedSecret = await secretsClient.GetSecretAsync(Constants.DAPR_SECRET_STORE, Constants.SECRET_NAME);
+Console.WriteLine($"Fetched secret via client: {string.Join(", ", retrievedSecret)}");
 ```
 
 **`local-secret-store.yaml` component**
@@ -326,7 +322,7 @@ spec:
 
 In the YAML file:
 
-- `metadata/name` is how your application references the component (called `DAPR_SECRET_NAME` in the code sample).
+- `metadata/name` is how your application references the component (called `DAPR_SECRET_STORE` in the code sample).
 - `spec/metadata` defines the connection to the secret used by the component.
 
 **`secrets.json` file**
@@ -346,7 +342,7 @@ As specified in the application code above, the `order-processor` service retrie
 Order-processor output:
 
 ```
-== APP == Fetched Secret: [secret, YourPasskeyHere]
+== APP == Fetched secret via client: [secret, YourPasskeyHere]
 ```
 
 {{% /tab %}}
@@ -401,7 +397,7 @@ dapr run --app-id order-processor --resources-path ../../../components/ -- java 
 
 Notice how the `order-processor` service below points to:
 
-- The `DAPR_SECRET_STORE` defined in the `local-secret-store.yaml` component.
+- The `SECRET_STORE_NAME` defined in the `local-secret-store.yaml` component.
 - The secret defined in `secrets.json`.
 
 ```java
@@ -414,7 +410,7 @@ private static final String SECRET_STORE_NAME = "localsecretstore";
 
 **`local-secret-store.yaml` component**
 
-`DAPR_SECRET_STORE` is defined in the `local-secret-store.yaml` component file, located in [secrets_management/components](https://github.com/dapr/quickstarts/blob/master/secrets_management/components/local-secret-store.yaml):
+`SECRET_STORE_NAME` is defined in the `local-secret-store.yaml` component file, located in [secrets_management/components](https://github.com/dapr/quickstarts/blob/master/secrets_management/components/local-secret-store.yaml):
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -434,12 +430,12 @@ spec:
 
 In the YAML file:
 
-- `metadata/name` is how your application references the component (called `DAPR_SECRET_NAME` in the code sample).
+- `metadata/name` is how your application references the component (called `SECRET_STORE_NAME` in the code sample).
 - `spec/metadata` defines the connection to the secret used by the component.
 
 **`secrets.json` file**
 
-`SECRET_NAME` is defined in the `secrets.json` file, located in [secrets_management/java/sdk/order-processor](https://github.com/dapr/quickstarts/blob/master/secrets_management/java/sdk/order-processor/secrets.json):
+The secret is defined in the `secrets.json` file, located in [secrets_management/java/sdk/order-processor](https://github.com/dapr/quickstarts/blob/master/secrets_management/java/sdk/order-processor/secrets.json):
 
 ```json
 {
@@ -541,7 +537,7 @@ spec:
 
 In the YAML file:
 
-- `metadata/name` is how your application references the component (called `DAPR_SECRET_NAME` in the code sample).
+- `metadata/name` is how your application references the component (called `DAPR_SECRET_STORE` in the code sample).
 - `spec/metadata` defines the connection to the secret used by the component.
 
 **`secrets.json` file**

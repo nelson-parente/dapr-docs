@@ -153,6 +153,8 @@ In the component YAML file:
 In the `order-processor` subscriber, you subscribe to the Redis instance called `orderpubsub` [(as defined in the `pubsub.yaml` component)]({{% ref "#pubsubyaml-component-file" %}}) and topic `orders`. This enables your app code to talk to the Redis component instance through the Dapr sidecar.
 
 ```py
+app_port = os.getenv('APP_PORT', '6002')
+
 # Register Dapr pub/sub subscriptions
 @app.route('/dapr/subscribe', methods=['GET'])
 def subscribe():
@@ -168,13 +170,13 @@ def subscribe():
 # Dapr subscription in /dapr/subscribe sets up this route
 @app.route('/orders', methods=['POST'])
 def orders_subscriber():
-    event = from_http(request.headers, request.get_data())
-    print('Subscriber received : ' + event.data['orderid'], flush=True)
+    event = from_http_event(HTTPMessage(dict(request.headers), request.get_data()))
+    print('Subscriber received : %s' % event.get_data()['orderId'], flush=True)
     return json.dumps({'success': True}), 200, {
         'ContentType': 'application/json'}
 
 
-app.run(port=5001)
+app.run(port=app_port)
 ```
 
 ##### `checkout` publisher
@@ -285,7 +287,7 @@ version: 1
 common:
   resourcesPath: ../../components/
 apps:
-  - appID: order-processor
+  - appID: order-processor-sdk
     appDirPath: ./order-processor/
     appPort: 5002
     command: ["npm", "run", "start"]
@@ -353,10 +355,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [.NET 6](https://dotnet.microsoft.com/download/dotnet/6.0), [.NET 8](https://dotnet.microsoft.com/download/dotnet/8.0) or [.NET 9](https://dotnet.microsoft.com/download/dotnet/9.0) installed
-
-**NOTE:** .NET 6 is the minimally supported version of .NET for the Dapr .NET SDK packages in this release. Only .NET 8 and .NET 9
-will be supported in Dapr v1.16 and later releases.
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) installed. The sample targets `net8.0`. If you use a later SDK, you also need the [.NET 8 runtime](https://dotnet.microsoft.com/download/dotnet/8.0) to run the sample.
 
 ### Step 2: Set up the environment
 
@@ -437,7 +436,7 @@ version: 1
 common:
   resourcesPath: ../../components/
 apps:
-  - appID: order-processor
+  - appID: order-processor-sdk
     appDirPath: ./order-processor/
     appPort: 7006
     command: ["dotnet", "run"]
@@ -753,7 +752,7 @@ version: 1
 common:
   resourcesPath: ../../components/
 apps:
-  - appID: order-processor
+  - appID: order-processor-sdk
     appDirPath: ./order-processor/
     appPort: 6005
     command: ["go", "run", "."]
@@ -870,6 +869,8 @@ dapr run --app-id order-processor --resources-path ../../../components/ --app-po
 In the `order-processor` subscriber, we're subscribing to the Redis instance called `orderpubsub` [(as defined in the `pubsub.yaml` component)]({{% ref "#pubsubyaml-component-file" %}}) and topic `orders`. This enables your app code to talk to the Redis component instance through the Dapr sidecar.
 
 ```py
+app_port = os.getenv('APP_PORT', '6002')
+
 # Register Dapr pub/sub subscriptions
 @app.route('/dapr/subscribe', methods=['GET'])
 def subscribe():
@@ -885,13 +886,13 @@ def subscribe():
 # Dapr subscription in /dapr/subscribe sets up this route
 @app.route('/orders', methods=['POST'])
 def orders_subscriber():
-    event = from_http(request.headers, request.get_data())
-    print('Subscriber received : ' + event.data['orderid'], flush=True)
+    event = from_http_event(HTTPMessage(dict(request.headers), request.get_data()))
+    print('Subscriber received : %s' % event.get_data()['orderId'], flush=True)
     return json.dumps({'success': True}), 200, {
         'ContentType': 'application/json'}
 
 
-app.run(port=5001)
+app.run(port=app_port)
 ```
 
 ### Step 4: Publish a topic
@@ -1086,7 +1087,7 @@ console.log("Published data: " + JSON.stringify(order));
 
 ### Step 5: View the Pub/sub outputs
 
-Notice, as specified in the code above, the publisher pushes a random number to the Dapr sidecar while the subscriber receives it.
+Notice, as specified in the code above, the publisher pushes a numbered message to the Dapr sidecar while the subscriber receives it.
 
 Publisher output:
 
@@ -1162,7 +1163,7 @@ In the YAML file:
 For this example, you will need:
 
 - [Dapr CLI and initialized environment](https://docs.dapr.io/getting-started).
-- [.NET SDK or .NET 6 SDK installed](https://dotnet.microsoft.com/download).
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) installed. The sample targets `net8.0`. If you use a later SDK, you also need the [.NET 8 runtime](https://dotnet.microsoft.com/download/dotnet/8.0) to run the sample.
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
@@ -1241,7 +1242,7 @@ Console.WriteLine("Published data: " + order);
 
 ### Step 5: View the Pub/sub outputs
 
-Notice, as specified in the code above, the publisher pushes a random number to the Dapr sidecar while the subscriber receives it.
+Notice, as specified in the code above, the publisher pushes a numbered message to the Dapr sidecar while the subscriber receives it.
 
 Publisher output:
 
@@ -1403,7 +1404,7 @@ logger.info("Published data: " + order.getOrderId());
 
 ### Step 5: View the Pub/sub outputs
 
-Notice, as specified in the code above, the publisher pushes a random number to the Dapr sidecar while the subscriber receives it.
+Notice, as specified in the code above, the publisher pushes a numbered message to the Dapr sidecar while the subscriber receives it.
 
 Publisher output:
 
@@ -1459,9 +1460,6 @@ spec:
     value: localhost:6379
   - name: redisPassword
     value: ""
-scopes:
-  - orderprocessing
-  - checkout
 ```
 
 In the YAML file:
@@ -1617,9 +1615,6 @@ spec:
     value: localhost:6379
   - name: redisPassword
     value: ""
-scopes:
-  - orderprocessing
-  - checkout
 ```
 
 In the YAML file:

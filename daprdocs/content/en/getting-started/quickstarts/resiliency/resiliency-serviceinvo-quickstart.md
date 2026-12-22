@@ -94,7 +94,7 @@ The Dapr sidecar then loads the resiliency spec located in the resources directo
        retries:
          retryForever:
            policy: constant
-           maxInterval: 5s
+           duration: 5s
            maxRetries: -1 
    
        circuitBreakers:
@@ -153,7 +153,7 @@ In the `order-processor` window, stop the service:
 {{% tab "MacOs" %}}
 
 ```script
-CMD + C
+CTRL + C
 ```
 
 {{% /tab %}}
@@ -181,7 +181,7 @@ Retries will continue for each failed request indefinitely, in 5 second interval
 ```yaml
 retryForever:
   policy: constant
-  maxInterval: 5s
+  duration: 5s
   maxRetries: -1 
 ```
 
@@ -194,9 +194,9 @@ INFO[0025] Circuit breaker "order-processor:orders" changed state from closed to
 ```yaml
 circuitBreakers:
   simpleCB:
-  maxRequests: 1
-  timeout: 5s 
-  trip: consecutiveFailures >= 5
+    maxRequests: 1
+    timeout: 5s 
+    trip: consecutiveFailures >= 5
 ```
 
 After 5 seconds has surpassed, the circuit breaker will switch to a half-open state, allowing one request through to verify if the fault has been resolved. If the request continues to fail, the circuit will trip back to the open state. 
@@ -323,7 +323,7 @@ The Dapr sidecar then loads the resiliency spec located in the resources directo
        retries:
          retryForever:
            policy: constant
-           maxInterval: 5s
+           duration: 5s
            maxRetries: -1 
    
        circuitBreakers:
@@ -382,7 +382,7 @@ In the `order-processor` window, stop the service:
 {{% tab "MacOs" %}}
 
 ```script
-CMD + C
+CTRL + C
 ```
 
 {{% /tab %}}
@@ -411,7 +411,7 @@ Retries will continue for each failed request indefinitely, in 5 second interval
 ```yaml
 retryForever:
   policy: constant
-  maxInterval: 5s
+  duration: 5s
   maxRetries: -1 
 ```
 
@@ -424,9 +424,9 @@ INFO[0025] Circuit breaker "order-processor:orders" changed state from closed to
 ```yaml
 circuitBreakers:
   simpleCB:
-  maxRequests: 1
-  timeout: 5s 
-  trip: consecutiveFailures >= 5
+    maxRequests: 1
+    timeout: 5s 
+    trip: consecutiveFailures >= 5
 ```
 
 After 5 seconds has surpassed, the circuit breaker will switch to a half-open state, allowing one request through to verify if the fault has been resolved. If the request continues to fail, the circuit will trip back to the open state. 
@@ -438,7 +438,7 @@ INFO[0030] Circuit breaker "order-processor:orders" changed state from open to h
 INFO[0030] Circuit breaker "order-processor:orders" changed state from half-open to open     
 ```
 
-This half-open/open behavior will continue for as long as the Redis container is stopped. 
+This half-open/open behavior will continue for as long as the `order-processor` service is stopped. 
 
 ### Step 6: Remove the fault
 
@@ -482,7 +482,7 @@ dapr run --app-port 5001 --app-id order-processor --resources-path ../../../reso
 For this example, you will need:
 
 - [Dapr CLI and initialized environment](https://docs.dapr.io/getting-started).
-- [.NET SDK or .NET 6 SDK installed](https://dotnet.microsoft.com/download).
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) installed. The sample targets `net8.0`. If you use a later SDK, you also need the [.NET 8 runtime](https://dotnet.microsoft.com/download/dotnet/8.0) to run the sample.
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
@@ -555,7 +555,7 @@ The Dapr sidecar then loads the resiliency spec located in the resources directo
        retries:
          retryForever:
            policy: constant
-           maxInterval: 5s
+           duration: 5s
            maxRetries: -1 
    
        circuitBreakers:
@@ -614,7 +614,7 @@ In the `order-processor` window, stop the service:
 {{% tab "MacOs" %}}
 
 ```script
-CMD + C
+CTRL + C
 ```
 
 {{% /tab %}}
@@ -643,7 +643,7 @@ Retries will continue for each failed request indefinitely, in 5 second interval
 ```yaml
 retryForever:
   policy: constant
-  maxInterval: 5s
+  duration: 5s
   maxRetries: -1 
 ```
 
@@ -656,9 +656,9 @@ INFO[0025] Circuit breaker "order-processor:orders" changed state from closed to
 ```yaml
 circuitBreakers:
   simpleCB:
-  maxRequests: 1
-  timeout: 5s 
-  trip: consecutiveFailures >= 5
+    maxRequests: 1
+    timeout: 5s 
+    trip: consecutiveFailures >= 5
 ```
 
 After 5 seconds has surpassed, the circuit breaker will switch to a half-open state, allowing one request through to verify if the fault has been resolved. If the request continues to fail, the circuit will trip back to the open state. 
@@ -670,7 +670,7 @@ INFO[0030] Circuit breaker "order-processor:orders" changed state from open to h
 INFO[0030] Circuit breaker "order-processor:orders" changed state from half-open to open     
 ```
 
-This half-open/open behavior will continue for as long as the Redis container is stopped. 
+This half-open/open behavior will continue for as long as the `order-processor` service is stopped. 
 
 ### Step 6: Remove the fault
 
@@ -788,7 +788,7 @@ The Dapr sidecar then loads the resiliency spec located in the resources directo
        retries:
          retryForever:
            policy: constant
-           maxInterval: 5s
+           duration: 5s
            maxRetries: -1 
    
        circuitBreakers:
@@ -847,7 +847,7 @@ In the `order-processor` window, stop the service:
 {{% tab "MacOs" %}}
 
 ```script
-CMD + C
+CTRL + C
 ```
 
 {{% /tab %}}
@@ -876,7 +876,7 @@ Retries will continue for each failed request indefinitely, in 5 second interval
 ```yaml
 retryForever:
   policy: constant
-  maxInterval: 5s
+  duration: 5s
   maxRetries: -1 
 ```
 
@@ -889,9 +889,9 @@ INFO[0025] Circuit breaker "order-processor:orders" changed state from closed to
 ```yaml
 circuitBreakers:
   simpleCB:
-  maxRequests: 1
-  timeout: 5s 
-  trip: consecutiveFailures >= 5
+    maxRequests: 1
+    timeout: 5s 
+    trip: consecutiveFailures >= 5
 ```
 
 After 5 seconds has surpassed, the circuit breaker will switch to a half-open state, allowing one request through to verify if the fault has been resolved. If the request continues to fail, the circuit will trip back to the open state. 
@@ -903,7 +903,7 @@ INFO[0030] Circuit breaker "order-processor:orders" changed state from open to h
 INFO[0030] Circuit breaker "order-processor:orders" changed state from half-open to open     
 ```
 
-This half-open/open behavior will continue for as long as the Redis container is stopped. 
+This half-open/open behavior will continue for as long as the `order-processor` service is stopped. 
 
 ### Step 6: Remove the fault
 
@@ -1018,7 +1018,7 @@ The Dapr sidecar then loads the resiliency spec located in the resources directo
        retries:
          retryForever:
            policy: constant
-           maxInterval: 5s
+           duration: 5s
            maxRetries: -1 
    
        circuitBreakers:
@@ -1077,7 +1077,7 @@ In the `order-processor` window, stop the service:
 {{% tab "MacOs" %}}
 
 ```script
-CMD + C
+CTRL + C
 ```
 
 {{% /tab %}}
@@ -1106,7 +1106,7 @@ Retries will continue for each failed request indefinitely, in 5 second interval
 ```yaml
 retryForever:
   policy: constant
-  maxInterval: 5s
+  duration: 5s
   maxRetries: -1 
 ```
 
@@ -1119,9 +1119,9 @@ INFO[0025] Circuit breaker "order-processor:orders" changed state from closed to
 ```yaml
 circuitBreakers:
   simpleCB:
-  maxRequests: 1
-  timeout: 5s 
-  trip: consecutiveFailures >= 5
+    maxRequests: 1
+    timeout: 5s 
+    trip: consecutiveFailures >= 5
 ```
 
 After 5 seconds has surpassed, the circuit breaker will switch to a half-open state, allowing one request through to verify if the fault has been resolved. If the request continues to fail, the circuit will trip back to the open state. 
@@ -1133,7 +1133,7 @@ INFO[0030] Circuit breaker "order-processor:orders" changed state from open to h
 INFO[0030] Circuit breaker "order-processor:orders" changed state from half-open to open     
 ```
 
-This half-open/open behavior will continue for as long as the Redis container is stopped. 
+This half-open/open behavior will continue for as long as the `order-processor` service is stopped. 
 
 ### Step 6: Remove the fault
 

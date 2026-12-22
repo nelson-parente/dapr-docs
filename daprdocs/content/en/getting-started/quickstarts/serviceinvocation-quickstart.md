@@ -152,7 +152,7 @@ app.run(port=8001)
 In the `checkout` service, you'll notice there's no need to rewrite your app code to use Dapr's service invocation. You can enable service invocation by simply adding the `dapr-app-id` header, which specifies the ID of the target service.
 
 ```python
-headers = {'dapr-app-id': 'order-processor'}
+headers = {'dapr-app-id': 'order-processor', 'content-type': 'application/json'}
 
 result = requests.post(
     url='%s/orders' % (base_url),
@@ -314,10 +314,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [.NET 6](https://dotnet.microsoft.com/download/dotnet/6.0), [.NET 8](https://dotnet.microsoft.com/download/dotnet/8.0) or [.NET 9](https://dotnet.microsoft.com/download/dotnet/9.0) installed
-
-**NOTE:** .NET 6 is the minimally supported version of .NET for the Dapr .NET SDK packages in this release. Only .NET 8 and .NET 9
-will be supported in Dapr v1.16 and later releases.
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) installed. The sample targets `net8.0`. If you use a later SDK, you also need the [.NET 8 runtime](https://dotnet.microsoft.com/download/dotnet/8.0) to run the sample.
 
 ### Step 2: Set up the environment
 
@@ -583,7 +580,7 @@ In the `checkout` service, you'll notice there's no need to rewrite your app cod
 .header("dapr-app-id", "order-processor")
 
 HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-System.out.println("Order passed: "+ orderId)
+System.out.println("Order passed: "+ orderId);
 ```
 
 {{% /tab %}}
@@ -816,7 +813,7 @@ dapr run --app-id checkout --app-protocol http --dapr-http-port 3500 -- uv run p
 In the `checkout` service, you'll notice there's no need to rewrite your app code to use Dapr's service invocation. You can enable service invocation by simply adding the `dapr-app-id` header, which specifies the ID of the target service.
 
 ```python
-headers = {'dapr-app-id': 'order-processor'}
+headers = {'dapr-app-id': 'order-processor', 'content-type': 'application/json'}
 
 result = requests.post(
     url='%s/orders' % (base_url),
@@ -827,9 +824,10 @@ result = requests.post(
 
 ### Step 5: Use with Multi-App Run
 
-You can run the Dapr applications in this quickstart with the [Multi-App Run template]({{% ref multi-app-dapr-run %}}). Instead of running two separate `dapr run` commands for the `order-processor` and `checkout` applications, run the following command:
+You can run the Dapr applications in this quickstart with the [Multi-App Run template]({{% ref multi-app-dapr-run %}}). Instead of running two separate `dapr run` commands for the `order-processor` and `checkout` applications, stop both applications and run the following commands from the `checkout` directory:
 
 ```sh
+cd ..
 dapr run -f .
 ```
 
@@ -959,9 +957,10 @@ console.log("Order passed: " + res.config.data);
 
 ### Step 5: Use with Multi-App Run
 
-You can run the Dapr applications in this quickstart with the [Multi-App Run template]({{% ref multi-app-dapr-run %}}). Instead of running two separate `dapr run` commands for the `order-processor` and `checkout` applications, run the following command:
+You can run the Dapr applications in this quickstart with the [Multi-App Run template]({{% ref multi-app-dapr-run %}}). Instead of running two separate `dapr run` commands for the `order-processor` and `checkout` applications, stop both applications and run the following commands from the `checkout` directory:
 
 ```sh
+cd ..
 dapr run -f .
 ```
 
@@ -1015,7 +1014,7 @@ Dapr invokes an application on any Dapr instance. In the code, the sidecar progr
 For this example, you will need:
 
 - [Dapr CLI and initialized environment](https://docs.dapr.io/getting-started).
-- [.NET SDK or .NET 7 SDK installed](https://dotnet.microsoft.com/download).
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) installed. The sample targets `net8.0`. If you use a later SDK, you also need the [.NET 8 runtime](https://dotnet.microsoft.com/download/dotnet/8.0) to run the sample.
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
@@ -1094,9 +1093,10 @@ Console.WriteLine("Order passed: " + order);
 
 ### Step 5: Use with Multi-App Run
 
-You can run the Dapr applications in this quickstart with the [Multi-App Run template]({{% ref multi-app-dapr-run %}}). Instead of running two separate `dapr run` commands for the `order-processor` and `checkout` applications, run the following command:
+You can run the Dapr applications in this quickstart with the [Multi-App Run template]({{% ref multi-app-dapr-run %}}). Instead of running two separate `dapr run` commands for the `order-processor` and `checkout` applications, stop both applications and run the following commands from the `checkout` directory:
 
 ```sh
+cd ..
 dapr run -f .
 ```
 
@@ -1222,14 +1222,15 @@ In the `checkout` service, you'll notice there's no need to rewrite your app cod
 .header("dapr-app-id", "order-processor")
 
 HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-System.out.println("Order passed: "+ orderId)
+System.out.println("Order passed: "+ orderId);
 ```
 
 ### Step 5: Use with Multi-App Run
 
-You can run the Dapr applications in this quickstart with the [Multi-App Run template]({{% ref multi-app-dapr-run %}}). Instead of running two separate `dapr run` commands for the `order-processor` and `checkout` applications, run the following command:
+You can run the Dapr applications in this quickstart with the [Multi-App Run template]({{% ref multi-app-dapr-run %}}). Instead of running two separate `dapr run` commands for the `order-processor` and `checkout` applications, stop both applications and run the following commands from the `checkout` directory:
 
 ```sh
+cd ..
 dapr run -f .
 ```
 
@@ -1362,9 +1363,10 @@ response, err := client.Do(req)
 
 ### Step 5: Use with Multi-App Run
 
-You can run the Dapr applications in this quickstart with the [Multi-App Run template]({{% ref multi-app-dapr-run %}}). Instead of running two separate `dapr run` commands for the `order-processor` and `checkout` applications, run the following command:
+You can run the Dapr applications in this quickstart with the [Multi-App Run template]({{% ref multi-app-dapr-run %}}). Instead of running two separate `dapr run` commands for the `order-processor` and `checkout` applications, stop both applications and run the following commands from the `checkout` directory:
 
 ```sh
+cd ..
 dapr run -f .
 ```
 

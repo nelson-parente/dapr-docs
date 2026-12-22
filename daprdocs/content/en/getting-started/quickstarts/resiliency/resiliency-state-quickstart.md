@@ -136,7 +136,7 @@ As per the `retryForever` policy, retries will continue for each failed request 
 ```yaml
 retryForever:
   policy: constant
-  maxInterval: 5s
+  duration: 5s
   maxRetries: -1 
 ```
 
@@ -149,9 +149,9 @@ INFO[0026] Circuit breaker "simpleCB-statestore" changed state from closed to op
 ```yaml
 circuitBreakers:
   simpleCB:
-  maxRequests: 1
-  timeout: 5s 
-  trip: consecutiveFailures >= 5
+    maxRequests: 1
+    timeout: 5s 
+    trip: consecutiveFailures >= 5
 ```
 
 After 5 seconds has surpassed, the circuit breaker will switch to a half-open state, allowing one request through to verify if the fault has been resolved. If the request continues to fail, the circuit will trip back to the open state. 
@@ -233,14 +233,14 @@ Run the `order-processor` service alongside a Dapr sidecar. The Dapr sidecar the
    metadata:
      name: myresiliency
    scopes:
-     - checkout
+     - order-processor
    
    spec:
      policies:
        retries:
          retryForever:
            policy: constant
-           maxInterval: 5s
+           duration: 5s
            maxRetries: -1 
    
        circuitBreakers:
@@ -250,10 +250,11 @@ Run the `order-processor` service alongside a Dapr sidecar. The Dapr sidecar the
            trip: consecutiveFailures >= 5
    
      targets:
-       apps:
-         order-processor:
-           retry: retryForever
-           circuitBreaker: simpleCB
+       components:
+         statestore:
+           outbound:
+             retry: retryForever
+             circuitBreaker: simpleCB
    ```
 
 ```bash
@@ -305,7 +306,7 @@ As per the `retryForever` policy, retries will continue for each failed request 
 ```yaml
 retryForever:
   policy: constant
-  maxInterval: 5s
+  duration: 5s
   maxRetries: -1 
 ```
 
@@ -318,9 +319,9 @@ INFO[0026] Circuit breaker "simpleCB-statestore" changed state from closed to op
 ```yaml
 circuitBreakers:
   simpleCB:
-  maxRequests: 1
-  timeout: 5s 
-  trip: consecutiveFailures >= 5
+    maxRequests: 1
+    timeout: 5s 
+    trip: consecutiveFailures >= 5
 ```
 
 After 5 seconds has surpassed, the circuit breaker will switch to a half-open state, allowing one request through to verify if the fault has been resolved. If the request continues to fail, the circuit will trip back to the open state. 
@@ -366,7 +367,7 @@ INFO[0036] Recovered processing operation component[statestore] output.
 For this example, you will need:
 
 - [Dapr CLI and initialized environment](https://docs.dapr.io/getting-started).
-- [.NET SDK or .NET 6 SDK installed](https://dotnet.microsoft.com/download).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) installed. The sample targets `net10.0`, so earlier SDKs cannot build it.
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
@@ -402,14 +403,14 @@ Run the `order-processor` service alongside a Dapr sidecar. The Dapr sidecar the
    metadata:
      name: myresiliency
    scopes:
-     - checkout
+     - order-processor
    
    spec:
      policies:
        retries:
          retryForever:
            policy: constant
-           maxInterval: 5s
+           duration: 5s
            maxRetries: -1 
    
        circuitBreakers:
@@ -419,10 +420,11 @@ Run the `order-processor` service alongside a Dapr sidecar. The Dapr sidecar the
            trip: consecutiveFailures >= 5
    
      targets:
-       apps:
-         order-processor:
-           retry: retryForever
-           circuitBreaker: simpleCB
+       components:
+         statestore:
+           outbound:
+             retry: retryForever
+             circuitBreaker: simpleCB
    ```
 
 ```bash
@@ -474,7 +476,7 @@ As per the `retryForever` policy, retries will continue for each failed request 
 ```yaml
 retryForever:
   policy: constant
-  maxInterval: 5s
+  duration: 5s
   maxRetries: -1 
 ```
 
@@ -487,9 +489,9 @@ INFO[0026] Circuit breaker "simpleCB-statestore" changed state from closed to op
 ```yaml
 circuitBreakers:
   simpleCB:
-  maxRequests: 1
-  timeout: 5s 
-  trip: consecutiveFailures >= 5
+    maxRequests: 1
+    timeout: 5s 
+    trip: consecutiveFailures >= 5
 ```
 
 After 5 seconds has surpassed, the circuit breaker will switch to a half-open state, allowing one request through to verify if the fault has been resolved. If the request continues to fail, the circuit will trip back to the open state. 
@@ -573,14 +575,14 @@ Run the `order-processor` service alongside a Dapr sidecar. The Dapr sidecar the
    metadata:
      name: myresiliency
    scopes:
-     - checkout
+     - order-processor
    
    spec:
      policies:
        retries:
          retryForever:
            policy: constant
-           maxInterval: 5s
+           duration: 5s
            maxRetries: -1 
    
        circuitBreakers:
@@ -590,10 +592,11 @@ Run the `order-processor` service alongside a Dapr sidecar. The Dapr sidecar the
            trip: consecutiveFailures >= 5
    
      targets:
-       apps:
-         order-processor:
-           retry: retryForever
-           circuitBreaker: simpleCB
+       components:
+         statestore:
+           outbound:
+             retry: retryForever
+             circuitBreaker: simpleCB
    ```
 
 ```bash
@@ -645,7 +648,7 @@ As per the `retryForever` policy, retries will continue for each failed request 
 ```yaml
 retryForever:
   policy: constant
-  maxInterval: 5s
+  duration: 5s
   maxRetries: -1 
 ```
 
@@ -658,9 +661,9 @@ INFO[0026] Circuit breaker "simpleCB-statestore" changed state from closed to op
 ```yaml
 circuitBreakers:
   simpleCB:
-  maxRequests: 1
-  timeout: 5s 
-  trip: consecutiveFailures >= 5
+    maxRequests: 1
+    timeout: 5s 
+    trip: consecutiveFailures >= 5
 ```
 
 After 5 seconds has surpassed, the circuit breaker will switch to a half-open state, allowing one request through to verify if the fault has been resolved. If the request continues to fail, the circuit will trip back to the open state. 
@@ -741,14 +744,14 @@ Run the `order-processor` service alongside a Dapr sidecar. The Dapr sidecar the
    metadata:
      name: myresiliency
    scopes:
-     - checkout
+     - order-processor
    
    spec:
      policies:
        retries:
          retryForever:
            policy: constant
-           maxInterval: 5s
+           duration: 5s
            maxRetries: -1 
    
        circuitBreakers:
@@ -758,10 +761,11 @@ Run the `order-processor` service alongside a Dapr sidecar. The Dapr sidecar the
            trip: consecutiveFailures >= 5
    
      targets:
-       apps:
-         order-processor:
-           retry: retryForever
-           circuitBreaker: simpleCB
+       components:
+         statestore:
+           outbound:
+             retry: retryForever
+             circuitBreaker: simpleCB
    ```
 
 ```bash
@@ -813,7 +817,7 @@ As per the `retryForever` policy, retries will continue for each failed request 
 ```yaml
 retryForever:
   policy: constant
-  maxInterval: 5s
+  duration: 5s
   maxRetries: -1 
 ```
 
@@ -826,9 +830,9 @@ INFO[0026] Circuit breaker "simpleCB-statestore" changed state from closed to op
 ```yaml
 circuitBreakers:
   simpleCB:
-  maxRequests: 1
-  timeout: 5s 
-  trip: consecutiveFailures >= 5
+    maxRequests: 1
+    timeout: 5s 
+    trip: consecutiveFailures >= 5
 ```
 
 After 5 seconds has surpassed, the circuit breaker will switch to a half-open state, allowing one request through to verify if the fault has been resolved. If the request continues to fail, the circuit will trip back to the open state. 

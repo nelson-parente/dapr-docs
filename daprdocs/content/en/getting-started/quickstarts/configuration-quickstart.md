@@ -122,18 +122,20 @@ for config_item in CONFIGURATION_ITEMS:
 Subscribe to configuration updates: 
 
 ```python
+def handler(id: str, resp: ConfigurationResponse):
+    for key in resp.items:
+        print(f"Configuration update {key} : {resp.items[key].value}", flush=True)
+
 # Subscribe for configuration changes
-configuration = await client.subscribe_configuration(DAPR_CONFIGURATION_STORE, CONFIGURATION_ITEMS)
+id = client.subscribe_configuration(store_name=DAPR_CONFIGURATION_STORE, keys=CONFIGURATION_ITEMS,
+                                    handler=handler, config_metadata={})
 ```
 
 Unsubscribe from configuration updates and exit the application:
 
 ```python
 # Unsubscribe from configuration updates
-unsubscribed = True
-for config_item in CONFIGURATION_ITEMS:
-    unsub_item = client.unsubscribe_configuration(DAPR_CONFIGURATION_STORE, config_item)
-    #...
+unsubscribed = client.unsubscribe_configuration(store_name=DAPR_CONFIGURATION_STORE, id=id)
 if unsubscribed == True:
     print("App unsubscribed from config changes", flush=True)
 ```
@@ -274,10 +276,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [.NET 6](https://dotnet.microsoft.com/download/dotnet/6.0), [.NET 8](https://dotnet.microsoft.com/download/dotnet/8.0) or [.NET 9](https://dotnet.microsoft.com/download/dotnet/9.0) installed
-
-**NOTE:** .NET 6 is the minimally supported version of .NET for the Dapr .NET SDK packages in this release. Only .NET 8 and .NET 9
-will be supported in Dapr v1.16 and later releases.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) installed. The sample targets `net10.0`, so earlier SDKs cannot build it.
 
 ### Step 1: Set up the environment
 
@@ -348,7 +347,7 @@ The app will return the updated configuration values:
 The `order-processor` service includes code for:
 - Getting the configuration items from the config store
 - Subscribing to configuration updates (which you made in the CLI earlier)
-- Unsubscribing from configuration updates and exiting the app after 20 seconds of inactivity.
+- Unsubscribing from configuration updates and exiting the app after 30 seconds.
 
 Get configuration items:
 
@@ -375,7 +374,7 @@ Unsubscribe from configuration updates and exit the application:
 // Unsubscribe to config updates and exit the app
 try
 {
-  client.UnsubscribeConfiguration(DAPR_CONFIGURATION_STORE, subscriptionId);
+  await client.UnsubscribeConfiguration(DAPR_CONFIGURATION_STORE, subscriptionId);
   Console.WriteLine("App unsubscribed from config changes");
   Environment.Exit(0);
 }
@@ -473,7 +472,7 @@ Get configuration items:
 
 ```java
 // Get config items from the config store
-try (DaprPreviewClient client = (new DaprClientBuilder()).buildPreviewClient()) {
+try (DaprClient client = (new DaprClientBuilder()).build()) {
     for (String configurationItem : CONFIGURATION_ITEMS) {
         ConfigurationItem item = client.getConfiguration(DAPR_CONFIGURATON_STORE, configurationItem).block();
         System.out.println("Configuration for " + configurationItem + ": {'value':'" + item.getValue() + "'}");
@@ -547,13 +546,12 @@ The expected output:
 ```
 == APP == Configuration for orderId1: {"Value":"101","Version":"","Metadata":null}
 == APP == Configuration for orderId2: {"Value":"102","Version":"","Metadata":null}
-== APP == dapr configuration subscribe finished.
-== APP == App unsubscribed to config changes
+== APP == App subscribed to config changes with subscription id: <subscription-id>
 ```
 
 ### (Optional) Step 3: Update configuration item values
 
-Once the app has unsubscribed, try updating the configuration item values. Change the `orderId1` and `orderId2` values using the following command:
+Once the app has exited, try updating the configuration item values. Change the `orderId1` and `orderId2` values using the following command:
 
 ```bash
 docker exec dapr_redis redis-cli MSET orderId1 "103" orderId2 "104"
@@ -577,7 +575,7 @@ The app will return the updated configuration values:
 The `order-processor` service includes code for:
 - Getting the configuration items from the config store
 - Subscribing to configuration updates (which you made in the CLI earlier)
-- Unsubscribing from configuration updates and exiting the app after 20 seconds of inactivity.
+- Exiting the app after 10 seconds, which also ends the subscription.
 
 Get configuration items:
 
@@ -595,27 +593,20 @@ Subscribe to configuration updates:
 
 ```go
 // Subscribe for config changes
-err = client.SubscribeConfigurationItems(ctx, DAPR_CONFIGURATION_STORE, CONFIGURATION_ITEMS, func(id string, config map[string]*dapr.ConfigurationItem) {
-	// First invocation when app subscribes to config changes only returns subscription id
-	if len(config) == 0 {
-		fmt.Println("App subscribed to config changes with subscription id: " + id)
-		subscriptionId = id
-		return
+subscriptionID, err := client.SubscribeConfigurationItems(ctx, DAPR_CONFIGURATION_STORE, CONFIGURATION_ITEMS, func(id string, items map[string]*dapr.ConfigurationItem) {
+	// Print config changes
+	for k, v := range items {
+		fmt.Printf("get updated config key = %s, value = %s \n", k, v.Value)
 	}
 })
 ```
 
-Unsubscribe from configuration updates and exit the application:
+Exit the application when the 10-second context timeout ends:
 
 ```go
-// Unsubscribe to config updates and exit app after 20 seconds
-select {
-case <-ctx.Done():
-	err = client.UnsubscribeConfigurationItems(context.Background(), DAPR_CONFIGURATION_STORE, subscriptionId)
-    //...
-	{
-		fmt.Println("App unsubscribed to config changes")
-	}
+<-ctx.Done()
+
+os.Exit(0)
 ```
 
 {{% /tab %}}

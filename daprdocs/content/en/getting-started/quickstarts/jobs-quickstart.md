@@ -15,7 +15,7 @@ You can try out this jobs quickstart by either:
 
 ## Run using Multi-App Run
 
-Select your preferred language-specific Dapr SDK before proceeding with the Quickstart. Currently, you can experiment with the jobs API with the Go SDK.
+Select your preferred language-specific Dapr SDK before proceeding with the Quickstart. This page uses the Go SDK. The Quickstarts repo also has jobs samples for the [.NET](https://github.com/dapr/quickstarts/tree/master/jobs/csharp/sdk), [Java](https://github.com/dapr/quickstarts/tree/master/jobs/java/sdk), [JavaScript](https://github.com/dapr/quickstarts/tree/master/jobs/javascript/sdk), and [Python](https://github.com/dapr/quickstarts/tree/master/jobs/python/sdk) SDKs.
 
 {{< tabpane text=true >}}
 
@@ -48,7 +48,7 @@ git clone https://github.com/dapr/quickstarts.git
 From the root of the Quickstarts directory, navigate into the jobs directory:
 
 ```bash
-cd jobs/go/sdk/job-service
+cd jobs/go/sdk
 ```
 
 ### Step 3: Schedule jobs
@@ -62,49 +62,47 @@ dapr run -f .
 **Expected output**
 
 ```text
-== APP - job-service == dapr client initializing for: 127.0.0.1:6281
-== APP - job-service == Registered job handler for:  R2-D2
-== APP - job-service == Registered job handler for:  C-3PO
-== APP - job-service == Registered job handler for:  BB-8
-== APP - job-service == Starting server on port: 6200
-== APP - job-service == Job scheduled:  R2-D2
-== APP - job-service == Job scheduled:  C-3PO
-== APP - job-service == 2024/07/17 18:09:59 job:{name:"C-3PO"  due_time:"10s"  data:{value:"{\"droid\":\"C-3PO\",\"Task\":\"Memory Wipe\"}"}}
-== APP - job-scheduler == Get job response:  {"droid":"C-3PO","Task":"Memory Wipe"}
-== APP - job-service == Job scheduled:  BB-8
-== APP - job-service == 2024/07/17 18:09:59 job:{name:"BB-8"  due_time:"15s"  data:{value:"{\"droid\":\"BB-8\",\"Task\":\"Internal Gyroscope Check\"}"}}
-== APP - job-scheduler == Get job response:  {"droid":"BB-8","Task":"Internal Gyroscope Check"}
-== APP - job-scheduler == Deleted job:  BB-8
+== APP - job-service-sdk == dapr client initializing for: 127.0.0.1:6481
+== APP - job-service-sdk == Registered job handler for:  R2-D2
+== APP - job-service-sdk == Registered job handler for:  C-3PO
+== APP - job-service-sdk == Registered job handler for:  BB-8
+== APP - job-service-sdk == Starting server on port: 6600
+== APP - job-service-sdk == Job scheduled:  R2-D2
+== APP - job-service-sdk == Job scheduled:  C-3PO
+== APP - job-scheduler-sdk == Get job response:  {"droid":"C-3PO","Task":"Memory Wipe"}
+== APP - job-service-sdk == Job scheduled:  BB-8
+== APP - job-scheduler-sdk == Get job response:  {"droid":"BB-8","Task":"Internal Gyroscope Check"}
+== APP - job-scheduler-sdk == Job deleted:  BB-8
 ```
 
 You should eventually see the jobs being scheduled in scheduler:
 
 ```bash
 $ dapr scheduler list
-NAME   TARGET  BEGIN    COUNT  LAST TRIGGER
-C-3PO  job     +13.40s  0
-R2-D2  job     +3.40s   0
+NAME                       BEGIN     COUNT
+app/job-service-sdk/R2-D2  +3.40s    0
+app/job-service-sdk/C-3PO  +13.40s   0
 ```
 
 After 5 seconds, the terminal output should present the `R2-D2` job being processed:
 
 ```text
-== APP - job-service == Starting droid: R2-D2
-== APP - job-service == Executing maintenance job: Oil Change
+== APP - job-service-sdk == Starting droid: R2-D2
+== APP - job-service-sdk == Executing maintenance job: Oil Change
 ```
 
-After 10 seconds, the terminal output should present the `C3-PO` job being processed:
+After 15 seconds, the terminal output should present the `C-3PO` job being processed:
 
 ```text
-== APP - job-service == Starting droid: C-3PO
-== APP - job-service == Executing maintenance job: Memory Wipe
+== APP - job-service-sdk == Starting droid: C-3PO
+== APP - job-service-sdk == Executing maintenance job: Memory Wipe
 ```
 
 The jobs will no longer be listed in the scheduler:
 
 ```bash
 $ dapr scheduler list
-NAME  TARGET  BEGIN  COUNT  LAST TRIGGER
+❌  No jobs found in namespace "default"
 ```
 
 Once the process has completed, you can stop and clean up application processes with a single command.
@@ -129,7 +127,7 @@ Running `dapr run -f .` in this Quickstart started both the `job-scheduler` and 
 - The `BB-8` job is being retrieved.
 - The `BB-8` job is being deleted.
 - The `R2-D2` job is being executed after 5 seconds.
-- The `R2-D2` job is being executed after 10 seconds.
+- The `C-3PO` job is being executed after 15 seconds.
 
 #### `dapr.yaml` Multi-App Run template file
 
@@ -137,16 +135,19 @@ Running the [Multi-App Run template file]({{% ref multi-app-dapr-run %}}) with `
 
 ```yml
 version: 1
+common:
+   daprdLogDestination: console
+   logLevel: info
 apps:
-  - appDirPath: ./job-service/
-    appID: job-service
-    appPort: 6200
-    daprGRPCPort: 6281
+  - appID: job-service-sdk
+    appDirPath: ./job-service/
+    appPort: 6600
+    daprGRPCPort: 6481
     appProtocol: grpc
     command: ["go", "run", "."]
-  - appDirPath: ./job-scheduler/
-    appID: job-scheduler
-    appPort: 6300
+  - appID: job-scheduler-sdk
+    appDirPath: ./job-scheduler/
+    appPort: 6500
     command: ["go", "run", "."]
 ```
 
@@ -216,7 +217,7 @@ func scheduleJob(ctx context.Context, in *common.InvocationEvent) (out *common.C
 	// schedule job
 	job := daprc.Job{
 		Name:    droidJob.Name,
-		DueTime: droidJob.DueTime,
+		DueTime: &droidJob.DueTime,
 		Data: &anypb.Any{
 			Value: content,
 		},
@@ -383,7 +384,7 @@ func schedule(droidJob DroidJob) error {
 	}
 
 	// Schedule Job
-	_, err = app.daprClient.InvokeMethodWithContent(context.Background(), "job-service", "scheduleJob", "POST", content)
+	_, err = app.daprClient.InvokeMethodWithContent(context.Background(), "job-service-sdk", "scheduleJob", "POST", content)
 	if err != nil {
 		fmt.Println("Error invoking method: ", err)
 		return err
@@ -400,7 +401,7 @@ func get(droidJob DroidJob) (string, error) {
 	}
 
 	//get job
-	resp, err := app.daprClient.InvokeMethodWithContent(context.Background(), "job-service", "getJob", "GET", content)
+	resp, err := app.daprClient.InvokeMethodWithContent(context.Background(), "job-service-sdk", "getJob", "GET", content)
 	if err != nil {
 		fmt.Println("Error invoking method: ", err)
 		return "", err
@@ -416,7 +417,7 @@ func delete(droidJob DroidJob) error {
 		Data:        []byte(droidJob.Name),
 	}
 
-	_, err := app.daprClient.InvokeMethodWithContent(context.Background(), "job-service", "deleteJob", "DELETE", content)
+	_, err := app.daprClient.InvokeMethodWithContent(context.Background(), "job-service-sdk", "deleteJob", "DELETE", content)
 	if err != nil {
 		fmt.Println("Error invoking method: ", err)
 		return err
@@ -460,10 +461,10 @@ Clone the [sample provided in the Quickstarts repo](https://github.com/dapr/quic
 git clone https://github.com/dapr/quickstarts.git
 ```
 
-From the root of the Quickstarts directory, navigate into the jobs directory:
+From the root of the Quickstarts directory, navigate into the `job-service` directory:
 
 ```bash
-cd jobs/go/sdk
+cd jobs/go/sdk/job-service
 ```
 
 ### Step 3: Schedule jobs
@@ -505,9 +506,7 @@ Return to the `job-service` app terminal window. The output should be:
 ```text
 == APP == Job scheduled:  R2-D2
 == APP == Job scheduled:  C-3PO
-== APP == 2024/07/17 18:25:36 job:{name:"C-3PO"  due_time:"10s"  data:{value:"{\"droid\":\"C-3PO\",\"Task\":\"Memory Wipe\"}"}}
 == APP == Job scheduled:  BB-8
-== APP == 2024/07/17 18:25:36 job:{name:"BB-8"  due_time:"15s"  data:{value:"{\"droid\":\"BB-8\",\"Task\":\"Internal Gyroscope Check\"}"}}
 == APP == Starting droid: R2-D2
 == APP == Executing maintenance job: Oil Change
 == APP == Starting droid: C-3PO
@@ -536,7 +535,10 @@ Join our [Discord Server](https://diagrid.ws/dapr-discord) and share your though
 ## Next steps
 
 - HTTP samples of this quickstart:
+  - [.NET](https://github.com/dapr/quickstarts/tree/master/jobs/csharp/http)
   - [Go](https://github.com/dapr/quickstarts/tree/master/jobs/go/http)
+  - [JavaScript](https://github.com/dapr/quickstarts/tree/master/jobs/javascript/http)
+  - [Python](https://github.com/dapr/quickstarts/tree/master/jobs/python/http)
 - Learn more about [the jobs building block]({{% ref jobs-overview %}})
 - Learn more about [the scheduler control plane]({{% ref scheduler %}})
 

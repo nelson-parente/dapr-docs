@@ -21,7 +21,7 @@ Let's take a look at the Dapr [cryptography building block]({{% ref cryptography
 This example uses the Dapr SDK, which leverages gRPC and is **strongly** recommended when using cryptographic APIs to encrypt and decrypt messages.
 {{% /alert %}}
 
-Currently, you can experience the cryptography API using the Go SDK.
+Currently, you can experience the cryptography API using the JavaScript and Go SDKs.
 
 {{< tabpane text=true >}}
 
@@ -93,9 +93,10 @@ dapr run --app-id crypto-quickstart --resources-path ../../../components/ -- npm
 **Expected output**
 
 ```
+== APP == == Using gRPC
 == APP == 2023-10-25T14:30:50.435Z INFO [GRPCClient, GRPCClient] Opening connection to 127.0.0.1:58173
 == APP == == Encrypting message using buffers
-== APP == Encrypted the message, got 856 bytes
+== APP == Encrypted the message
 == APP == == Decrypting message using buffers
 == APP == Decrypted the message, got 24 bytes
 == APP == The secret is "passw0rd"
@@ -105,6 +106,22 @@ dapr run --app-id crypto-quickstart --resources-path ../../../components/ -- npm
 == APP == == Decrypting message using streams
 == APP == Decrypting encrypted.out to decrypted.out.jpg
 == APP == Decrypted the message to decrypted.out.jpg
+== APP == Decrypted file matches original file
+== APP == gRPC round trips verified
+== APP == == Using HTTP
+== APP == == Encrypting message using buffers
+== APP == Encrypted the message
+== APP == == Decrypting message using buffers
+== APP == Decrypted the message, got 24 bytes
+== APP == The secret is "passw0rd"
+== APP == == Encrypting message using streams
+== APP == Encrypting federico-di-dio-photography-Q4g0Q-eVVEg-unsplash.jpg to encrypted.out
+== APP == Encrypted the message to encrypted.out
+== APP == == Decrypting message using streams
+== APP == Decrypting encrypted.out to decrypted.out.jpg
+== APP == Decrypted the message to decrypted.out.jpg
+== APP == Decrypted file matches original file
+== APP == HTTP round trips verified
 ```
 
 ### What happened?
@@ -129,21 +146,29 @@ spec:
 
 #### `index.mjs`
 
-[The application file](https://github.com/dapr/quickstarts/blob/master/cryptography/javascript/sdk/crypto-quickstart/index.mjs) encrypts and decrypts messages and files using the RSA and AES keys that you generated. The application creates a new Dapr SDK client:
+[The application file](https://github.com/dapr/quickstarts/blob/master/cryptography/javascript/sdk/crypto-quickstart/index.mjs) encrypts and decrypts messages and files using the RSA and AES keys that you generated. The application creates a new Dapr SDK client for gRPC, and then one for HTTP:
 
 ```javascript
 async function start() {
-  const client = new DaprClient({
-    daprHost,
-    daprPort,
-    communicationProtocol: CommunicationProtocolEnum.GRPC,
-  });
+  for (const communicationProtocol of [CommunicationProtocolEnum.GRPC, CommunicationProtocolEnum.HTTP]) {
+    const useGrpc = communicationProtocol === CommunicationProtocolEnum.GRPC;
+    console.log(`== Using ${useGrpc ? "gRPC" : "HTTP"}`);
+    const client = new DaprClient({
+      daprHost,
+      daprPort: useGrpc
+        ? process.env.DAPR_GRPC_PORT ?? "50001"
+        : process.env.DAPR_HTTP_PORT ?? "3500",
+      communicationProtocol,
+    });
 
-  // Encrypt and decrypt a message from a buffer
-  await encryptDecryptBuffer(client);
-
-  // Encrypt and decrypt a message using streams
-  await encryptDecryptStream(client);
+    try {
+      await encryptDecryptBuffer(client);
+      await encryptDecryptStream(client);
+      console.log(`${useGrpc ? "gRPC" : "HTTP"} round trips verified`);
+    } finally {
+      await client.stop();
+    }
+  }
 }
 ```
 
@@ -165,7 +190,7 @@ async function encryptDecryptBuffer(client) {
     keyWrapAlgorithm: "RSA",
   });
 
-  console.log("Encrypted the message, got", encrypted.length, "bytes");
+  console.log("Encrypted the message");
 ```
 
 The application then decrypts the message:

@@ -183,9 +183,10 @@ Install the dependencies:
 npm install
 ```
 
-Run the `order-processor` service alongside a Dapr sidecar.
+Go back to the `sdk` directory, which contains the `dapr.yaml` file, and run the `order-processor` service alongside a Dapr sidecar.
 
 ```bash
+cd ..
 dapr run -f .
 ```
 
@@ -194,8 +195,10 @@ The `order-processor` service writes, reads, and deletes an `orderId` key/value 
 ```js
 const client = new DaprClient()
 
+const state = [{ key: order.orderId, value: order }]
+
 // Save state into a state store
-await client.state.save(DAPR_STATE_STORE_NAME, order)
+await client.state.save(DAPR_STATE_STORE_NAME, state)
 console.log("Saving Order: ", order)
 
 // Get state from a state store
@@ -275,7 +278,7 @@ spec:
 
 In the YAML file:
 
-- `metadata/name` is how your application talks to the component (called `DAPR_STORE_NAME` in the code sample).
+- `metadata/name` is how your application talks to the component (called `DAPR_STATE_STORE_NAME` in the code sample).
 - `spec/metadata` defines the connection to the Redis instance used by the component.
 
 {{% /tab %}}
@@ -291,10 +294,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [.NET 6](https://dotnet.microsoft.com/download/dotnet/6.0), [.NET 8](https://dotnet.microsoft.com/download/dotnet/8.0) or [.NET 9](https://dotnet.microsoft.com/download/dotnet/9.0) installed
-
-**NOTE:** .NET 6 is the minimally supported version of .NET for the Dapr .NET SDK packages in this release. Only .NET 8 and .NET 9
-will be supported in Dapr v1.16 and later releases.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) installed. The sample targets `net10.0`, so earlier SDKs cannot build it.
 
 ### Step 1: Set up the environment
 
@@ -319,27 +319,33 @@ dotnet restore
 dotnet build
 ```
 
-Run the `order-processor` service alongside a Dapr sidecar.
+Go back to the `sdk` directory, which contains the `dapr.yaml` file, and run the `order-processor` service alongside a Dapr sidecar.
 
 ```bash
+cd ..
 dapr run -f .
 ```
 
 The `order-processor` service writes, reads, and deletes an `orderId` key/value pair to the `statestore` instance [defined in the `statestore.yaml` component]({{% ref "#statestoreyaml-component-file" %}}). As soon as the service starts, it performs a loop.
 
 ```cs
-var client = new DaprClientBuilder().Build();
+// IStateStore.cs connects the IStateStore interface to the state store
+[StateStore(State.Constants.DAPR_STORE_NAME)]
+public partial interface IStateStore : IDaprStateStoreClient;
+
+// Program.cs
+var stateStore = app.Services.GetRequiredService<IStateStore>();
 
 // Save state into the state store
-await client.SaveStateAsync(DAPR_STORE_NAME, orderId.ToString(), order.ToString());
+await stateStore.SaveStateAsync(order.OrderId.ToString(), order);
 Console.WriteLine("Saving Order: " + order);
 
 // Get state from the state store
-var result = await client.GetStateAsync<string>(DAPR_STORE_NAME, orderId.ToString());
-Console.WriteLine("Getting Order: " + result);
+var result = await stateStore.GetStateAsync<Order>(order.OrderId.ToString());
+Console.WriteLine("Getting Order: " + JsonSerializer.Serialize(result));
 
 // Delete state from the state store
-await client.DeleteStateAsync(DAPR_STORE_NAME, orderId.ToString());
+await stateStore.DeleteStateAsync(order.OrderId.ToString());
 Console.WriteLine("Deleting Order: " + order);
 ```
 ### Step 3: View the order-processor outputs
@@ -349,19 +355,19 @@ Notice, as specified in the code above, the code saves application state in the 
 Order-processor output:
 ```
 == APP == Saving Order: Order { orderId = 1 }
-== APP == Getting Order: Order { orderId = 1 }
+== APP == Getting Order: {"orderId":1}
 == APP == Deleting Order: Order { orderId = 1 }
 == APP == Saving Order: Order { orderId = 2 }
-== APP == Getting Order: Order { orderId = 2 }
+== APP == Getting Order: {"orderId":2}
 == APP == Deleting Order: Order { orderId = 2 }
 == APP == Saving Order: Order { orderId = 3 }
-== APP == Getting Order: Order { orderId = 3 }
+== APP == Getting Order: {"orderId":3}
 == APP == Deleting Order: Order { orderId = 3 }
 == APP == Saving Order: Order { orderId = 4 }
-== APP == Getting Order: Order { orderId = 4 }
+== APP == Getting Order: {"orderId":4}
 == APP == Deleting Order: Order { orderId = 4 }
 == APP == Saving Order: Order { orderId = 5 }
-== APP == Getting Order: Order { orderId = 5 }
+== APP == Getting Order: {"orderId":5}
 == APP == Deleting Order: Order { orderId = 5 }
 ```
 
@@ -372,7 +378,7 @@ When you run `dapr init`, Dapr creates a default Multi-App Run template file nam
 ```yml
 version: 1
 common:
-  resourcesPath: ../../../resources/
+  resourcesPath: ../../resources/
 apps:
   - appID: order-processor
     appDirPath: ./order-processor/
@@ -452,9 +458,10 @@ Install the dependencies:
 mvn clean install
 ```
 
-Run the `order-processor` service alongside a Dapr sidecar.
+Go back to the `sdk` directory, which contains the `dapr.yaml` file, and run the `order-processor` service alongside a Dapr sidecar.
 
 ```bash
+cd ..
 dapr run -f .
 ```
 
@@ -487,18 +494,18 @@ Notice, as specified in the code above, the code saves application state in the 
 
 Order-processor output:
 ```
-== APP == INFO:root:Saving Order: {'orderId': '1'}
-== APP == INFO:root:Result after get: b"{'orderId': '1'}"
-== APP == INFO:root:Deleting Order: {'orderId': '1'}
-== APP == INFO:root:Saving Order: {'orderId': '2'}
-== APP == INFO:root:Result after get: b"{'orderId': '2'}"
-== APP == INFO:root:Deleting Order: {'orderId': '2'}
-== APP == INFO:root:Saving Order: {'orderId': '3'}
-== APP == INFO:root:Result after get: b"{'orderId': '3'}"
-== APP == INFO:root:Deleting Order: {'orderId': '3'}
-== APP == INFO:root:Saving Order: {'orderId': '4'}
-== APP == INFO:root:Result after get: b"{'orderId': '4'}"
-== APP == INFO:root:Deleting Order: {'orderId': '4'}
+== APP - order-processor == Saving Order: 1
+== APP - order-processor == Getting Order: 1
+== APP - order-processor == Deleting Order: 1
+== APP - order-processor == Saving Order: 2
+== APP - order-processor == Getting Order: 2
+== APP - order-processor == Deleting Order: 2
+== APP - order-processor == Saving Order: 3
+== APP - order-processor == Getting Order: 3
+== APP - order-processor == Deleting Order: 3
+== APP - order-processor == Saving Order: 4
+== APP - order-processor == Getting Order: 4
+== APP - order-processor == Deleting Order: 4
 ```
 
 ##### `dapr.yaml` Multi-App Run template file
@@ -545,7 +552,7 @@ spec:
 
 In the YAML file:
 
-- `metadata/name` is how your application talks to the component (called `DAPR_STORE_NAME` in the code sample).
+- `metadata/name` is how your application talks to the component (called `DAPR_STATE_STORE` in the code sample).
 - `spec/metadata` defines the connection to the Redis instance used by the component.
 
 {{% /tab %}}
@@ -585,9 +592,10 @@ Install the dependencies:
 go build .
 ```
 
-Run the `order-processor` service alongside a Dapr sidecar.
+Go back to the `sdk` directory, which contains the `dapr.yaml` file, and run the `order-processor` service alongside a Dapr sidecar.
 
 ```bash
+cd ..
 dapr run -f .
 ```
 
@@ -597,15 +605,15 @@ The `order-processor` service writes, reads, and deletes an `orderId` key/value 
   client, err := dapr.NewClient()
 
   // Save state into the state store
-  _ = client.SaveState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId), []byte(order))
+  _ = client.SaveState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId), []byte(order), nil)
   log.Print("Saving Order: " + string(order))
 
   // Get state from the state store
-  result, _ := client.GetState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId))
+  result, _ := client.GetState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId), nil)
   fmt.Println("Getting Order: " + string(result.Value))
 
   // Delete state from the state store
-  _ = client.DeleteState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId))
+  _ = client.DeleteState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId), nil)
   log.Print("Deleting Order: " + string(order))
 ```
 
@@ -677,7 +685,7 @@ spec:
 
 In the YAML file:
 
-- `metadata/name` is how your application talks to the component (called `DAPR_STORE_NAME` in the code sample).
+- `metadata/name` is how your application talks to the component (called `STATE_STORE_NAME` in the code sample).
 - `spec/metadata` defines the connection to the Redis instance used by the component.
 
 {{% /tab %}}
@@ -856,8 +864,10 @@ The `order-processor` service writes, reads, and deletes an `orderId` key/value 
 ```js
 const client = new DaprClient()
 
+const state = [{ key: order.orderId, value: order }]
+
 // Save state into a state store
-await client.state.save(DAPR_STATE_STORE_NAME, order)
+await client.state.save(DAPR_STATE_STORE_NAME, state)
 console.log("Saving Order: ", order)
 
 // Get state from a state store
@@ -923,7 +933,7 @@ spec:
 
 In the YAML file:
 
-- `metadata/name` is how your application talks to the component (called `DAPR_STORE_NAME` in the code sample).
+- `metadata/name` is how your application talks to the component (called `DAPR_STATE_STORE_NAME` in the code sample).
 - `spec/metadata` defines the connection to the Redis instance used by the component.
 
 {{% /tab %}}
@@ -936,7 +946,7 @@ In the YAML file:
 For this example, you will need:
 
 - [Dapr CLI and initialized environment](https://docs.dapr.io/getting-started).
-- [.NET SDK or .NET 6 SDK installed](https://dotnet.microsoft.com/download).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) installed. The sample targets `net10.0`, so earlier SDKs cannot build it.
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
@@ -973,18 +983,23 @@ dapr run --app-id order-processor --resources-path ../../../resources/ -- dotnet
 The `order-processor` service writes, reads, and deletes an `orderId` key/value pair to the `statestore` instance [defined in the `statestore.yaml` component]({{% ref "#statestoreyaml-component-file" %}}). As soon as the service starts, it performs a loop.
 
 ```cs
-var client = new DaprClientBuilder().Build();
+// IStateStore.cs connects the IStateStore interface to the state store
+[StateStore(State.Constants.DAPR_STORE_NAME)]
+public partial interface IStateStore : IDaprStateStoreClient;
+
+// Program.cs
+var stateStore = app.Services.GetRequiredService<IStateStore>();
 
 // Save state into the state store
-await client.SaveStateAsync(DAPR_STORE_NAME, orderId.ToString(), order.ToString());
+await stateStore.SaveStateAsync(order.OrderId.ToString(), order);
 Console.WriteLine("Saving Order: " + order);
 
 // Get state from the state store
-var result = await client.GetStateAsync<string>(DAPR_STORE_NAME, orderId.ToString());
-Console.WriteLine("Getting Order: " + result);
+var result = await stateStore.GetStateAsync<Order>(order.OrderId.ToString());
+Console.WriteLine("Getting Order: " + JsonSerializer.Serialize(result));
 
 // Delete state from the state store
-await client.DeleteStateAsync(DAPR_STORE_NAME, orderId.ToString());
+await stateStore.DeleteStateAsync(order.OrderId.ToString());
 Console.WriteLine("Deleting Order: " + order);
 ```
 ### Step 3: View the order-processor outputs
@@ -994,19 +1009,19 @@ Notice, as specified in the code above, the code saves application state in the 
 Order-processor output:
 ```
 == APP == Saving Order: Order { orderId = 1 }
-== APP == Getting Order: Order { orderId = 1 }
+== APP == Getting Order: {"orderId":1}
 == APP == Deleting Order: Order { orderId = 1 }
 == APP == Saving Order: Order { orderId = 2 }
-== APP == Getting Order: Order { orderId = 2 }
+== APP == Getting Order: {"orderId":2}
 == APP == Deleting Order: Order { orderId = 2 }
 == APP == Saving Order: Order { orderId = 3 }
-== APP == Getting Order: Order { orderId = 3 }
+== APP == Getting Order: {"orderId":3}
 == APP == Deleting Order: Order { orderId = 3 }
 == APP == Saving Order: Order { orderId = 4 }
-== APP == Getting Order: Order { orderId = 4 }
+== APP == Getting Order: {"orderId":4}
 == APP == Deleting Order: Order { orderId = 4 }
 == APP == Saving Order: Order { orderId = 5 }
-== APP == Getting Order: Order { orderId = 5 }
+== APP == Getting Order: {"orderId":5}
 == APP == Deleting Order: Order { orderId = 5 }
 ```
 
@@ -1118,18 +1133,18 @@ Notice, as specified in the code above, the code saves application state in the 
 
 Order-processor output:
 ```
-== APP == INFO:root:Saving Order: {'orderId': '1'}
-== APP == INFO:root:Result after get: b"{'orderId': '1'}"
-== APP == INFO:root:Deleting Order: {'orderId': '1'}
-== APP == INFO:root:Saving Order: {'orderId': '2'}
-== APP == INFO:root:Result after get: b"{'orderId': '2'}"
-== APP == INFO:root:Deleting Order: {'orderId': '2'}
-== APP == INFO:root:Saving Order: {'orderId': '3'}
-== APP == INFO:root:Result after get: b"{'orderId': '3'}"
-== APP == INFO:root:Deleting Order: {'orderId': '3'}
-== APP == INFO:root:Saving Order: {'orderId': '4'}
-== APP == INFO:root:Result after get: b"{'orderId': '4'}"
-== APP == INFO:root:Deleting Order: {'orderId': '4'}
+== APP == Saving Order: 1
+== APP == Getting Order: 1
+== APP == Deleting Order: 1
+== APP == Saving Order: 2
+== APP == Getting Order: 2
+== APP == Deleting Order: 2
+== APP == Saving Order: 3
+== APP == Getting Order: 3
+== APP == Deleting Order: 3
+== APP == Saving Order: 4
+== APP == Getting Order: 4
+== APP == Deleting Order: 4
 ```
 
 ##### `statestore.yaml` component file
@@ -1162,7 +1177,7 @@ spec:
 
 In the YAML file:
 
-- `metadata/name` is how your application talks to the component (called `DAPR_STORE_NAME` in the code sample).
+- `metadata/name` is how your application talks to the component (called `DAPR_STATE_STORE` in the code sample).
 - `spec/metadata` defines the connection to the Redis instance used by the component.
 
 {{% /tab %}}
@@ -1214,15 +1229,15 @@ The `order-processor` service writes, reads, and deletes an `orderId` key/value 
   client, err := dapr.NewClient()
 
   // Save state into the state store
-  _ = client.SaveState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId), []byte(order))
+  _ = client.SaveState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId), []byte(order), nil)
   log.Print("Saving Order: " + string(order))
 
   // Get state from the state store
-  result, _ := client.GetState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId))
+  result, _ := client.GetState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId), nil)
   fmt.Println("Getting Order: " + string(result.Value))
 
   // Delete state from the state store
-  _ = client.DeleteState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId))
+  _ = client.DeleteState(ctx, STATE_STORE_NAME, strconv.Itoa(orderId), nil)
   log.Print("Deleting Order: " + string(order))
 ```
 
@@ -1280,7 +1295,7 @@ spec:
 
 In the YAML file:
 
-- `metadata/name` is how your application talks to the component (called `DAPR_STORE_NAME` in the code sample).
+- `metadata/name` is how your application talks to the component (called `STATE_STORE_NAME` in the code sample).
 - `spec/metadata` defines the connection to the Redis instance used by the component.
 
 {{% /tab %}}
