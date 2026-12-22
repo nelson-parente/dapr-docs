@@ -142,6 +142,7 @@ console.log(info);
 //   properties: {
 //     filterableAttributes: 'category,price',
 //     primaryKey: 'id',
+//     searchableAttributes: '*',
 //     sortableAttributes: 'id,price'
 //   }
 // }
@@ -180,6 +181,7 @@ curl http://localhost:3500/v1.0-alpha1/search/mysearch/indexes/articles
   "properties": {
     "filterableAttributes": "category,price",
     "primaryKey": "id",
+    "searchableAttributes": "*",
     "sortableAttributes": "id,price"
   }
 }

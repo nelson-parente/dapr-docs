@@ -10,7 +10,7 @@ description: "Overview of the vector API building block"
 The vector API is currently in [alpha]({{% ref "certification-lifecycle#certification-levels" %}}).
 {{% /alert %}}
 
-Dapr's vector API provides a single, portable way to store, retrieve, and run similarity queries over dense vectors (embeddings) in vector databases such as Meilisearch, Pinecone, Qdrant, Milvus, and pgvector. It is the storage and retrieval layer for AI patterns like retrieval-augmented generation (RAG), semantic search, and recommendations: your application writes embeddings with some metadata, then asks for the records closest to a query vector. You swap the underlying vector database by changing the [vector component]({{% ref supported-vector %}}).
+Dapr's vector API provides a single, portable way to store, retrieve, and run similarity queries over dense vectors (embeddings) in vector databases such as Meilisearch. It is the storage and retrieval layer for AI patterns like retrieval-augmented generation (RAG), semantic search, and recommendations: your application writes embeddings with some metadata, then asks for the records closest to a query vector. You swap the underlying vector database by changing the [vector component]({{% ref supported-vector %}}).
 
 The vector API stores vectors that are already embedded. Generating embeddings is out of scope; your application generates them, for example with an embedding model, before calling the API. For keyword and full-text search over JSON documents, use the [search API]({{% ref search-overview %}}) instead.
 

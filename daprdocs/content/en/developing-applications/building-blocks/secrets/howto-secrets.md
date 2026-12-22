@@ -80,8 +80,6 @@ using System;
 using System.Threading.Tasks;
 using Dapr.Client;
 
-namespace EventService;
-
 const string SECRET_STORE_NAME = "localsecretstore";
 
 var builder = WebApplication.CreateBuilder(args);
@@ -219,10 +217,10 @@ async function main() {
     const SECRET_STORE_NAME = "localsecretstore";
     //Using Dapr SDK to get a secret
     var secret = await client.secret.get(SECRET_STORE_NAME, "secret");
-    console.log("Result: " + secret);
+    console.log("Result: " + JSON.stringify(secret));
     //Using Dapr SDK to get bulk secrets
     secret = await client.secret.getBulk(SECRET_STORE_NAME);
-    console.log("Result for bulk: " + secret);
+    console.log("Result for bulk: " + JSON.stringify(secret));
 }
 
 main();

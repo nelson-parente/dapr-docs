@@ -47,6 +47,7 @@ metadata:
   name: openai
 spec:
   type: conversation.openai
+  version: v1
   metadata:
   - name: key
     value: <REPLACE_WITH_YOUR_KEY>
@@ -265,7 +266,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     thread::sleep(Duration::from_secs(5));
 
     // Set the Dapr address
-    let address = "https://127.0.0.1".to_string();
+    let address = "http://127.0.0.1".to_string();
 
     let mut client = DaprClient::connect(address).await?;
 
@@ -350,7 +351,7 @@ dapr run --app-id conversation --dapr-grpc-port 50001 --log-level debug --resour
 {{% tab "Rust" %}}
 
 ```bash
-dapr run --app-id=conversation --resources-path ./config --dapr-grpc-port 3500 -- cargo run --example conversation
+dapr run --app-id=conversation --resources-path ./config --dapr-grpc-port 3500 -- cargo run
 ```
 
 {{% /tab %}}

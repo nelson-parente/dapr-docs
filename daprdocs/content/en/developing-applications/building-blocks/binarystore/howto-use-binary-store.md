@@ -202,7 +202,7 @@ An HTTP delete returns `204 No Content` when successful. The .NET client complet
 
 ## File names and nested paths
 
-File names are relative paths within the selected binary store. Nested paths such as `images/profile.png` are supported. Encode path characters as required when constructing an HTTP URL. Names with a leading or trailing slash, empty path segments, `.` or `..` segments, or any of `\`, `*`, `?`, `[`, `]`, and `#` are rejected by the runtime.
+File names are relative paths within the selected binary store. Nested paths such as `images/profile.png` are supported. Encode path characters as required when constructing an HTTP URL, including `/` as `%2F` (for example, `images%2Fprofile.png`). Names with a leading or trailing slash, empty path segments, `.` or `..` segments, or any of `\`, `*`, `?`, `[`, `]`, and `#` are rejected by the runtime.
 
 ## Next steps
 

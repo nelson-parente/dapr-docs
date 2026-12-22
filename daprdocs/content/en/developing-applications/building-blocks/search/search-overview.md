@@ -10,7 +10,7 @@ description: "Overview of the search API building block"
 The search API is currently in [alpha]({{% ref "certification-lifecycle#certification-levels" %}}).
 {{% /alert %}}
 
-Dapr's search API provides a single, portable way to store, retrieve, and query documents in lexical (full-text) search engines such as Meilisearch, Elasticsearch, and OpenSearch. Instead of learning a different SDK and query language for each search engine, your application indexes JSON documents and queries them through the same API, and you swap the underlying engine by changing the [search component]({{% ref supported-search %}}).
+Dapr's search API provides a single, portable way to store, retrieve, and query documents in lexical (full-text) search engines such as Meilisearch. Instead of learning a different SDK and query language for each search engine, your application indexes JSON documents and queries them through the same API, and you swap the underlying engine by changing the [search component]({{% ref supported-search %}}).
 
 The search API is scoped to storing and querying documents that are already index-ready. Text extraction, chunking, embedding generation, and ingestion pipeline orchestration are out of scope; your application performs those steps before calling the API. For similarity search over embeddings, use the [vector API]({{% ref vector-overview %}}) instead.
 

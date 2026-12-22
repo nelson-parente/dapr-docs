@@ -38,7 +38,7 @@ spec:
     scopes:
       - storeName: kubernetes
         defaultAccess: deny
-      - storeName: mycustomsecreststore
+      - storeName: mycustomsecretstore
         defaultAccess: deny
 ```
 

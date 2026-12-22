@@ -63,6 +63,7 @@ metadata:
   name: configstore
 spec:
   type: configuration.redis
+  version: v1
   metadata:
   - name: redisHost
     value: localhost:6379
@@ -91,10 +92,13 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDaprClient();
 var app = builder.Build();
 
-using var client = app.Services.GetRequiredServices<DaprClient>();
+using var client = app.Services.GetRequiredService<DaprClient>();
 
 var configuration = await client.GetConfiguration(CONFIG_STORE_NAME, [ "orderId1", "orderId2" ]);
-Console.WriteLine($"Got key=\n{configuration[0].Key} -> {configuration[0].Value}\n{configuration[1].Key} -> {configuration[1].Value}");
+foreach (var (key, item) in configuration.Items)
+{
+    Console.WriteLine($"Got key={key} -> {item.Value}");
+}
 ```
 
 {{% /tab %}}
@@ -111,6 +115,10 @@ import io.dapr.client.domain.SubscribeConfigurationRequest;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 //code
 private static final String CONFIG_STORE_NAME = "configstore";
 
@@ -121,8 +129,8 @@ public static void main(String[] args) throws Exception {
       keys.add("orderId2");
       GetConfigurationRequest req = new GetConfigurationRequest(CONFIG_STORE_NAME, keys);
       try {
-        Mono<List<ConfigurationItem>> items = client.getConfiguration(req);
-        items.block().forEach(ConfigurationClient::print);
+        Mono<Map<String, ConfigurationItem>> items = client.getConfiguration(req);
+        items.block().forEach((key, item) -> System.out.println("Got key=" + key + " value=" + item.getValue()));
       } catch (Exception ex) {
         System.out.println(ex.getMessage());
       }
@@ -143,8 +151,9 @@ with DaprClient() as d:
         keys = ['orderId1', 'orderId2']
         #Startup time for dapr
         d.wait(20)
-        configuration = d.get_configuration(store_name=CONFIG_STORE_NAME, keys=[keys], config_metadata={})
-        print(f"Got key={configuration.items[0].key} value={configuration.items[0].value} version={configuration.items[0].version}")
+        configuration = d.get_configuration(store_name=CONFIG_STORE_NAME, keys=keys, config_metadata={})
+        for key, item in configuration.items.items():
+            print(f"Got key={key} value={item.value} version={item.version}")
 ```
 
 {{% /tab %}}
@@ -167,7 +176,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	items, err := client.GetConfigurationItems(ctx, "configstore", ["orderId1","orderId2"])
+	items, err := client.GetConfigurationItems(ctx, "configstore", []string{"orderId1", "orderId2"})
 	if err != nil {
 		panic(err)
 	}
@@ -230,7 +239,7 @@ dapr run --app-id orderprocessing --dapr-http-port 3601
 In a separate terminal, get the configuration item saved earlier:
 
 ```bash
-curl http://localhost:3601/v1.0/configuration/configstore?key=orderId1
+curl 'http://localhost:3601/v1.0/configuration/configstore?key=orderId1'
 ```
 
 {{% /tab %}}
@@ -288,7 +297,6 @@ await foreach (var items in subscribe.Source)
   if (items.Keys.Count == 0)
   {
     Console.WriteLine("App subscribed to config changes with subscription id: " + subscribe.Id);
-    subscriptionId = subscribe.Id;
     continue;
   }
   var cfg = JsonSerializer.Serialize(items);
@@ -350,6 +358,7 @@ import io.dapr.client.DaprClient;
 import io.dapr.client.domain.ConfigurationItem;
 import io.dapr.client.domain.GetConfigurationRequest;
 import io.dapr.client.domain.SubscribeConfigurationRequest;
+import io.dapr.client.domain.SubscribeConfigurationResponse;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -360,10 +369,7 @@ private static String subscriptionId = null;
 public static void main(String[] args) throws Exception {
     try (DaprClient client = (new DaprClientBuilder()).build()) {
       // Subscribe for config changes
-      List<String> keys = new ArrayList<>();
-      keys.add("orderId1");
-      keys.add("orderId2");
-      Flux<SubscribeConfigurationResponse> subscription = client.subscribeConfiguration(DAPR_CONFIGURATON_STORE,keys);
+      Flux<SubscribeConfigurationResponse> subscription = client.subscribeConfiguration(CONFIG_STORE_NAME, "orderId1", "orderId2");
 
       // Read config changes for 20 seconds
       subscription.subscribe((response) -> {
@@ -385,7 +391,8 @@ public static void main(String[] args) throws Exception {
 Navigate to the directory containing the above code, then run the following command to launch both a Dapr sidecar and the subscriber application:
 
 ```bash
-dapr run --app-id orderprocessing -- -- mvn spring-boot:run
+dapr run --app-id orderprocessing -- mvn spring-boot:run
+```
 
 {{% /tab %}}
 
@@ -393,7 +400,9 @@ dapr run --app-id orderprocessing -- -- mvn spring-boot:run
 
 ```python
 #dependencies
+from time import sleep
 from dapr.clients import DaprClient
+from dapr.clients.grpc._response import ConfigurationResponse
 #code
 
 def handler(id: str, resp: ConfigurationResponse):
@@ -404,7 +413,7 @@ def handler(id: str, resp: ConfigurationResponse):
 
 def executeConfiguration():
     with DaprClient() as d:
-        storeName = 'configurationstore'
+        storeName = 'configstore'
         keys = ['orderId1', 'orderId2']
         id = d.subscribe_configuration(store_name=storeName, keys=keys,
                           handler=handler, config_metadata={})
@@ -441,7 +450,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-  subscribeID, err := client.SubscribeConfigurationItems(ctx, "configstore", []string{"orderId1", "orderId2"}, func(id string, items map[string]*dapr.ConfigurationItem) {
+  _, err = client.SubscribeConfigurationItems(ctx, "configstore", []string{"orderId1", "orderId2"}, func(id string, items map[string]*dapr.ConfigurationItem) {
   for k, v := range items {
     fmt.Printf("get updated config key = %s, value = %s version = %s \n", k, v.Value, v.Version)
   }
@@ -553,6 +562,7 @@ import io.dapr.client.DaprClient;
 import io.dapr.client.domain.ConfigurationItem;
 import io.dapr.client.domain.GetConfigurationRequest;
 import io.dapr.client.domain.SubscribeConfigurationRequest;
+import io.dapr.client.domain.UnsubscribeConfigurationResponse;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -564,7 +574,7 @@ public static void main(String[] args) throws Exception {
     try (DaprClient client = (new DaprClientBuilder()).build()) {
       // Unsubscribe from config changes
       UnsubscribeConfigurationResponse unsubscribe = client
-              .unsubscribeConfiguration(subscriptionId, DAPR_CONFIGURATON_STORE).block();
+              .unsubscribeConfiguration(subscriptionId, CONFIG_STORE_NAME).block();
       if (unsubscribe.getIsUnsubscribed()) {
           System.out.println("App unsubscribed to config changes");
       } else {
@@ -598,10 +608,7 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"log"
-	"os"
 	"time"
 
 	dapr "github.com/dapr/go-sdk/client"

@@ -97,6 +97,7 @@ await pipeline(
 Using the Dapr SDK in your project, with the gRPC APIs, you can encrypt data in a string or a byte array:
 
 ```csharp
+#pragma warning disable DAPR_CRYPTOGRAPHY // The cryptography API is in alpha
 using var client = new DaprClientBuilder().Build();
 
 const string componentName = "azurekeyvault"; //Change this to match your cryptography component
@@ -106,7 +107,7 @@ const string plainText = "This is the value we're going to encrypt today";
 
 //Encode the string to a UTF-8 byte array and encrypt it
 var plainTextBytes = Encoding.UTF8.GetBytes(plainText);
-var encryptedBytesResult = await client.EncryptAsync(componentName, plaintextBytes, keyName, new EncryptionOptions(KeyWrapAlgorithm.Rsa));
+var encryptedBytesResult = await client.EncryptAsync(componentName, plainTextBytes, keyName, new EncryptionOptions(KeyWrapAlgorithm.Rsa));
 ```
 
 {{% /tab %}}
@@ -125,7 +126,7 @@ out, err := sdkClient.Encrypt(context.Background(), rf, dapr.EncryptOptions{
 	KeyName:       "mykey",
 	// Algorithm used for wrapping the key, which must be supported by the key named above.
 	// Options include: "RSA", "AES"
-	Algorithm:     "RSA",
+	KeyWrapAlgorithm: "RSA",
 })
 ```
 
@@ -149,9 +150,9 @@ defer wf.Close()
 // Encrypt the data using Dapr
 out, err := sdkClient.Encrypt(context.Background(), rf, dapr.EncryptOptions{
 	// These are the 3 required parameters
-	ComponentName: "mycryptocomponent",
-	KeyName:       "mykey",
-	Algorithm:     "RSA",
+	ComponentName:    "mycryptocomponent",
+	KeyName:          "mykey",
+	KeyWrapAlgorithm: "RSA",
 })
 if err != nil {
 	panic(err)
@@ -172,17 +173,17 @@ The following example uses the `Encrypt` API to encrypt a string.
 rf := strings.NewReader("Amor, ch’a nullo amato amar perdona, mi prese del costui piacer sì forte, che, come vedi, ancor non m’abbandona")
 
 // Encrypt the data using Dapr
-enc, err := sdkClient.Encrypt(context.Background(), rf, dapr.EncryptOptions{
-	ComponentName: "mycryptocomponent",
-	KeyName:       "mykey",
-	Algorithm:     "RSA",
+out, err := sdkClient.Encrypt(context.Background(), rf, dapr.EncryptOptions{
+	ComponentName:    "mycryptocomponent",
+	KeyName:          "mykey",
+	KeyWrapAlgorithm: "RSA",
 })
 if err != nil {
 	panic(err)
 }
 
 // Read the encrypted data into a byte slice
-enc, err := io.ReadAll(enc)
+enc, err := io.ReadAll(out)
 if err != nil {
 	panic(err)
 }
@@ -274,6 +275,7 @@ To decrypt a string, use the 'DecryptAsync' gRPC API in your project.
 In the following example, we'll take a byte array (such as from the example above) and decrypt it to a UTF-8 encoded string.
 
 ```csharp
+#pragma warning disable DAPR_CRYPTOGRAPHY // The cryptography API is in alpha
 public async Task<string> DecryptBytesAsync(byte[] encryptedBytes)
 {
   using var client = new DaprClientBuilder().Build();
@@ -302,7 +304,7 @@ To decrypt a file, use the `Decrypt` gRPC API to your project.
 In the following example, `out` is a stream that can be written to file or read in memory, as in the examples above.
 
 ```go
-out, err := sdkClient.Decrypt(context.Background(), rf, dapr.EncryptOptions{
+out, err := sdkClient.Decrypt(context.Background(), rf, dapr.DecryptOptions{
 	// Only required option is the component name
 	ComponentName: "mycryptocomponent",
 })

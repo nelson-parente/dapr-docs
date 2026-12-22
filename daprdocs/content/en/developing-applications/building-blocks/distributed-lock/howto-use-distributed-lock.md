@@ -20,7 +20,7 @@ The diagram below shows two instances of different applications, acquiring diffe
 
 {{< diagram name="lock-multiple-example" width="75" >}}
 
-Locks are scoped to a Dapr app-id, so these two locks are independent of each other: each one excludes other instances of its own application, not the other application. Two applications cannot use the lock API to exclude one another from the same resource.
+By default, locks are scoped to a Dapr app-id, so these two locks are independent of each other: each one excludes other instances of its own application, not the other application. To let two applications exclude one another from the same resource, set the `keyPrefix` metadata field of the lock component to `name` or `none` in both applications.
 
 ### Configure a lock component
 
@@ -48,8 +48,8 @@ spec:
 {{% tab "HTTP" %}}
 
 ```bash
-curl -X POST http://localhost:3500/v1.0-alpha1/lock/lockstore
-   -H 'Content-Type: application/json'
+curl -X POST http://localhost:3500/v1.0-alpha1/lock/lockstore \
+   -H 'Content-Type: application/json' \
    -d '{"resourceId":"my_file_name", "lockOwner":"random_id_abc123", "expiryInSeconds": 60}'
 ```
 
@@ -58,6 +58,7 @@ curl -X POST http://localhost:3500/v1.0-alpha1/lock/lockstore
 {{% tab ".NET" %}}
 
 ```csharp
+#pragma warning disable DAPR_DISTRIBUTEDLOCK // The distributed lock API is in alpha
 using System;
 using Dapr.Client;
 
@@ -96,6 +97,7 @@ namespace LockService
 package main
 
 import (
+    "context"
     "fmt"
 
     dapr "github.com/dapr/go-sdk/client"
@@ -108,7 +110,7 @@ func main() {
     }
     defer client.Close()
     
-    resp, err := client.TryLockAlpha1(ctx, "lockstore", &dapr.LockRequest{
+    resp, err := client.TryLockAlpha1(context.Background(), "lockstore", &dapr.LockRequest{
 			LockOwner:         "random_id_abc123",
 			ResourceID:      "my_file_name",
 			ExpiryInSeconds: 60,
@@ -129,8 +131,8 @@ func main() {
 {{% tab "HTTP" %}}
 
 ```bash
-curl -X POST http://localhost:3500/v1.0-alpha1/unlock/lockstore
-   -H 'Content-Type: application/json'
+curl -X POST http://localhost:3500/v1.0-alpha1/unlock/lockstore \
+   -H 'Content-Type: application/json' \
    -d '{"resourceId":"my_file_name", "lockOwner":"random_id_abc123"}'
 ```
 
@@ -139,6 +141,7 @@ curl -X POST http://localhost:3500/v1.0-alpha1/unlock/lockstore
 {{% tab ".NET" %}}
 
 ```csharp
+#pragma warning disable DAPR_DISTRIBUTEDLOCK // The distributed lock API is in alpha
 using System;
 using Dapr.Client;
 
@@ -151,7 +154,7 @@ namespace LockService
             string DAPR_LOCK_NAME = "lockstore";
             var client = new DaprClientBuilder().Build();
 
-            var response = await client.Unlock(DAPR_LOCK_NAME, "my_file_name", "random_id_abc123"));
+            var response = await client.Unlock(DAPR_LOCK_NAME, "my_file_name", "random_id_abc123");
             Console.WriteLine(response.status);
         }
     }
@@ -166,6 +169,7 @@ namespace LockService
 package main
 
 import (
+    "context"
     "fmt"
 
     dapr "github.com/dapr/go-sdk/client"
@@ -178,7 +182,7 @@ func main() {
     }
     defer client.Close()
     
-    resp, err := client.UnlockAlpha1(ctx, "lockstore", &UnlockRequest{
+    resp, err := client.UnlockAlpha1(context.Background(), "lockstore", &dapr.UnlockRequest{
 			LockOwner:    "random_id_abc123",
 			ResourceID: "my_file_name",
 		})

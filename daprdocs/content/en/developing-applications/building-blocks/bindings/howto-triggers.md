@@ -146,7 +146,7 @@ The following example demonstrates how to configure the same input binding using
 app.MapPost("checkout", ([FromBody] int orderId) =>
 {
     Console.WriteLine($"Received Message: {orderId}");
-    return $"CID{orderId}"
+    return $"CID{orderId}";
 });
 ```
 
@@ -155,7 +155,7 @@ The following example demonstrates how to configure the same input binding using
 app.MapPost("checkout", ([FromBody] int orderId) =>
 {
     Console.WriteLine($"Received Message: {orderId}");
-    return $"CID{orderId}"
+    return $"CID{orderId}";
 });
 ```
 
@@ -241,7 +241,7 @@ func main() {
 
 {{% /tab %}}
 
-{{% tab "JavaScript%}}" %}}
+{{% tab "JavaScript" %}}
 
 ```javascript
 //dependencies 
@@ -284,16 +284,17 @@ Tell Dapr you've successfully processed an event in your application by returnin
 
 ### Reject an event
 
-Tell Dapr the event was not processed correctly in your application and schedule it for redelivery by returning any response other than `200 OK`. For example, a `500 Error`.
+Tell Dapr the event was not processed correctly in your application and schedule it for redelivery by returning a response with a status code outside the `2xx` range. For example, a `500 Error`.
 
 ### Specify a custom route
 
 By default, incoming events will be sent to an HTTP endpoint that corresponds to the name of the input binding. You can override this by setting the following metadata property in `binding.yaml`:
 
 ```yaml
-name: mybinding
+metadata:
+  name: mybinding
 spec:
-  type: binding.rabbitmq
+  type: bindings.rabbitmq
   metadata:
   - name: route
     value: /onevent

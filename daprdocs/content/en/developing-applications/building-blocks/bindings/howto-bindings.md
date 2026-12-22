@@ -131,7 +131,7 @@ while (true)
 {
     await Task.Delay(TimeSpan.FromSeconds(5));
     var orderId = random.Next(1, 1000);
-    await client.InvokeBindingAsync(BINDING_NAME, BINDING_OPERATION, orderId);
+    await daprClient.InvokeBindingAsync(BINDING_NAME, BINDING_OPERATION, orderId);
     Console.WriteLine($"Sending message: {orderId}"); 
 }
 ```
@@ -258,7 +258,7 @@ const daprHost = "127.0.0.1";
         try {
             await sendOrder(orderId)
         } catch (err) {
-            console.error(e);
+            console.error(err);
             process.exit(1);
         }
     }

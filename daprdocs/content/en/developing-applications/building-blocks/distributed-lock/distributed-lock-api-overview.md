@@ -32,7 +32,7 @@ In the diagram below, two instances of the same application, `App1`, use the [Re
 ## Features
 
 ### Mutually exclusive access to a resource
-At any given moment, only one instance of an application can hold a named lock. Locks are scoped to a Dapr app-id.
+At any given moment, only one instance of an application can hold a named lock. By default, locks are scoped to a Dapr app-id.
 
 ### Deadlock free using leases
 Dapr distributed locks use a lease-based locking mechanism. If an application acquires a lock, encounters an exception, and cannot free the lock, the lock is automatically released after a period of time using a lease. This prevents resource deadlocks in the event of application failures.
