@@ -36,14 +36,14 @@ spec:
       value: |
         Server=myServerName\myInstanceName;Database=myDataBase;User Id=myUsername;Password=myPassword;
 
-    # Authenticate with Microsoft Entra ID (Azure SQL only)
-    # "useAzureAD" be set to "true"
-    - name: useAzureAD
-      value: true
+    # Alternatively, authenticate with Microsoft Entra ID (Azure SQL only)
+    # "useAzureAD" must be set to "true"
+    #- name: useAzureAD
+    #  value: "true"
     # Connection string or URL of the Azure SQL database, optionally containing the database
-    - name: connectionString
-      value: |
-        sqlserver://myServerName.database.windows.net:1433?database=myDataBase
+    #- name: connectionString
+    #  value: |
+    #    sqlserver://myServerName.database.windows.net:1433?database=myDataBase
 
     # Other optional fields (listing default values)
     - name: tableName
@@ -104,12 +104,14 @@ Authenticating with Microsoft Entra ID is supported with Azure SQL only. All aut
 |--------------------|:--------:|---------|---------|
 | `tableName`          | N        | The name of the table to use. Alpha-numeric with underscores. Defaults to `"state"` | `"table_name"`
 | `metadataTableName` | N | Name of the table Dapr uses to store a few metadata properties. Defaults to `dapr_metadata`. | `"dapr_metadata"`
+| `databaseName`       | N        | The name of the database to use. Only used when the connection string does not specify a database. Alpha-numeric with underscores. Defaults to `"dapr"` | `"dapr"`
 | `keyType`            | N        | The type of key used. Supported values: `"string"` (default), `"uuid"`, `"integer"`.| `"string"`
 | `keyLength`          | N        | The max length of key. Ignored if "keyType" is not `string`. Defaults to `"200"` | `"200"`
 | `schema`             | N        | The schema to use. Defaults to `"dbo"` | `"dapr"`,`"dbo"`
 | `indexedProperties`  | N        | List of indexed properties, as a string containing a JSON document. |  `'[{"column": "transactionid", "property": "id", "type": "int"}, {"column": "customerid", "property": "customer", "type": "nvarchar(100)"}]'`
 | `actorStateStore` | N | Indicates that Dapr should configure this component for the actor state store ([more information]({{% ref "state_api.md#configuring-state-store-for-actors" %}})). | `"true"`
 | `cleanupIntervalInSeconds` | N | Interval, in seconds, to clean up rows with an expired TTL. Default: `"3600"` (i.e. 1 hour). Setting this to values <=0 disables the periodic cleanup. | `"1800"`, `"-1"`
+| `bulkGetChunkSize` | N | Maximum number of keys in each SQL query that a bulk get request sends. A request with more keys uses several queries, one after the other. The maximum is `2000`; higher values are lowered to it. Defaults to `"1000"` | `"500"`
 
 
 ## Create a Microsoft SQL Server/Azure SQL instance
@@ -144,7 +146,7 @@ You can set the interval for the deletion of expired records with the `cleanupIn
 The state store does not have an index on the `ExpireDate` column, which means that each clean up operation must perform a full table scan. If you intend to write to the table with a large number of records that use TTLs, you should consider creating an index on the `ExpireDate` column. An index makes queries faster, but uses more storage space and slightly slows down writes.
 
 ```sql
-CREATE CLUSTERED INDEX expiredate_idx ON state(ExpireDate ASC)
+CREATE INDEX expiredate_idx ON state(ExpireDate ASC)
 ```
 
 ## Advanced

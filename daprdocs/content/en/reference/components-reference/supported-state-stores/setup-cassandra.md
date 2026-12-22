@@ -48,13 +48,14 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 |--------------------|:--------:|---------|---------|
 | hosts             | Y        | Comma separated value of the hosts | `"cassandra.cassandra.svc.cluster.local"`.
 | port              | N        |  Port for communication. Default `"9042"` | `"9042"`
-| username          | Y        | The username of database user. No default | `"user"`
-| password          | Y        | The password for the user  | `"password"`
-| consistency       | N        | The consistency values | `"All"`, `"Quorum"`
+| username          | N        | The username of database user. Authentication is used only if both `username` and `password` are set. No default | `"user"`
+| password          | N        | The password for the user  | `"password"`
+| consistency       | N        | The consistency level: `"All"`, `"One"`, `"Two"`, `"Three"`, `"Quorum"`, `"LocalQuorum"`, `"EachQuorum"`, `"LocalOne"` or `"Any"`. The value is case-sensitive. Defaults to `"All"` | `"All"`, `"Quorum"`
 | table             | N        | Table name. Defaults to `"items"` | `"items"`, `"tab"`
 | keyspace          | N        | The cassandra keyspace to use. Defaults to `"dapr"` | `"dapr"`
 | protoVersion      | N        | The proto version for the client. Defaults to `"4"` | `"3"`, `"4"`
 | replicationFactor | N        | The replication factor for the calls. Defaults to `"1"` | `"3"`
+| enableHostVerification | N   | Connect with TLS and verify the certificate and the host name of the server. Without this, the component does not use TLS. Defaults to `"false"` | `"true"`
 
 ## Setup Cassandra
 
@@ -64,7 +65,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 You can run Cassandra locally with the Datastax Docker image:
 
 ```
-docker run -e DS_LICENSE=accept --memory 4g --name my-dse -d datastax/dse-server -g -s -k
+docker run -p 9042:9042 -e DS_LICENSE=accept --memory 4g --name my-dse -d datastax/dse-server -g -s -k
 ```
 
 You can then interact with the server using `localhost:9042`.

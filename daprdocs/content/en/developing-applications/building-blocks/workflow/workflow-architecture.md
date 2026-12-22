@@ -221,7 +221,7 @@ dapr workflow --app-id myapp history <instance-id>
 The workflow engine supports these state stores:
 - PostgreSQL
 - MySQL
-- SQL Server
+- SQL Server (the [v2 component]({{% ref setup-sqlserver-v2.md %}}) only)
 - SQLite
 - Oracle Database
 - CockroachDB

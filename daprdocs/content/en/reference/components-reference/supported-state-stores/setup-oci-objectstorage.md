@@ -20,31 +20,31 @@ spec:
   type: state.oci.objectstorage
   version: v1
   metadata:
- - name: instancePrincipalAuthentication
-   value: <"true" or "false">  # Optional. default: "false" 
- - name: configFileAuthentication
-   value: <"true" or "false">  # Optional. default: "false" . Not used when instancePrincipalAuthentication == "true" 
- - name: configFilePath
-   value: <REPLACE-WITH-FULL-QUALIFIED-PATH-OF-CONFIG-FILE>  # Optional. No default. Only used when configFileAuthentication == "true" 
- - name: configFileProfile
-   value: <REPLACE-WITH-NAME-OF-PROFILE-IN-CONFIG-FILE>  # Optional. default: "DEFAULT" . Only used when configFileAuthentication == "true" 
- - name: tenancyOCID
-   value: <REPLACE-WITH-TENANCY-OCID>  # Not used when configFileAuthentication == "true" or instancePrincipalAuthentication == "true" 
- - name: userOCID
-   value: <REPLACE-WITH-USER-OCID>  # Not used when configFileAuthentication == "true" or instancePrincipalAuthentication == "true" 
- - name: fingerPrint
-   value: <REPLACE-WITH-FINGERPRINT>  # Not used when configFileAuthentication == "true" or instancePrincipalAuthentication == "true" 
- - name: privateKey  # Not used when configFileAuthentication == "true" or instancePrincipalAuthentication == "true" 
-   value: |
-          -----BEGIN RSA PRIVATE KEY-----
-          REPLACE-WITH-PRIVATE-KEY-AS-IN-PEM-FILE
-          -----END RSA PRIVATE KEY-----    
- - name: region
-   value: <REPLACE-WITH-OCI-REGION>  # Not used when configFileAuthentication == "true" or instancePrincipalAuthentication == "true" 
- - name: bucketName
-	 value: <REPLACE-WITH-BUCKET-NAME>
- - name: compartmentOCID
-   value: <REPLACE-WITH-COMPARTMENT-OCID>
+  - name: instancePrincipalAuthentication
+    value: <"true" or "false">  # Optional. default: "false" 
+  - name: configFileAuthentication
+    value: <"true" or "false">  # Optional. default: "false" . Not used when instancePrincipalAuthentication == "true" 
+  - name: configFilePath
+    value: <REPLACE-WITH-FULL-QUALIFIED-PATH-OF-CONFIG-FILE>  # Optional. No default. Only used when configFileAuthentication == "true" 
+  - name: configFileProfile
+    value: <REPLACE-WITH-NAME-OF-PROFILE-IN-CONFIG-FILE>  # Optional. default: "DEFAULT" . Only used when configFileAuthentication == "true" 
+  - name: tenancyOCID
+    value: <REPLACE-WITH-TENANCY-OCID>  # Not used when configFileAuthentication == "true" or instancePrincipalAuthentication == "true" 
+  - name: userOCID
+    value: <REPLACE-WITH-USER-OCID>  # Not used when configFileAuthentication == "true" or instancePrincipalAuthentication == "true" 
+  - name: fingerPrint
+    value: <REPLACE-WITH-FINGERPRINT>  # Not used when configFileAuthentication == "true" or instancePrincipalAuthentication == "true" 
+  - name: privateKey  # Not used when configFileAuthentication == "true" or instancePrincipalAuthentication == "true" 
+    value: |
+           -----BEGIN RSA PRIVATE KEY-----
+           REPLACE-WITH-PRIVATE-KEY-AS-IN-PEM-FILE
+           -----END RSA PRIVATE KEY-----    
+  - name: region
+    value: <REPLACE-WITH-OCI-REGION>  # Not used when configFileAuthentication == "true" or instancePrincipalAuthentication == "true" 
+  - name: bucketName
+    value: <REPLACE-WITH-BUCKET-NAME>
+  - name: compartmentOCID
+    value: <REPLACE-WITH-COMPARTMENT-OCID>
 
 ```
 
@@ -101,7 +101,7 @@ For example, the following operation
 
 ```shell
 curl -X POST http://localhost:3500/v1.0/state \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "nihilus",
@@ -125,7 +125,7 @@ The following operation therefore (notice the composite key)
 
 ```shell
 curl -X POST http://localhost:3500/v1.0/state \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "myApplication||nihilus",
@@ -152,12 +152,12 @@ The following operation therefore (notice the composite key)
 
 ```shell
 curl -X POST http://localhost:3500/v1.0/state \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "temporary",
           "value": "ephemeral",
-          "metadata": {"ttlInSeconds": "120"}}
+          "metadata": {"ttlInSeconds": "120"}
         }
       ]'
 ```

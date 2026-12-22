@@ -16,6 +16,10 @@ The PostgreSQL v2 state store component is not compatible with the [v1 component
 There are no plans to deprecate the v1 component.
 {{% /alert %}}
 
+{{% alert title="Note" color="primary" %}}
+This component also works with YugabyteDB. Use the type `state.yugabytedb` and the version `v2`.
+{{% /alert %}}
+
 This component allows using PostgreSQL (Postgres) as state store for Dapr, using the "v2" component. See [this guide]({{% ref "howto-get-save-state.md#step-1-setup-a-state-store" %}}) on how to create and apply a state store configuration.
 
 ```yaml
@@ -93,7 +97,7 @@ In addition to using a connection string, you can optionally specify individual 
 | Field  | Required | Details | Example |
 |--------|:--------:|---------|---------|
 | `host` | Y | The host name or IP address of the PostgreSQL server | `"localhost"` |
-| `hostaddr` | N | The IP address of the PostgreSQL server (alternative to host) | `"127.0.0.1"` |
+| `hostaddr` | N | The IP address of the PostgreSQL server. Use it only if `connectionString` is a URL (`postgres://...`), where it replaces the host. In all other cases, set `host`, which also accepts an IP address. | `"127.0.0.1"` |
 | `port` | Y | The port number of the PostgreSQL server | `"5432"` |
 | `database` | Y | The name of the database to connect to | `"my_db"` |
 | `user` | Y | The PostgreSQL user to connect as | `"postgres"` |
@@ -127,10 +131,12 @@ The AWS authentication token will be dynamically rotated before it's expiration 
 |--------|:--------:|---------|---------|
 | `useAWSIAM` | Y | Must be set to `true` to enable the component to retrieve access tokens from AWS IAM. This authentication method only works with AWS Relational Database Service for PostgreSQL databases. | `"true"` |
 | `connectionString` | Y | The connection string for the PostgreSQL database.<br>This must contain an already existing user, which corresponds to the name of the user created inside PostgreSQL that maps to the AWS IAM policy. This connection string should not contain any password. Note that the database name field is denoted by dbname with AWS. | `"host=mydb.postgres.database.aws.com user=myapplication port=5432 dbname=my_db sslmode=require"`|
-| `awsRegion` | N | This maintains backwards compatibility with existing fields. It will be deprecated as of Dapr 1.17. Use 'region' instead. The AWS Region where the AWS Relational Database Service is deployed to. | `"us-east-1"` |
+| `region` | Y | The AWS Region where the AWS Relational Database Service is deployed to. The old name `awsRegion` also works. | `"us-east-1"` |
 | `awsAccessKey` | N | This maintains backwards compatibility with existing fields. It will be deprecated as of Dapr 1.17. Use 'accessKey' instead. AWS access key associated with an IAM account | `"AKIAIOSFODNN7EXAMPLE"` |
 | `awsSecretKey` | N | This maintains backwards compatibility with existing fields. It will be deprecated as of Dapr 1.17. Use 'secretKey' instead. The secret key associated with the access key | `"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"` |
-| `awsSessionToken` | N | This maintains backwards compatibility with existing fields. It will be deprecated as of Dapr 1.17. Use 'sessionToken' instead. AWS session token to use. A session token is only required if you are using temporary security credentials. | `"TOKEN"` |
+| `sessionToken` | N | AWS session token to use. A session token is only required if you are using temporary security credentials. | `"TOKEN"` |
+| `assumeRoleArn` | N | IAM role to assume when no access key and secret key are set. | `"arn:aws:iam::123456789:role/myRole"` |
+| `sessionName` | N | The session name for assuming a role. Defaults to `"DaprDefaultSession"`. | `"MyAppSession"` |
 
 ### Other metadata options
 
@@ -140,7 +146,7 @@ The AWS authentication token will be dynamically rotated before it's expiration 
 | `metadataTableName` | N | Name of the table Dapr uses to store a few metadata properties. Defaults to `dapr_metadata`. Can optionally have the schema name as prefix, such as `public.dapr_metadata` | `"dapr_metadata"`, `"public.dapr_metadata"` |
 | `timeout` | N | Timeout for operations on the database, as a [Go duration](https://pkg.go.dev/time#ParseDuration). Integers are interpreted as number of seconds. Defaults to `20s` | `"30s"`, `30` |
 | `cleanupInterval` | N | Interval, as a Go duration or number of seconds, to clean up rows with an expired TTL. Default: `1h` (1 hour). Setting this to values <=0 disables the periodic cleanup. | `"30m"`, `1800`, `-1` |
-| `maxConns` | N | Maximum number of connections pooled by this component. Set to 0 or lower to use the default value, which is the greater of 4 or the number of CPUs. | `"4"` |
+| `maxConns` | N | Maximum number of connections pooled by this component. Set to 1 or lower to use the default value, which is the greater of 4 or the number of CPUs. | `"4"` |
 | `connectionMaxIdleTime` | N | Max idle time before unused connections are automatically closed in the connection pool. By default, there's no value and this is left to the database driver to choose. | `"5m"` |
 | `queryExecMode` | N | Controls the default mode for executing queries. By default Dapr uses the extended protocol and automatically prepares and caches prepared statements. However, this may be incompatible with proxies such as PGBouncer. In this case, it may be preferrable to use `exec` or `simple_protocol`. | `"simple_protocol"` |
 | `actorStateStore` | N | Consider this state store for actors. Defaults to `"false"` | `"true"`, `"false"` |

@@ -31,10 +31,8 @@ spec:
     value: "<TABLE NAME>"
   - name: timeoutInSeconds
     value: "30"
-  - name: pemPath # Required if pemContents not provided. Path to pem file.
+  - name: pemPath # Required if the connection string has "tls=custom". Path to pem file.
     value: "<PEM PATH>"
-  - name: pemContents # Required if pemPath not provided. Pem value.
-    value: "<PEM CONTENTS>"    
 # Uncomment this if you wish to use MySQL & MariaDB as a state store for actors (optional)
   #- name: actorStateStore
   #  value: "true"
@@ -59,9 +57,9 @@ If you wish to use MySQL as an actor store, append the following to the yaml.
 | `schemaName`         | N        | The schema name to use. Will be created if schema does not exist. Defaults to `"dapr_state_store"`  | `"custom_schema"`, `"dapr_schema"` |
 | `tableName`          | N        | The table name to use. Will be created if table does not exist. Defaults to `"state"` | `"table_name"`, `"dapr_state"` |
 | `timeoutInSeconds`   | N        | Timeout for all database operations. Defaults to `20` | `30` |
-| `pemPath`            | N        | Full path to the PEM file to use for [enforced SSL Connection](#enforced-ssl-connection) required if pemContents is not provided. Cannot be used in K8s environment | `"/path/to/file.pem"`, `"C:\path\to\file.pem"` |
-| `pemContents`        | N        | Contents of PEM file to use for [enforced SSL Connection](#enforced-ssl-connection) required if pemPath is not provided. Can be used in K8s environment | `"pem value"` |
-| `cleanupIntervalInSeconds` | N | Interval, in seconds, to clean up rows with an expired TTL. Default: `3600` (that is 1 hour). Setting this to values <=0 disables the periodic cleanup. | `1800`, `-1`
+| `pemPath`            | N        | Full path to the PEM file to use for [enforced SSL Connection](#enforced-ssl-connection). Required if the connection string contains `tls=custom`. In Kubernetes, mount the file in the Dapr sidecar with a [volume mount]({{% ref kubernetes-volume-mounts.md %}}) | `"/path/to/file.pem"`, `"C:\path\to\file.pem"` |
+| `cleanupInterval` | N | Interval, as a [Go duration](https://pkg.go.dev/time#ParseDuration) or number of seconds, to clean up rows with an expired TTL. Default: `1h` (1 hour). Setting this to values <=0 disables the periodic cleanup. | `"30m"`, `1800`, `-1`
+| `metadataTableName` | N | Name of the table Dapr uses to store a few metadata properties. Will be created if table does not exist. Defaults to `"dapr_metadata"` | `"dapr_metadata"`
 | `actorStateStore`    | N        | Consider this state store for actors. Defaults to `"false"` | `"true"`, `"false"`
 
 ## Setup MySQL
@@ -145,10 +143,10 @@ This state store supports [Time-To-Live (TTL)]({{% ref state-store-ttl.md %}}) f
 
 Because MySQL doesn't have built-in support for TTLs, this is implemented in Dapr by adding a column in the state table indicating when the data is to be considered "expired". Records that are "expired" are not returned to the caller, even if they're still physically stored in the database. A background "garbage collector" periodically scans the state table for expired rows and deletes them.
 
-The interval at which the deletion of expired records happens is set with the `cleanupIntervalInSeconds` metadata property, which defaults to 3600 seconds (that is, 1 hour).
+The interval at which the deletion of expired records happens is set with the `cleanupInterval` metadata property, which defaults to `1h` (1 hour).
 
-- Longer intervals require less frequent scans for expired rows, but can require storing expired records for longer, potentially requiring more storage space. If you plan to store many records in your state table, with short TTLs, consider setting `cleanupIntervalInSeconds` to a smaller value, for example `300` (300 seconds, or 5 minutes).
-- If you do not plan to use TTLs with Dapr and the MySQL state store, you should consider setting `cleanupIntervalInSeconds` to a value <= 0 (e.g. `0` or `-1`) to disable the periodic cleanup and reduce the load on the database.
+- Longer intervals require less frequent scans for expired rows, but can require storing expired records for longer, potentially requiring more storage space. If you plan to store many records in your state table, with short TTLs, consider setting `cleanupInterval` to a smaller value, for example `5m` (5 minutes).
+- If you do not plan to use TTLs with Dapr and the MySQL state store, you should consider setting `cleanupInterval` to a value <= 0 (e.g. `0` or `-1`) to disable the periodic cleanup and reduce the load on the database.
 
 ## Related links
 - [Basic schema for a Dapr component]({{% ref component-schema %}})

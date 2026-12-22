@@ -165,9 +165,9 @@
     workflow: true
 - component: RavenDB
   link: setup-ravendb
-  state: Stable
+  state: Alpha
   version: v1
-  since: "1.16"
+  since: "1.18"
   features:
     crud: true
     transactions: true

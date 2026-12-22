@@ -40,6 +40,10 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | namespace          | Y        | The Aerospike namespace | `"namespace"`
 | set                | N        | The setName in the database  | `"myset"`
 
+{{% alert title="Note" color="primary" %}}
+Each value that you save must be a JSON object, for example `{"name": "value"}`. The component returns an error for strings, numbers and arrays. If you save state with the gRPC API or a Dapr SDK that uses gRPC, set the request metadata `contentType` to `application/json`.
+{{% /alert %}}
+
 ## Setup Aerospike
 
 {{< tabpane text=true >}}

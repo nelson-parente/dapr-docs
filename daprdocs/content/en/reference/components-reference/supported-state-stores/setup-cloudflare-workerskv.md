@@ -56,9 +56,10 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `kvNamespaceID` | Y | ID of the pre-created Workers KV namespace | `"123456789abcdef8b5588f3d134f74ac"`
 | `workerName` | Y | Name of the Worker to connect to | `"mydaprkv"`
 | `key` | Y | Ed25519 private key, PEM-encoded | *See example above*
-| `cfAccountID` | Y/N | Cloudflare account ID. Required to have Dapr manage the worker. | `"456789abcdef8b5588f3d134f74ac"def`
+| `cfAccountID` | Y/N | Cloudflare account ID. Required to have Dapr manage the worker. | `"456789abcdef8b5588f3d134f74acdef"`
 | `cfAPIToken` | Y/N | API token for Cloudflare. Required to have Dapr manage the Worker. | `"secret-key"`
 | `workerUrl` | Y/N | URL of the Worker. Required if the Worker has been pre-provisioned outside of Dapr. | `"https://mydaprkv.mydomain.workers.dev"`
+| `timeoutInSeconds` | N | Timeout for network requests, in seconds. Defaults to `20` | `"30"`
 
 > When you configure Dapr to create your Worker for you, you may need to set a longer value for the `initTimeout` property of the component, to allow enough time for the Worker script to be deployed. For example: `initTimeout: "120s"`
 
@@ -157,7 +158,7 @@ To manually provision a Worker script, you will need to have Node.js installed o
   ```sh
   # Set this to the version of Dapr that you're using
   DAPR_VERSION="release-{{% dapr-latest-version short="true" %}}"
-  curl -LfO "https://raw.githubusercontent.com/dapr/components-contrib/${DAPR_VERSION}/internal/component/cloudflare/workers/code/worker.js"
+  curl -LfO "https://raw.githubusercontent.com/dapr/components-contrib/${DAPR_VERSION}/common/component/cloudflare/workers/code/worker.js"
   ```
 
 5. Deploy the Worker using Wrangler:

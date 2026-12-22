@@ -48,7 +48,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 You can run Memcached locally using Docker:
 
 ```
-docker run --name my-memcache -d memcached
+docker run --name my-memcache -p 11211:11211 -d memcached
 ```
 
 You can then interact with the server using `localhost:11211`.

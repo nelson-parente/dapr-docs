@@ -66,10 +66,11 @@ If you wish to use MongoDB as an actor store, add this metadata option to your C
 
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
+| connectionString   | N        | The full MongoDB connection string. If set, `server`, `host`, `username`, `password` and `params` are ignored | `"mongodb://admin:password@localhost:27017/daprStore?authSource=admin"`
 | server             | Y<sup>1</sup> | The server to connect to, when using DNS SRV record | `"server.example.com"`
 | host               | Y<sup>1</sup> | The host to connect to | `"mongo-mongodb.default.svc.cluster.local:27017"`
-| username           | N        | The username of the user to connect with (applicable in conjunction with `host`) | `"admin"`
-| password           | N        | The password of the user (applicable in conjunction with `host`) | `"password"`
+| username           | N        | The username of the user to connect with (applicable in conjunction with `host` or `server`) | `"admin"`
+| password           | N        | The password of the user (applicable in conjunction with `host` or `server`) | `"password"`
 | databaseName       | N        | The name of the database to use. Defaults to `"daprStore"` | `"daprStore"`
 | collectionName     | N        | The name of the collection to use. Defaults to `"daprCollection"` | `"daprCollection"`
 | writeConcern       | N        | The write concern to use | `"majority"`
@@ -78,7 +79,7 @@ If you wish to use MongoDB as an actor store, add this metadata option to your C
 | params             | N<sup>2</sup> | Additional parameters to use | `"?authSource=daprStore&ssl=true"`
 | actorStateStore    | N        | Consider this state store for actors. Defaults to `"false"` | `"true"`, `"false"`
 
-> <sup>[1]</sup> The `server` and `host` fields are mutually exclusive. If neither or both are set, Dapr returns an error.
+> <sup>[1]</sup> The `server` and `host` fields are mutually exclusive. If neither or both are set, Dapr returns an error, unless `connectionString` is set.
 
 > <sup>[2]</sup> The `params` field accepts a query string that specifies connection specific options as `<name>=<value>` pairs, separated by `&` and prefixed with `?`. e.g. to use "daprStore" db as authentication database and enabling SSL/TLS in connection, specify params as `?authSource=daprStore&ssl=true`. See [the mongodb manual](https://docs.mongodb.com/manual/reference/connection-string/#std-label-connections-connection-options) for the list of available options and their use cases.
 

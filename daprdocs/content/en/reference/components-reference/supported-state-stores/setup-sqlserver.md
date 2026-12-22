@@ -7,6 +7,10 @@ aliases:
   - "/operations/components/setup-state-store/supported-state-stores/setup-sqlserver/"
 ---
 
+{{% alert title="Note" color="primary" %}}
+This is the v1 of the SQL Server state store component. It stores values as text and does not support Dapr workflows. To use SQL Server with workflows, use the [v2 component]({{% ref setup-sqlserver-v2.md %}}).
+{{% /alert %}}
+
 ## Component format
 
 This state store component can be used with both [Microsoft SQL Server](https://learn.microsoft.com/sql/) and [Azure SQL](https://learn.microsoft.com/azure/azure-sql/).
@@ -28,14 +32,14 @@ spec:
       value: |
         Server=myServerName\myInstanceName;Database=myDataBase;User Id=myUsername;Password=myPassword;
 
-    # Authenticate with Microsoft Entra ID (Azure SQL only)
-    # "useAzureAD" be set to "true"
-    - name: useAzureAD
-      value: true
+    # Alternatively, authenticate with Microsoft Entra ID (Azure SQL only)
+    # "useAzureAD" must be set to "true"
+    #- name: useAzureAD
+    #  value: "true"
     # Connection string or URL of the Azure SQL database, optionally containing the database
-    - name: connectionString
-      value: |
-        sqlserver://myServerName.database.windows.net:1433?database=myDataBase
+    #- name: connectionString
+    #  value: |
+    #    sqlserver://myServerName.database.windows.net:1433?database=myDataBase
 
     # Other optional fields (listing default values)
     - name: tableName
@@ -137,7 +141,7 @@ You can set the interval for the deletion of expired records with the `cleanupIn
 The state store does not have an index on the `ExpireDate` column, which means that each clean up operation must perform a full table scan. If you intend to write to the table with a large number of records that use TTLs, you should consider creating an index on the `ExpireDate` column. An index makes queries faster, but uses more storage space and slightly slows down writes.
 
 ```sql
-CREATE CLUSTERED INDEX expiredate_idx ON state(ExpireDate ASC)
+CREATE INDEX expiredate_idx ON state(ExpireDate ASC)
 ```
 
 ## Related links

@@ -54,6 +54,18 @@ If you are using `v1` of this component, you should continue to use `v1` until y
 | `containerName` | Y | The name of the container to be used for Dapr state. The container will be created for you if it doesn't exist | `"container"` |
 | `azureEnvironment` | N | Optional name for the Azure environment if using a different Azure cloud | `"AZUREPUBLICCLOUD"` (default value), `"AZURECHINACLOUD"`, `"AZUREUSGOVERNMENTCLOUD"` |
 | `endpoint` | N | Optional custom endpoint URL. This is useful when using the [Azurite emulator](https://github.com/Azure/azurite) or when using custom domains for Azure Storage (although this is not officially supported). The endpoint must be the full base URL, including the protocol (`http://` or `https://`), the IP or FQDN, and optional port. | `"http://127.0.0.1:10000"` 
+| `connectionString` | N | Connection string of the storage account. If set, `accountName` and `accountKey` are not required | `"BlobEndpoint=https://storagesample.blob.core.windows.net;SharedAccessSignature={KeySig}"` |
+| `prefix` | N | Prefix added to the names of all blobs that this component stores, followed by `/` | `"myprefix"` |
+| `publicAccessLevel` | N | Public access level of the container, if Dapr creates it. Allowed values: `"none"`, `"blob"`, `"container"`. Defaults to `"none"` | `"none"` |
+| `disableEntityManagement` | N | When set to `true`, Dapr does not try to create the container. This is useful with minimal Microsoft Entra ID permissions. Defaults to `"false"` | `"true"` |
+| `retryCount` | N | Maximum number of retries for each blob operation. Defaults to `"3"` | `"3"` |
+
+### Request metadata
+
+You can set these fields in the metadata of each save state request. They are not component metadata.
+
+| Field             | Required | Details | Example |
+|--------------------|:--------:|---------|---------|
 | `ContentType` | N | The blob's content type | `"text/plain"` |
 | `ContentMD5` | N | The blob's MD5 hash | `"vZGKbMRDAnMs4BIwlXaRvQ=="` |
 | `ContentEncoding` | N | The blob's content encoding | `"UTF-8"` |
@@ -120,7 +132,7 @@ metadata:
   name: <NAME>
 spec:
   type: state.azure.blobstorage
-  version: v1
+  version: v2
   metadata:
   - name: accountName
     value: "[your_account_name]"
@@ -153,8 +165,8 @@ This state store creates a blob file in the container and puts raw state inside 
 For example, the following operation coming from service called `myservice`:
 
 ```shell
-curl -X POST http://localhost:3500/v1.0/state \
-  -H "Content-Type: application/json"
+curl -X POST http://localhost:3500/v1.0/state/<store_name> \
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "nihilus",
@@ -163,7 +175,7 @@ curl -X POST http://localhost:3500/v1.0/state \
       ]'
 ```
 
-This creates the blob file in the container with `key` as filename and `value` as the contents of file.
+This creates the blob file in the container with `myservice||nihilus` as filename and `value` as the contents of file. With `v1` of the component, the filename is `nihilus`.
 
 ## Concurrency
 

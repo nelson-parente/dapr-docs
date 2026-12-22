@@ -59,8 +59,14 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `metadataTableName` | N | Name of the table Dapr uses to store a few metadata properties. Defaults to `dapr_metadata`. Can optionally have the schema name as prefix, such as `public.dapr_metadata` | `"dapr_metadata"`, `"public.dapr_metadata"`
 | `cleanupIntervalInSeconds` | N | Interval, in seconds, to clean up rows with an expired TTL. Default: `3600` (i.e. 1 hour). Setting this to values <=0 disables the periodic cleanup. | `1800`, `-1`
 | `connectionMaxIdleTime` | N | Max idle time before unused connections are automatically closed in the connection pool. By default, there's no value and this is left to the database driver to choose. | `"5m"`
+| `maxConns` | N | Maximum number of connections pooled by this component. Set to 1 or lower to use the default value, which is the greater of 4 or the number of CPUs. | `"4"`
+| `queryExecMode` | N | Controls the default mode for executing queries. Allowed values are `cache_statement`, `cache_describe`, `describe_exec`, `exec` and `simple_protocol`. By default, this is left to the database driver to choose. | `"simple_protocol"`
 | `actorStateStore` | N | Consider this state store for actors. Defaults to `"false"` | `"true"`, `"false"`
 
+
+### Component version v2
+
+The component also has a `v2`. It uses the same implementation as the [PostgreSQL v2 state store]({{% ref setup-postgresql-v2.md %}}) and has the same metadata fields. To use it, set `version: v2`. The v1 and v2 components cannot read or write data from the same table, and the v2 component does not support the state store query APIs.
 
 ## Setup CockroachDB
 

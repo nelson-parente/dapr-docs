@@ -42,6 +42,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | jwt                |        N | NATS decentralized authentication JWT | "`eyJhbGciOiJ...6yJV_adQssw5c`"|
 | seedKey            |        N | NATS decentralized authentication seed key | "`SUACS34K232O...5Z3POU7BNIL4Y`"|
 | bucket             |        Y | JetStream KV bucket name | `"<bucketName>"`|
+| name               |        N | Name of the NATS connection. Defaults to `"dapr.io - statestore.jetstream"` | `"my-conn-name"`|
 
 ## Create a NATS server
 

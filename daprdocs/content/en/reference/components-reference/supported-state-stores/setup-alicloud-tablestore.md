@@ -44,7 +44,7 @@ It is recommended to use a secret store for the secrets as described [here]({{% 
 | -------------- | :------: | --------------------------------------------------------------------------------- | ----------------------------------- |
 | `endpoint`     |     Y    | The endpoint of the Alibaba Cloud TableStore instance                                  | `"https://tablestore.aliyuncs.com"` |
 | `instanceName` |     Y    | The name of the Alibaba Cloud TableStore instance                                      | `"my_instance"`                     |
-| `tableName`    |     Y    | The name of the table to use for Dapr state. Will be created if it does not exist | `"my_table"`                        |
+| `tableName`    |     Y    | The name of the table to use for Dapr state. Dapr does not create the table. Create it first, with one primary key column named `stateKey` of type String | `"my_table"`                        |
 | `accessKeyID`  |     Y    | The access key ID for authentication                                              | `"my_access_key_id"`                |
 | `accessKey`    |     Y    | The access key for authentication                                                 | `"my_access_key"`                   |
 
@@ -54,7 +54,7 @@ It is recommended to use a secret store for the secrets as described [here]({{% 
 
 Alibaba Cloud TableStore supports authentication using an **Access Key** and **Access Key ID**.
 
-You can also use Dapr's \[secret store]\({{% ref component-secrets.md %}}) to securely store these values instead of including them directly in the YAML file.
+You can also use Dapr's [secret store]({{% ref component-secrets.md %}}) to securely store these values instead of including them directly in the YAML file.
 
 Example using secret references:
 

@@ -43,6 +43,8 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | username           | Y        | The username for the database   | `"user"`
 | password           | Y        | The password for access         | `"password"`
 | bucketName         | Y        | The bucket name to write to     |  `"bucket"`
+| numReplicasDurableReplication | N | With strong consistency, the number of replicas that must receive a write before it succeeds. Defaults to `"0"` | `"1"`
+| numReplicasDurablePersistence | N | With strong consistency, the number of nodes that must save a write to disk before it succeeds. Defaults to `"0"` | `"1"`
 
 ## Setup Couchbase
 

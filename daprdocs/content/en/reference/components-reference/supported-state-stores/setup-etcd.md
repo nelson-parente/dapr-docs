@@ -62,6 +62,7 @@ If you are using `v1`, you should continue to use `v1` until you create a new Et
 | `ca`               | N        | CA certificate for connecting to Etcd, PEM-encoded. Can be `secretKeyRef` to use a [secret reference]({{% ref component-secrets.md %}}).| `"-----BEGIN CERTIFICATE-----\nMIIC9TCCA..."`
 | `cert`             | N        | TLS certificate for connecting to Etcd, PEM-encoded. Can be `secretKeyRef` to use a [secret reference]({{% ref component-secrets.md %}}).| `"-----BEGIN CERTIFICATE-----\nMIIDUTCC..."`
 | `key`              | N        | TLS key for connecting to Etcd, PEM-encoded. Can be `secretKeyRef` to use a [secret reference]({{% ref component-secrets.md %}}).| `"-----BEGIN PRIVATE KEY-----\nMIIEpAIB..."`
+| `maxTxnOps`        | N        | Maximum number of operations in one transaction. Set it to the same value as the `--max-txn-ops` flag of the Etcd server. Defaults to `128` | `"1024"`
 | `actorStateStore`    | N        | Consider this state store for actors. Defaults to `"false"` | `"true"`, `"false"`
 
 ## Setup Etcd
@@ -79,7 +80,7 @@ services:
     image: gcr.io/etcd-development/etcd:v3.4.20
     ports:
       - "2379:2379"
-    command: etcd --listen-client-urls http://0.0.0.0:2379 --advertise-client-urls http://0.0.0.0:2379```
+    command: etcd --listen-client-urls http://0.0.0.0:2379 --advertise-client-urls http://0.0.0.0:2379
 ```
 
 Save the `docker-compose.yml` file and run the following command to start the Etcd server:
@@ -88,7 +89,7 @@ Save the `docker-compose.yml` file and run the following command to start the Et
 docker-compose up -d
 ```
 
-This starts the Etcd server in the background and expose the default Etcd port of `2379`. You can then interact with the server using the `etcdctl` command-line client on `localhost:12379`. For example:
+This starts the Etcd server in the background and expose the default Etcd port of `2379`. You can then interact with the server using the `etcdctl` command-line client on `localhost:2379`. For example:
 
 ```sh
 etcdctl --endpoints=localhost:2379 put mykey myvalue
