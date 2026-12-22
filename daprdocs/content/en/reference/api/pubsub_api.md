@@ -98,7 +98,7 @@ curl -X POST http://localhost:3500/v1.0/publish/bulk/pubsubName/deathStarStatus 
                 "message": "second JSON message"   
             },
             "contentType": "application/json"
-        },
+        }
       ]'
 ```
 
@@ -130,8 +130,9 @@ Metadata can be sent via query parameters in the request's URL. It must be prefi
 |**HTTP Status**|**Description**|
 |--|--|
 |204|All messages delivered|
-|400|Pub/sub does not exist|
+|400|Malformed request, or an entry ID that is missing or duplicated|
 |403|Forbidden by access controls|
+|404|Pub/sub does not exist|
 |500|At least one message failed to be delivered|
 
 In case of a 500 status code, the response body will contain a JSON object containing a list of entries that failed to be delivered. For example from our request above, if the entry with event `"first text message"` failed to be delivered, the response would contain its entry ID and an error message from the underlying pub/sub component.
@@ -142,7 +143,7 @@ In case of a 500 status code, the response body will contain a JSON object conta
     {
       "entryId": "ae6bf7c6-4af2-11ed-b878-0242ac120002",
       "error": "some error message"
-    },
+    }
   ],
   "errorCode": "ERR_PUBSUB_PUBLISH_MESSAGE"
 }
@@ -168,7 +169,7 @@ Parameter | Description
 
 #### HTTP Response body
 
-A JSON-encoded array of strings.
+A JSON-encoded array of objects.
 
 Example:
 
@@ -180,10 +181,10 @@ Example:
     "routes": {
       "rules": [
         {
-          "match": "event.type == order",
+          "match": "event.type == \"order\"",
           "path": "/orders"
         }
-      ]
+      ],
       "default" : "/otherorders"
     },
     "metadata": {
@@ -302,23 +303,21 @@ other | warning is logged and all messages to be retried
 
 #### CloudEvents binary mode
 
-Supports publishing CloudEvents that use the binary mode defined by
-the CloudEvents HTTP binding. In this mode, the HTTP body only contains the
-payload bytes, and CloudEvent attributes are passed as headers with the `ce_`
-prefix. Provide the required headers (`ce_specversion`, `ce_type`, `ce_source`,
-`ce_id`) along with any optional ones (for example `ce_subject` or `ce_time`).
-Dapr copies the HTTP `Content-Type` header into the CloudEvent's
-`datacontenttype` attribute and forwards the resulting event to subscribers.
+Supports publishing CloudEvents in binary mode. In this mode, the HTTP body only
+contains the payload bytes, and CloudEvent attributes are passed as publish
+metadata with the `ce_` prefix. Provide the required attributes
+(`ce_specversion`, `ce_type`, `ce_source`, `ce_id`) along with any optional ones
+(for example `ce_subject` or `ce_time`). Set `metadata.rawPayload` to `true` and
+`metadata.content-type` to `application/octet-stream`. Dapr does not read `ce_`
+HTTP request headers. The subscriber receives the payload bytes in the request
+body and the CloudEvent attributes as `ce_` headers. The pub/sub component must
+deliver the publish metadata with the message.
 
 Example sending four raw bytes:
 
 ```bash
-curl -X POST http://localhost:3500/v1.0/publish/pubsubName/deathStarStatus \
+curl -X POST "http://localhost:3500/v1.0/publish/pubsubName/deathStarStatus?metadata.rawPayload=true&metadata.content-type=application/octet-stream&metadata.ce_specversion=1.0&metadata.ce_type=com.example.deathstar.status.changed&metadata.ce_source=urn:example:/deathstar&metadata.ce_id=3a58b9b8-24d2-4f62-84f4-6177c2fe0633" \
   -H "Content-Type: application/octet-stream" \
-  -H "ce_specversion: 1.0" \
-  -H "ce_type: com.example.deathstar.status.changed" \
-  -H "ce_source: urn:example:/deathstar" \
-  -H "ce_id: 3a58b9b8-24d2-4f62-84f4-6177c2fe0633" \
   --data-binary $'\x01\x02\x03\x04'
 ```
 

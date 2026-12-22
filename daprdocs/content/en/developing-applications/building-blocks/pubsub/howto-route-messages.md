@@ -218,33 +218,6 @@ func main() {
 ```
 {{% /tab %}}
 
-{{% tab "PHP" %}}
-```php
-<?php
-
-require_once __DIR__.'/vendor/autoload.php';
-
-$app = \Dapr\App::create(configure: fn(\DI\ContainerBuilder $builder) => $builder->addDefinitions(['dapr.subscriptions' => [
-    new \Dapr\PubSub\Subscription(pubsubname: 'pubsub', topic: 'inventory', routes: (
-      rules: => [
-        ('match': 'event.type == "widget"', path: '/widgets'),
-        ('match': 'event.type == "gadget"', path: '/gadgets'),
-      ]
-      default: '/products')),
-]]));
-$app->post('/products', function(
-    #[\Dapr\Attributes\FromBody]
-    \Dapr\PubSub\CloudEvent $cloudEvent,
-    \Psr\Log\LoggerInterface $logger
-    ) {
-        $logger->alert('Received event: {event}', ['event' => $cloudEvent]);
-        return ['status' => 'SUCCESS'];
-    }
-);
-$app->start();
-```
-{{% /tab %}}
-
 {{< /tabpane >}}
 
 ## Common Expression Language (CEL)
@@ -271,7 +244,7 @@ Match deposits greater than $10,000:
 event.type == "deposit" && int(event.data.amount) > 10000
 ```
 {{% alert title="Note" color="primary" %}}
-By default the numeric values ​​are written as double-precision floating-point. There are no automatic arithmetic conversions for numeric values. In this case, if `event.data.amount` is not cast as integer, the match is not performed. For more information, see the [CEL documentation](https://github.com/google/cel-spec/blob/master/doc/langdef.md).
+By default the numeric values ​​are written as double-precision floating-point. There are no automatic arithmetic conversions for numeric values. Comparisons between numeric types work without a cast, so `event.data.amount > 10000` also matches. For more information, see the [CEL documentation](https://github.com/google/cel-spec/blob/master/doc/langdef.md).
 {{% /alert %}}
 
 Match multiple versions of a message:

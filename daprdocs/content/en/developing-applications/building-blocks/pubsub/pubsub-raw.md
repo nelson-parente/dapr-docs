@@ -67,6 +67,8 @@ app.Run();
 
 {{% tab "Python" %}}
 ```python
+import json
+
 from dapr.clients import DaprClient
 
 with DaprClient() as d:
@@ -105,7 +107,7 @@ $app->run(function(\DI\FactoryInterface $factory) {
 
 ```java
 @RestController
-@PathMapping("/publish")
+@RequestMapping("/publish")
 public class PublishController {
 
     @Inject
@@ -118,7 +120,7 @@ public class PublishController {
         metatada.put("content-type", "application/json");
         metadata.put("rawPayload", "true");
 
-        Message message = new Message(UUID.random().toString(), "Hello from Dapr");
+        Message message = new Message(UUID.randomUUID().toString(), "Hello from Dapr");
 
         client.publishEvent(
             "pubsub", // pubsub name

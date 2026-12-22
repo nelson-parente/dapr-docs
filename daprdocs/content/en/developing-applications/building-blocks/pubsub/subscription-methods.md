@@ -137,7 +137,9 @@ public Mono<Void> getCheckout(@RequestBody(required = false) CloudEvent<String> 
     return Mono.fromRunnable(() -> {
         try {
             log.info("Subscriber received: " + cloudEvent.getData());
-        } 
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     });
 }
 ```
@@ -147,13 +149,14 @@ public Mono<Void> getCheckout(@RequestBody(required = false) CloudEvent<String> 
 {{% tab "Python" %}}
 
 ```python
-from cloudevents.sdk.event import v1
+from flask import request
 
 #Subscribe to a topic 
 @app.route('/orders', methods=['POST'])
-def checkout(event: v1.Event) -> None:
-    data = json.loads(event.Data())
-    logging.info('Subscriber received: ' + str(data))
+def checkout():
+    event = request.json
+    logging.info('Subscriber received: ' + str(event['data']))
+    return '', 200
 ```
 
 {{% /tab %}}
@@ -216,10 +219,10 @@ You can use the `SubscribeAsync` method on the `DaprPublishSubscribeClient` to c
 using System.Text;
 using Dapr.Messaging;
 using Dapr.Messaging.PublishSubscribe;
+using Dapr.Messaging.PublishSubscribe.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddDaprMessaging()
-    .AddDaprPubSub();
+builder.Services.AddDaprPubSubClient();
 
 var app = builder.Build();
 
@@ -451,8 +454,6 @@ func eventHandler(e *common.TopicEvent) common.SubscriptionResponseStatus {
 	// Process message here
     // common.SubscriptionResponseStatusRetry
     // common.SubscriptionResponseStatusDrop
-			common.SubscriptionResponseStatusDrop, status)
-	}
 
 	return common.SubscriptionResponseStatusSuccess
 }
@@ -588,7 +589,7 @@ app.get('/dapr/subscribe', (req, res) => {
             path: '/orders'
           },
         ],
-        default: '/products'
+        default: '/orders'
       }
     }
   ]);

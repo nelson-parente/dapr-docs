@@ -45,6 +45,8 @@ class BulkPublisher {
 
       // Publish list of messages using the bulk publish API
       BulkPublishResponse<String> res = client.publishEvents(PUBSUB_NAME, TOPIC_NAME, "text/plain", messages).block();
+    } catch (Exception e) {
+      e.printStackTrace();
     }
   }
 }
@@ -243,7 +245,7 @@ curl -X POST http://localhost:3500/v1.0/publish/bulk/my-pubsub-name/topic-a \
                 "message": "second JSON message"
             },
             "contentType": "application/json"
-        },
+        }
       ]'
 ```
 
@@ -265,7 +267,7 @@ Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri 'http://loca
                 "message": "second JSON message"
             },
             "contentType": "application/json"
-        },
+        }
       ]'
 ```
 
@@ -401,7 +403,7 @@ const topic = "topicbulk";
 const daprHost = process.env.DAPR_HOST || "127.0.0.1";
 const daprPort = process.env.DAPR_HTTP_PORT || "3502";
 const serverHost = process.env.SERVER_HOST || "127.0.0.1";
-const serverPort = process.env.APP_PORT || 5001;
+const serverPort = process.env.APP_PORT || "5001";
 
 async function start() {
     const server = new DaprServer({
@@ -413,12 +415,16 @@ async function start() {
         },
     });
 
-    // Publish multiple messages to a topic with default config.
-    await client.pubsub.bulkSubscribeWithDefaultConfig(pubSubName, topic, (data) => console.log("Subscriber received: " + JSON.stringify(data)));
+    // Subscribe to a topic with default config.
+    await server.pubsub.subscribeBulk(pubSubName, topic, async (data) => console.log("Subscriber received: " + JSON.stringify(data)));
 
-    // Publish multiple messages to a topic with specific maxMessagesCount and maxAwaitDurationMs.
-    await client.pubsub.bulkSubscribeWithConfig(pubSubName, topic, (data) => console.log("Subscriber received: " + JSON.stringify(data)), 100, 40);
+    // Subscribe to another topic with specific maxMessagesCount and maxAwaitDurationMs.
+    await server.pubsub.subscribeBulk(pubSubName, "topicbulk2", async (data) => console.log("Subscriber received: " + JSON.stringify(data)), { maxMessagesCount: 100, maxAwaitDurationMs: 40 });
+
+    await server.start();
 }
+
+start();
 
 ```
 
@@ -503,11 +509,13 @@ def subscribe():
 # Define the endpoint to handle incoming messages
 @app.route('/checkout', methods=['POST'])
 def checkout():
-    messages = request.json
+    messages = request.json['entries']
     print(messages)
+    statuses = []
     for message in messages:
         print(f"Received message: {message}")
-    return json.dumps({'success': True}), 200, {'ContentType': 'application/json'}
+        statuses.append({'entryId': message['entryId'], 'status': 'SUCCESS'})
+    return json.dumps({'statuses': statuses}), 200, {'ContentType': 'application/json'}
 
 if __name__ == '__main__':
     app.run(port=5000)

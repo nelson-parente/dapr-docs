@@ -6,7 +6,7 @@ weight: 2100
 description: "Learn why Dapr uses CloudEvents, how they work in Dapr pub/sub, and how to create CloudEvents."
 ---
 
-To enable message routing and provide additional context with each message, Dapr uses the [CloudEvents 1.0 specification](https://github.com/cloudevents/spec/tree/v1.0) as its message format. Any message sent by an application to a topic using Dapr is automatically wrapped in a CloudEvents envelope, using the [`Content-Type` header value]({{% ref "pubsub-overview#content-types" %}}) for `datacontenttype` attribute.
+To enable message routing and provide additional context with each message, Dapr uses the [CloudEvents 1.0 specification](https://github.com/cloudevents/spec/tree/v1.0) as its message format. Any message sent by an application to a topic using Dapr is automatically wrapped in a CloudEvents envelope, using the [`Content-Type` header value]({{% ref "pubsub-overview#setting-message-content-types" %}}) for `datacontenttype` attribute.
 
 Dapr uses CloudEvents to provide additional context to the event payload, enabling features like:
 
@@ -85,9 +85,11 @@ Dapr automatically generates several CloudEvent properties. You can replace thes
 - `cloudevent.id`: overrides `id`
 - `cloudevent.source`: overrides `source`
 - `cloudevent.type`: overrides `type`
+- `cloudevent.subject`: overrides `subject`
 - `cloudevent.traceid`: overrides `traceid`
 - `cloudevent.tracestate`: overrides `tracestate`
 - `cloudevent.traceparent`: overrides `traceparent`
+- `cloudevent.baggage`: overrides `baggage`
 
 The ability to replace CloudEvents properties using these metadata properties applies to all pub/sub components.
 
@@ -106,6 +108,8 @@ with DaprClient() as client:
     result = client.publish_event(
         pubsub_name='order_pub_sub',
         topic_name='orders',
+        data=json.dumps(order),
+        data_content_type='application/json',
         publish_metadata={'cloudevent.id': 'd99b228f-6c73-4e78-8c4d-3f80a043d317', 'cloudevent.source': 'payment'}
     )
 
@@ -143,7 +147,7 @@ using var client = new DaprClientBuilder().Build();
 var metadata = new Dictionary<string,string>() {
     { "cloudevent.source", "payment" },
     { "cloudevent.id", "d99b228f-6c73-4e78-8c4d-3f80a043d317" }
-}
+};
 
 // Publish an event/message using Dapr PubSub
 await client.PublishEventAsync("order_pub_sub", "orders", order, metadata);
@@ -189,7 +193,7 @@ While you can replace `traceid`/`traceparent` and `tracestate`, doing this may i
 
 If you want to use your own CloudEvent, make sure to specify the [`datacontenttype`]({{% ref "pubsub-overview#setting-message-content-types" %}}) as `application/cloudevents+json`.
 
-If the CloudEvent that was authored by the app does not contain the [minimum required fields](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md#required-attributes) in the CloudEvent specification, the message is rejected. Dapr adds the following fields to the CloudEvent if they are missing:
+If the CloudEvent that was authored by the app does not contain the [minimum required fields](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md#required-attributes) in the CloudEvent specification, Dapr does not reject the message. Dapr does not add a missing `id`, so make sure that your app sets it. Dapr adds the following fields to the CloudEvent if they are missing:
 
 - `time`
 - `traceid`
@@ -200,6 +204,8 @@ If the CloudEvent that was authored by the app does not contain the [minimum req
 - `source`
 - `type`
 - `specversion`
+
+Dapr always replaces the `topic` and `pubsubname` values with those of the publish request.
 
 You can add additional fields to a custom CloudEvent that are not part of the official CloudEvent specification. Dapr will pass these fields as-is.
 
@@ -212,7 +218,7 @@ You can add additional fields to a custom CloudEvent that are not part of the of
 Publish a CloudEvent to the `orders` topic:
 
 ```bash
-dapr publish --publish-app-id orderprocessing --pubsub order-pub-sub --topic orders --data '{\"orderId\": \"100\"}'
+dapr publish --publish-app-id orderprocessing --pubsub order-pub-sub --topic orders --data '{"specversion" : "1.0", "type" : "com.dapr.cloudevent.sent", "source" : "testcloudeventspubsub", "subject" : "Cloud Events Test", "id" : "someCloudEventId", "time" : "2021-08-02T09:00:00Z", "datacontenttype" : "application/cloudevents+json", "data" : {"orderId": "100"}}'
 ```
 
 {{% /tab %}}
@@ -243,22 +249,29 @@ Invoke-RestMethod -Method Post -ContentType 'application/cloudevents+json' -Body
 
 In binary mode, the transport payload only contains the event body, while
 CloudEvent attributes are supplied via transport metadata that begins with the
-`ce_` prefix (HTTP headers, Kafka headers, NATS headers, and so on). This is
+`ce_` prefix (Kafka headers, NATS headers, and so on). This is
 useful when you already produce binary mode events or you want to send arbitrary
 binary data without wrapping it in an additional JSON envelope.
 
 To publish a binary CloudEvent to Dapr (via HTTP/gRPC publish APIs or directly
 into a broker that Dapr reads from):
 
-1. Set the transport’s native content-type metadata (for example the HTTP
-   `Content-Type` header or a Kafka `content-type` message header) to the MIME
-   type that represents binary data, which is `application/octet-stream`.
+1. Set the `content-type` metadata (publish metadata, or for example a Kafka
+   `content-type` message header) to the MIME type that represents binary data,
+   which is `application/octet-stream`.
 
 2. Add the required CloudEvent attributes (`ce_specversion`, `ce_type`,
-   `ce_source`, `ce_id`) as transport metadata. Optional attributes such as
-   `ce_subject`, `ce_time`, or `ce_traceparent` are also honored.
+   `ce_source`, `ce_id`) as publish metadata or as transport metadata. Optional
+   attributes such as `ce_subject`, `ce_time`, or `ce_traceparent` are also
+   honored.
 
-3. Send the payload bytes in the message body.
+3. If you use the publish APIs, set the `rawPayload` publish metadata to `true`,
+   so that Dapr does not wrap the payload in an envelope. Dapr does not read `ce_`
+   HTTP request headers.
+
+4. Send the payload bytes in the message body.
+
+The pub/sub component must deliver the publish metadata with the message.
 
 {{< tabpane text=true >}}
 
@@ -267,13 +280,8 @@ into a broker that Dapr reads from):
 Publish a Binary CloudEvent to orders topic:
 
 ```bash
-curl -X POST http://localhost:3500/v1.0/publish/order-pub-sub/orders \
+curl -X POST "http://localhost:3500/v1.0/publish/order-pub-sub/orders?metadata.rawPayload=true&metadata.content-type=application/octet-stream&metadata.ce_specversion=1.0&metadata.ce_type=com.example.order.created&metadata.ce_source=urn:example:/checkout&metadata.ce_id=2a8bbf52-1222-4c2c-85f0-8a8875c7bc10&metadata.ce_subject=orders/100" \
   -H "Content-Type: application/octet-stream" \
-  -H "ce_specversion: 1.0" \
-  -H "ce_type: com.example.order.created" \
-  -H "ce_source: urn:example:/checkout" \
-  -H "ce_id: 2a8bbf52-1222-4c2c-85f0-8a8875c7bc10" \
-  -H "ce_subject: orders/100" \
   --data-binary $'\x01\x02\x03\x04'
 ```
 

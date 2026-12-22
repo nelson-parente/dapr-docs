@@ -105,9 +105,7 @@ metadata:
 spec:
   topic: poisonMessages
   routes:
-    rules:
-      - match:
-        path: /failedMessages
+    default: /failedMessages
   pubsubname: pubsub
 scopes:
 - checkout

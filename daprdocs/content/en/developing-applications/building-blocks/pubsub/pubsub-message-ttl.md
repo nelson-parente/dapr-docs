@@ -49,6 +49,8 @@ curl -X "POST" http://localhost:3500/v1.0/publish/pubsub/TOPIC_A?metadata.ttlInS
 
 {{% tab "Python SDK" %}}
 ```python
+import json
+
 from dapr.clients import DaprClient
 
 with DaprClient() as d:
@@ -58,7 +60,7 @@ with DaprClient() as d:
     # Create a typed message with content type and body
     resp = d.publish_event(
         pubsub_name='pubsub',
-        topic='TOPIC_A',
+        topic_name='TOPIC_A',
         data=json.dumps(req_data),
         publish_metadata={'ttlInSeconds': '120'}
     )

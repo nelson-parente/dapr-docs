@@ -54,8 +54,6 @@ spec:
     value: "false"
   - name: autoAck
     value: "false"
-  - name: reconnectWait
-    value: "0"
   - name: concurrency
     value: parallel
 scopes:
@@ -96,8 +94,6 @@ spec:
     value: "false"
   - name: autoAck
     value: "false"
-  - name: reconnectWait
-    value: "0"
   - name: concurrency
     value: parallel
 scopes:
@@ -664,7 +660,7 @@ dapr run --app-id orderprocessing --app-port 6001 --dapr-http-port 3601 --dapr-g
 
 ## Message acknowledgement and retries
 
-In order to tell Dapr that a message was processed successfully, return a `200 OK` response. If Dapr receives any other return status code than `200`, or if your app crashes, Dapr will attempt to redeliver the message following at-least-once semantics.
+In order to tell Dapr that a message was processed successfully, return a `2xx` response, such as `200 OK`. If Dapr receives a `404` response, it drops the message, or sends it to the [dead letter topic]({{% ref pubsub-deadletter %}}) if you configured one. If Dapr receives any other status code, or if your app crashes, Dapr will attempt to redeliver the message following at-least-once semantics.
 
 ## Test subscriptions with the Dapr Dev Dashboard
 
