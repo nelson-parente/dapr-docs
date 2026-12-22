@@ -21,10 +21,10 @@ To create an HTTP Dapr service, first, create a Dapr callback instance with a sp
 s := daprd.NewService(":8080")
 ```
 
-Or with address and an existing http.ServeMux in case you want to combine existing server implementations:
+Or with address and an existing [chi router](https://github.com/go-chi/chi) (`*chi.Mux`) in case you want to combine existing server implementations:
 
 ```go
-mux := http.NewServeMux()
+mux := chi.NewRouter() // import "github.com/go-chi/chi/v5"
 mux.HandleFunc("/", myOtherHandler)
 s := daprd.NewServiceWithMux(":8080", mux)
 ```
@@ -98,6 +98,7 @@ The `EventHandler` can then be added using the `AddTopicEventSubscriber` method:
 sub := &common.Subscription{
     PubsubName: "messages",
     Topic:      "topic1",
+    Route:      "/events",
 }
 eventHandler := &EventHandler{
 // initialize any fields

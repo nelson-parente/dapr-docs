@@ -21,7 +21,7 @@ daprd "github.com/dapr/go-sdk/service/grpc"
 To create a gRPC Dapr service, first, create a Dapr callback instance with a specific address:
 
 ```go
-s, err := daprd.NewService(":50001")
+s, err := daprd.NewService(":50051")
 if err != nil {
     log.Fatalf("failed to start the server: %v", err)
 }
@@ -51,6 +51,7 @@ To handle events from specific topic you need to add at least one topic event ha
 sub := &common.Subscription{
 		PubsubName: "messages",
 		Topic:      "topic1",
+		Route:      "/events", // default route, required if you also add routing rules
 	}
 if err := s.AddTopicEventHandler(sub, eventHandler); err != nil {
     log.Fatalf("error adding topic subscription: %v", err)

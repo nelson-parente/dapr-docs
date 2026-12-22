@@ -117,7 +117,7 @@ func ExampleWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 }
 
 func ExampleActivity(ctx workflow.ActivityContext) (any, error) {
-	var input int
+	var input string
 	if err := ctx.GetInput(&input); err != nil {
 		return "", err
 	}
@@ -310,7 +310,7 @@ For more granular control, the Dapr Go client exposes `SetStateItem` type, which
 ```go
 item1 := &dapr.SetStateItem{
     Key:  "key1",
-    Etag: &ETag{
+    Etag: &dapr.ETag{
         Value: "1",
     },
     Metadata: map[string]string{
@@ -374,7 +374,7 @@ meta := map[string]string{}
 err := testClient.ExecuteStateTransaction(ctx, store, meta, ops)
 ```
 
-Retrieve, filter, and sort key/value data stored in your statestore using `QueryState`.
+Retrieve, filter, and sort key/value data stored in your statestore using `QueryStateAlpha1`.
 
 ```go
 // Define the query string
@@ -391,16 +391,16 @@ query := `{
 }`
 
 // Use the client to query the state
-queryResponse, err := c.QueryState(ctx, "querystore", query)
+queryResponse, err := client.QueryStateAlpha1(ctx, "querystore", query, nil)
 if err != nil {
 	log.Fatal(err)
 }
 
-fmt.Printf("Got %d\n", len(queryResponse))
+fmt.Printf("Got %d\n", len(queryResponse.Results))
 
-for _, account := range queryResponse {
+for _, account := range queryResponse.Results {
 	var data Account
-	err := account.Unmarshal(&data)
+	err := json.Unmarshal(account.Value, &data)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -426,7 +426,7 @@ if err := client.PublishEvent(ctx, "component-name", "topic-name", data); err !=
 To publish multiple messages at once, the `PublishEvents` method can be used:
 
 ```go
-events := []string{"event1", "event2", "event3"}
+events := []interface{}{"event1", "event2", "event3"}
 res := client.PublishEvents(ctx, "component-name", "topic-name", events)
 if res.Error != nil {
     panic(res.Error)
@@ -460,7 +460,7 @@ func TestWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 		return nil, err
 	}
 	var output string
-	if err := ctx.CallActivity(TestActivity, workflow.ActivityInput(input)).Await(&output); err != nil {
+	if err := ctx.CallActivity(TestActivity, workflow.WithActivityInput(input)).Await(&output); err != nil {
 		return nil, err
 	}
 	if err := ctx.WaitForExternalEvent("testEvent", time.Second*60).Await(&output); err != nil {
@@ -519,19 +519,21 @@ To schedule a new job, use the `ScheduleJob` method:
 
 ```go
 import (
+    dapr "github.com/dapr/go-sdk/client"
     "google.golang.org/protobuf/types/known/anypb"
+    "google.golang.org/protobuf/types/known/wrapperspb"
 )
 
-// Create job data
-data, err := anypb.New(&YourDataStruct{Message: "Hello, Job!"})
+// Create job data. The value must be a protobuf message.
+data, err := anypb.New(wrapperspb.String("Hello, Job!"))
 if err != nil {
     panic(err)
 }
 
 // Create a simple job using the builder pattern
-job := client.NewJob("my-scheduled-job",
-    client.WithJobData(data),
-    client.WithJobDueTime("10s"), // Execute in 10 seconds
+job := dapr.NewJob("my-scheduled-job",
+    dapr.WithJobData(data),
+    dapr.WithJobDueTime("10s"), // Execute in 10 seconds
 )
 
 // Schedule the job
@@ -546,11 +548,11 @@ if err != nil {
 You can create recurring jobs using the `Schedule` field with cron expressions:
 
 ```go
-job := client.NewJob("recurring-job",
-    client.WithJobData(data),
-    client.WithJobSchedule("0 9 * * *"), // Run at 9 AM every day
-    client.WithJobRepeats(10),            // Repeat 10 times
-    client.WithJobTTL("1h"),              // Job expires after 1 hour
+job := dapr.NewJob("recurring-job",
+    dapr.WithJobData(data),
+    dapr.WithJobSchedule("0 0 9 * * *"), // Run at 9 AM every day. The first field is the seconds.
+    dapr.WithJobRepeats(10),            // Repeat 10 times
+    dapr.WithJobTTL("1h"),              // Job expires after 1 hour
 )
 
 err = client.ScheduleJob(ctx, job)
@@ -562,12 +564,12 @@ Configure how jobs should handle failures using failure policies:
 
 ```go
 // Constant retry policy with max retries and interval
-job := client.NewJob("resilient-job",
-    client.WithJobData(data),
-    client.WithJobDueTime("2024-01-01T10:00:00Z"),
-    client.WithJobConstantFailurePolicy(),
-    client.WithJobConstantFailurePolicyMaxRetries(3),
-    client.WithJobConstantFailurePolicyInterval(30*time.Second),
+job := dapr.NewJob("resilient-job",
+    dapr.WithJobData(data),
+    dapr.WithJobDueTime("2024-01-01T10:00:00Z"),
+    dapr.WithJobConstantFailurePolicy(),
+    dapr.WithJobConstantFailurePolicyMaxRetries(3),
+    dapr.WithJobConstantFailurePolicyInterval(30*time.Second),
 )
 
 err = client.ScheduleJob(ctx, job)
@@ -576,10 +578,10 @@ err = client.ScheduleJob(ctx, job)
 For jobs that should not be retried on failure, use the drop policy:
 
 ```go
-job := client.NewJob("one-shot-job",
-    client.WithJobData(data),
-    client.WithJobDueTime("2024-01-01T10:00:00Z"),
-    client.WithJobDropFailurePolicy(),
+job := dapr.NewJob("one-shot-job",
+    dapr.WithJobData(data),
+    dapr.WithJobDueTime("2024-01-01T10:00:00Z"),
+    dapr.WithJobDropFailurePolicy(),
 )
 
 err = client.ScheduleJob(ctx, job)
@@ -596,7 +598,7 @@ if err != nil {
 }
 
 fmt.Printf("Job: %s, Schedule: %s, Repeats: %d\n",
-    job.Name, job.Schedule, job.Repeats)
+    job.Name, *job.Schedule, *job.Repeats)
 ```
 
 #### Deleting a Job
@@ -644,58 +646,79 @@ For a full guide on output bindings, visit [How-To: Use bindings]({{% ref howto-
 Use the Dapr Go client SDK to write actors.
 
 ```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/dapr/go-sdk/actor"
+	daprd "github.com/dapr/go-sdk/service/http"
+)
+
 // MyActor represents an example actor type.
 type MyActor struct {
-	actors.Actor
+	actor.ServerImplBaseCtx
+}
+
+// Type returns the actor type that the app registers with Dapr.
+func (a *MyActor) Type() string {
+	return "myActorType"
 }
 
 // MyActorMethod is a method that can be invoked on MyActor.
-func (a *MyActor) MyActorMethod(ctx context.Context, req *actors.Message) (string, error) {
-	log.Printf("Received message: %s", req.Data)
+func (a *MyActor) MyActorMethod(ctx context.Context, req string) (string, error) {
+	log.Printf("Received message: %s", req)
+	// Save the message in the actor state
+	if err := a.GetStateManager().Set(ctx, "data", req); err != nil {
+		return "", err
+	}
 	return "Hello from MyActor!", nil
 }
 
 func main() {
+	// Register the actor type and start the app server
+	s := daprd.NewService(":8080")
+	s.RegisterActorImplFactoryContext(func() actor.ServerContext { return &MyActor{} })
+	if err := s.Start(); err != nil && err != http.ErrServerClosed {
+		log.Fatalf("error: %v", err)
+	}
+}
+```
+
+Run this app with a Dapr sidecar that uses `--app-port 8080`. The state store must be [enabled for actors]({{% ref "actors-overview.md#state" %}}). Then invoke the actor method from a client:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+
+	dapr "github.com/dapr/go-sdk/client"
+)
+
+func main() {
 	// Create a Dapr client
-	daprClient, err := client.NewClient()
+	daprClient, err := dapr.NewClient()
 	if err != nil {
 		log.Fatal("Error creating Dapr client: ", err)
 	}
+	defer daprClient.Close()
 
-	// Register the actor type with Dapr
-	actors.RegisterActor(&MyActor{})
-
-	// Create an actor client
-	actorClient := actors.NewClient(daprClient)
-
-	// Create an actor ID
-	actorID := actors.NewActorID("myactor")
-
-	// Get or create the actor
-	err = actorClient.SaveActorState(context.Background(), "myactorstore", actorID, map[string]interface{}{"data": "initial state"})
-	if err != nil {
-		log.Fatal("Error saving actor state: ", err)
-	}
-
-	// Invoke a method on the actor
-	resp, err := actorClient.InvokeActorMethod(context.Background(), "myactorstore", actorID, "MyActorMethod", &actors.Message{Data: []byte("Hello from client!")})
+	// Invoke a method on the actor with the ID "myactor". The data is JSON.
+	resp, err := daprClient.InvokeActor(context.Background(), &dapr.InvokeActorRequest{
+		ActorType: "myActorType",
+		ActorID:   "myactor",
+		Method:    "MyActorMethod",
+		Data:      []byte(`"Hello from client!"`),
+	})
 	if err != nil {
 		log.Fatal("Error invoking actor method: ", err)
 	}
 
 	log.Printf("Response from actor: %s", resp.Data)
-
-	// Wait for a few seconds before terminating
-	time.Sleep(5 * time.Second)
-
-	// Delete the actor
-	err = actorClient.DeleteActor(context.Background(), "myactorstore", actorID)
-	if err != nil {
-		log.Fatal("Error deleting actor: ", err)
-	}
-
-	// Close the Dapr client
-	daprClient.Close()
 }
 ```
 
@@ -772,12 +795,15 @@ The Dapr client provides mutually exclusive access to a resource using a lock. W
 package main
 
 import (
+    "context"
     "fmt"
 
     dapr "github.com/dapr/go-sdk/client"
 )
 
 func main() {
+    ctx := context.Background()
+
     client, err := dapr.NewClient()
     if err != nil {
         panic(err)
@@ -789,6 +815,9 @@ func main() {
 			ResourceID:      "my_file_name",
 			ExpiryInSeconds: 60,
 		})
+    if err != nil {
+        panic(err)
+    }
 
     fmt.Println(resp.Success)
 }
@@ -814,7 +843,7 @@ With the Dapr client Go SDK, you can consume configuration items that are return
 
 ```go
 go func() {
-	if err := client.SubscribeConfigurationItems(ctx, "example-config", []string{"mySubscribeKey1", "mySubscribeKey2", "mySubscribeKey3"}, func(id string, items map[string]*dapr.ConfigurationItem) {
+	if _, err := client.SubscribeConfigurationItems(ctx, "example-config", []string{"mySubscribeKey1", "mySubscribeKey2", "mySubscribeKey3"}, func(id string, items map[string]*dapr.ConfigurationItem) {
 		for k, v := range items {
 			fmt.Printf("get updated config key = %s, value = %s \n", k, v.Value)
 		}
@@ -839,7 +868,7 @@ out, err := client.Encrypt(context.Background(), rf, dapr.EncryptOptions{
 	// These are the 3 required parameters
 	ComponentName: "mycryptocomponent",
 	KeyName:        "mykey",
-	Algorithm:     "RSA",
+	KeyWrapAlgorithm: "RSA",
 })
 if err != nil {
 	panic(err)
@@ -850,7 +879,7 @@ To decrypt:
 
 ```go
 // Decrypt the data using Dapr
-out, err := client.Decrypt(context.Background(), rf, dapr.EncryptOptions{
+out, err := client.Decrypt(context.Background(), rf, dapr.DecryptOptions{
 	// Only required option is the component name
 	ComponentName: "mycryptocomponent",
 })
