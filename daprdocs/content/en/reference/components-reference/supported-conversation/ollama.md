@@ -32,6 +32,8 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | `model` | N | The Ollama LLM to use. Defaults to `llama3.2:latest`.  | `phi4:latest` |
+| `endpoint` | N | URL of the OpenAI-compatible endpoint of the Ollama server. Defaults to `http://localhost:11434/v1`. | `http://ollama:11434/v1` |
+| `key` | N | API key to send to the endpoint. Defaults to `ollama`. Set it when a proxy in front of Ollama requires a key. | `mykey` |
 | `maxTokens` | N | Default maximum number of tokens the model may generate per request. A request-level `maxTokens` value overrides this default. When unset, no cap is sent and the provider's own default applies. | `2048` |
 | `responseCacheTTL` | N | Time-to-live for the in-memory response cache. When set, identical requests are served from cache until they expire. | `10m` |
 

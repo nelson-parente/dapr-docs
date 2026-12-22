@@ -35,7 +35,9 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 |--------------------|:--------:|---------|---------|
 | `key`   | Y | API key for Anthropic. | `"mykey"` |
 | `model` | N | The Anthropic LLM to use. Defaults to `claude-sonnet-4-6`. If the `ANTHROPIC_MODEL` environment variable is set on the Dapr sidecar, its value overrides this field. | `claude-sonnet-4-6` |
-| `maxTokens` | N | Default maximum number of tokens the model may generate per request. A request-level `maxTokens` value overrides this default. When unset, no cap is sent and the provider's own default applies. | `2048` |
+| `endpoint` | N | Custom base URL for the API. Defaults to the public Anthropic API. Required when `apiType` is `foundry`. | `https://my-resource.services.ai.azure.com/anthropic/v1` |
+| `apiType` | N | Set to `foundry` to use Claude on Microsoft Foundry. In that case, set `model` to the name of your Foundry deployment. When unset, the component uses the Anthropic API. | `foundry` |
+| `maxTokens` | N | Default maximum number of tokens the model may generate per request. A request-level `maxTokens` value overrides this default. When unset, the component sends a cap of `2048`. | `2048` |
 | `responseCacheTTL` | N | Time-to-live for the in-memory response cache. When set, identical requests are served from cache until they expire. | `10m` |
 
 ## Related links
