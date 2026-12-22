@@ -19,6 +19,7 @@ The [Dapr Go SDK](https://github.com/dapr/go-sdk) wraps this protocol in a high-
 ## Prerequisites
 
 - [Dapr v1.18 or later]({{% ref "getting-started" %}})
+- A sidecar that has no app port, or that has the app protocol `grpc`. If the app protocol is `http`, daprd rejects the stream with `FailedPrecondition`.
 - A state store configured for actors (see [actors overview]({{% ref "actors-overview" %}}) for requirements)
 - The Dapr proto definitions for your language (Go example uses `github.com/dapr/dapr/pkg/proto/runtime/v1`)
 
@@ -158,7 +159,8 @@ func handleCallbacks(stream runtimev1pb.Dapr_SubscribeActorEventsAlpha1Client) {
             req := v.ReminderRequest
             log.Printf("reminder %s/%s name=%s (id=%s)", req.ActorType, req.ActorId, req.Name, req.Id)
 
-            // Return cancel=true to cancel the reminder after this firing.
+            // In Dapr 1.19, cancel=true does not stop a repeating reminder.
+            // To stop it, call UnregisterActorReminder.
             shouldCancel := handleReminder(req.ActorType, req.ActorId, req.Name, req.Data)
 
             if err := stream.Send(&runtimev1pb.SubscribeActorEventsRequestAlpha1{
@@ -238,7 +240,7 @@ stream.Send(&runtimev1pb.SubscribeActorEventsRequestAlpha1{
 ```
 
 {{% alert title="Important" color="warning" %}}
-daprd treats `codes.NotFound` as a permanent, non-retryable failure. Use other status codes (e.g. `codes.Internal`) for transient errors that Dapr should retry.
+For method invocations, daprd treats `codes.NotFound` as a permanent, non-retryable failure. Use other status codes (e.g. `codes.Internal`) for transient errors that Dapr should retry.
 {{% /alert %}}
 
 ## Step 4: Handle reconnection
@@ -294,7 +296,7 @@ See [actor runtime configuration]({{% ref "actors-runtime-config" %}}) for a des
 
 ## Coexistence with traditional callbacks
 
-The app-initiated stream and traditional HTTP/gRPC callbacks are not mutually exclusive. Pods that have opened `SubscribeActorEventsAlpha1` receive callbacks via the stream; pods that have not opened the stream continue to use traditional inbound endpoints. Migrate all pods before removing inbound ports and NetworkPolicy rules.
+The app-initiated stream and traditional HTTP callbacks can coexist in different pods of the same app, but one sidecar uses only one of them. Pods that have opened `SubscribeActorEventsAlpha1` receive callbacks via the stream; pods that have not opened the stream continue to use traditional inbound endpoints. Migrate all pods before removing inbound ports and NetworkPolicy rules.
 
 ## Related links
 

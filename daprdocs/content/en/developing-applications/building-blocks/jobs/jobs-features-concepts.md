@@ -14,8 +14,8 @@ into the features and concepts included with Dapr Jobs and the various SDKs. Dap
 
 ## Job identity
 
-All jobs are registered with a case-sensitive job name. These names are intended to be unique across all services
-interfacing with the Dapr runtime. The name is used as an identifier when creating and modifying the job as well as
+All jobs are registered with a case-sensitive job name. These names are unique for each app ID and namespace:
+two apps can use the same job name. The name is used as an identifier when creating and modifying the job as well as
 to indicate which job a triggered invocation is associated with.
 
 Only one job can be associated with a name at any given time. By default, any attempt to create a new job using the same name as an existing job results in an error. However, if the `overwrite` flag is set to `true`, the new job overwrites the existing job with the same name.
@@ -26,9 +26,9 @@ A job can be scheduled using any of the following mechanisms:
 - Specific dates and times
 
 For all time-based schedules, if a timestamp is provided with a time zone via the RFC3339 specification, that
-time zone is used. When not provided, the time zone used by the server running Dapr is used.
-In other words, do **not** assume that times run in UTC time zone, unless otherwise specified when scheduling
-the job.
+time zone is used. A timestamp without a time zone is rejected. Cron expressions use the time zone of the server running
+the Scheduler service. In other words, do **not** assume that times run in UTC time zone, unless otherwise specified when
+scheduling the job.
 
 ### Schedule using a Cron expression
 When scheduling a job to execute on a specific interval using a Cron expression, the expression is written using 6
@@ -47,13 +47,14 @@ fields spanning the values specified in the table below:
 ### Schedule using a duration value
 You can schedule jobs using [a Go duration string](https://pkg.go.dev/time#ParseDuration), in which
 a string consists of a (possibly) signed sequence of decimal numbers, each with an optional fraction and a unit suffix.
-Valid time units are `"ns"`, `"us"`, `"ms"`, `"s"`, `"m"`, or `"h"`.
+Valid time units are `"ns"`, `"us"`, `"ms"`, `"s"`, `"m"`, or `"h"`. In the `schedule` field, put `@every` before the
+duration: a duration alone is rejected. In the `dueTime` field, use the duration alone, and the job triggers once.
 
 #### Example 1
-`"2h45m"` triggers every 2 hours and 45 minutes.
+`"@every 2h45m"` triggers every 2 hours and 45 minutes.
 
 #### Example 2
-`"37m25s"` triggers every 37 minutes and 25 seconds.
+`"@every 37m25s"` triggers every 37 minutes and 25 seconds.
 
 ### Schedule using a period expression
 The following period expressions are supported. The "@every" expression also accepts a [Go duration string](https://pkg.go.dev/time#ParseDuration).
@@ -68,8 +69,8 @@ The following period expressions are supported. The "@every" expression also acc
 | @hourly | Run once an hour at the beginning of the hour | 0 0 * * * * |
 
 ### Schedule using a specific date/time
-A job can also be scheduled to run at a particular point in time by providing a date using the
-[RFC3339 specification](https://www.rfc-editor.org/rfc/rfc3339).
+A job can also be scheduled to run at a particular point in time by providing a date in the `dueTime` field,
+using the [RFC3339 specification](https://www.rfc-editor.org/rfc/rfc3339).
 
 #### Example 1
 `"2025-12-09T16:09:53+00:00"` Indicates that the job should be run on December 9, 2025 at 4:09:53 PM UTC.
@@ -106,19 +107,11 @@ through this gRPC method.
 
 ### HTTP
 If a gRPC server isn't registered with Dapr when the application starts up, Dapr instead triggers jobs by making a
-POST request to the endpoint `/job/<job-name>`. The body includes the following information about the job:
-- `Schedule`: When the job triggers occur
-- `RepeatCount`: An optional value indicating how often the job should repeat
-- `DueTime`: An optional point in time representing either the one time when the job should execute (if not recurring)
-or the not-before time from which the schedule should take effect
-- `Ttl`: An optional value indicating when the job should expire
-- `Payload`: A collection of bytes containing data originally stored when the job was scheduled
-- `Overwrite`: A flag to allow the requested job to overwrite an existing job with the same name, if it already exists.
-- `FailurePolicy`: An optional failure policy for the job.
+POST request to the endpoint `/job/<job-name>`. The body is the data that was stored when the job was scheduled. It does not include
+the schedule or the other settings of the job. The body is empty if the job has no data.
 
-The `DueTime` and `Ttl` fields will reflect an RC3339 timestamp value reflective of the time zone provided when the job was
-originally scheduled. If no time zone was provided, these values indicate the time zone used by the server running
-Dapr.
+If the app returns a 2xx status code, the trigger succeeded. If the app returns a `404`, Dapr does not retry the trigger.
+For other status codes, Dapr applies the failure policy of the job.
 
 ### Managing jobs
 

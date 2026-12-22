@@ -105,15 +105,13 @@ def do_something_reentrant():
 {{% tab "Java" %}}
 <!--java-->
 
-```java
-
-```
+The Java SDK does not have an option to configure actor reentrancy.
 
 {{% /tab %}}
 
 {{% tab "Go" %}}
 
-Here is a snippet of an actor written in Golang providing the reentrancy configuration via the HTTP API. Reentrancy has not yet been included into the Go SDK.
+Here is a snippet of an actor written in Golang providing the reentrancy configuration via the HTTP API. In the Go SDK, only [`client.SubscribeActorEvents`](https://github.com/dapr/go-sdk/tree/main/examples/actor-grpc) has a reentrancy option.
 
 ```go
 type daprConfig struct {

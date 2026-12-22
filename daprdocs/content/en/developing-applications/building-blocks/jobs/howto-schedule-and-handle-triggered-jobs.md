@@ -67,6 +67,7 @@ Populate your `Program.cs` file with the following:
 ```cs
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Dapr.Jobs;
 using Dapr.Jobs.Extensions;
 using Dapr.Jobs.Models;
@@ -77,32 +78,31 @@ builder.Services.AddDaprJobsClient();
 var app = builder.Build();
 
 //Registers an endpoint to receive and process triggered jobs
-var cancellationTokenSource = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-app.MapDaprScheduledJobHandler((string jobName, ReadOnlyMemory<byte> jobPayload, ILogger logger, CancellationToken cancellationToken) => {
+app.MapDaprScheduledJobHandler(async (string jobName, ReadOnlyMemory<byte> jobPayload, ILogger<Program> logger, CancellationToken cancellationToken) => {
   logger?.LogInformation("Received trigger invocation for job '{jobName}'", jobName);
   switch (jobName)
   {
     case "prod-db-backup":
       // Deserialize the job payload metadata
-      var jobData = JsonSerializer.Deserialize<BackupJobData>(jobPayload);
+      var jobData = JsonSerializer.Deserialize<BackupJobData>(jobPayload.Span);
       
       // Process the backup operation - we assume this is implemented elsewhere in your code
       await BackupDatabaseAsync(jobData, cancellationToken);
       break;
   }
-}, cancellationTokenSource.Token);
+}, TimeSpan.FromSeconds(5));
 
-await app.RunAsync();
+await app.StartAsync();
 ```
 
 Finally, the job itself needs to be registered with Dapr so it can be triggered at a later point in time. You can do this
 by injecting a `DaprJobsClient` into a class and executing as part of an inbound operation to your application, but for
-this example's purposes, it'll go at the bottom of the `Program.cs` file you started above. Because you'll be using the
+this example's purposes, it'll go at the bottom of the `Program.cs` file you started above, before the type definitions. Because you'll be using the
 `DaprJobsClient` you registered with dependency injection, start by creating a scope so you can access it.
 
 ```cs
 //Create a scope so we can access the registered DaprJobsClient
-await using scope = app.Services.CreateAsyncScope();
+await using var scope = app.Services.CreateAsyncScope();
 var daprJobsClient = scope.ServiceProvider.GetRequiredService<DaprJobsClient>();
 
 //Create the payload we wish to present alongside our future job triggers
@@ -114,6 +114,8 @@ var serializedJobData = JsonSerializer.SerializeToUtf8Bytes(jobData);
 //Schedule our backup job to run every minute, but only repeat 10 times
 await daprJobsClient.ScheduleJobAsync("prod-db-backup", DaprJobSchedule.FromDuration(TimeSpan.FromMinutes(1)),
     serializedJobData, repeats: 10);
+
+await app.WaitForShutdownAsync();
 ```
 
 {{% /tab %}}
@@ -136,10 +138,19 @@ import (
     //...
 
 	daprc "github.com/dapr/go-sdk/client"
-	"github.com/dapr/go-sdk/examples/dist-scheduler/api"
 	"github.com/dapr/go-sdk/service/common"
 	daprs "github.com/dapr/go-sdk/service/grpc"
 )
+
+type Metadata struct {
+	DBName         string `json:"DBName"`
+	BackupLocation string `json:"BackupLocation"`
+}
+
+type DBBackup struct {
+	Task     string   `json:"task"`
+	Metadata Metadata `json:"metadata"`
+}
 
 func main() {
     // Initialize the server
@@ -159,9 +170,9 @@ func main() {
     // ...
 
     // Set up backup location
-	jobData, err := json.Marshal(&api.DBBackup{
+	jobData, err := json.Marshal(&DBBackup{
 		Task: "db-backup",
-		Metadata: api.Metadata{
+		Metadata: Metadata{
 			DBName:         "my-prod-db",
 			BackupLocation: "/backup-dir",
 		},
@@ -178,14 +189,18 @@ In this example, at trigger time, which is `@every 1s` according to the `Schedul
 ```go	
     // ...
     // Set up the job
-	job := daprc.Job{
-		Name:     "prod-db-backup",
-		Schedule: "@every 1s",
-		Repeats:  10,
-		Data: &anypb.Any{
+	job := daprc.NewJob("prod-db-backup",
+		daprc.WithJobSchedule("@every 1s"),
+		daprc.WithJobRepeats(10),
+		daprc.WithJobData(&anypb.Any{
 			Value: jobData,
-		},
-	}
+		}),
+	)
+
+	// Create the client and schedule the job
+	client, err := daprc.NewClient()
+	// ...
+	err = client.ScheduleJob(ctx, job)
 ```
 
 When a job is triggered, Dapr will automatically route the job to the event handler you set up during the server 
@@ -206,16 +221,11 @@ the triggered job data. Here’s an example of handling the triggered job:
 
 // At job trigger time this function is called
 func prodDBBackupHandler(ctx context.Context, job *common.JobEvent) error {
-	var jobData common.Job
-	if err := json.Unmarshal(job.Data, &jobData); err != nil {
-		// ...
-	}
-
-	var jobPayload api.DBBackup
+	var jobPayload DBBackup
 	if err := json.Unmarshal(job.Data, &jobPayload); err != nil {
 		// ...
 	}
-	fmt.Printf("job %d received:\n type: %v \n typeurl: %v\n value: %v\n extracted payload: %v\n", jobCount, job.JobType, jobData.TypeURL, jobData.Value, jobPayload)
+	fmt.Printf("job %d received:\n type: %v \n extracted payload: %v\n", jobCount, job.JobType, jobPayload)
 	jobCount++
 	return nil
 }

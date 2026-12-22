@@ -56,7 +56,7 @@ You would use Dapr Workflow when you need to define and orchestrate complex work
 
 Actors are uniquely defined as an instance of an actor type, similar to how an object is an instance of a class. For example, you might have an actor type that implements the functionality of a calculator. There could be many actors of that type distributed across various nodes in a cluster.
 
-Each actor is uniquely identified by an actor ID. An actor ID can be _any_ string value you choose. If you do not provide an actor ID, Dapr generates a random string for you as an ID.
+Each actor is uniquely identified by an actor ID. An actor ID can be _any_ string value you choose. The Dapr runtime does not generate an ID if you do not provide one. Some SDKs have a helper that creates a random ID, for example `ActorId.CreateRandom()` in .NET.
 
 ## Features
 
@@ -114,7 +114,7 @@ During local development, use the [Dapr Dev Dashboard]({{% ref dapr-dev-dashboar
 
 Actors can schedule periodic work on themselves by registering either timers or reminders.
 
-The functionality of timers and reminders is very similar. The main difference is that Dapr actor runtime is not retaining any information about timers after deactivation, while persisting the information about reminders using Dapr actor state provider.
+The functionality of timers and reminders is very similar. The main difference is that the Dapr actor runtime keeps timers only in the memory of the sidecar that hosts the actor, while persisting the information about reminders using the Dapr [Scheduler service]({{% ref scheduler.md %}}).
 
 This distinction allows users to trade off between light-weight but stateless timers vs. more resource-demanding but stateful reminders.
 
@@ -122,9 +122,9 @@ This distinction allows users to trade off between light-weight but stateless ti
 
 <iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/0y7ne6teHT4?si=73VqYUUvNfFw3x5_&amp;start=12184" title="YouTube video player" style="padding-bottom:25px;" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
-- [Learn more about actor timers.]({{% ref "actors-features-concepts#timers" %}})
-- [Learn more about actor reminders.]({{% ref "actors-features-concepts#reminders" %}})
-- [Learn more about timer and reminder error handling and failover.]({{% ref "actors-features-concepts#timers-and-reminders-error-handling" %}})
+- [Learn more about actor timers.]({{% ref "actors-timers-reminders#actor-timers" %}})
+- [Learn more about actor reminders.]({{% ref "actors-timers-reminders#actor-reminders" %}})
+- [Learn more about timer and reminder error handling and failover.]({{% ref "actors-timers-reminders#error-handling" %}})
 
 ## Next steps
 

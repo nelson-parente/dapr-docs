@@ -16,9 +16,9 @@ Dapr actors are virtual, meaning that their lifetime is not tied to their in-mem
 
 Invocation of actor methods, timers, and reminders reset the actor idle time. For example, a reminder firing keeps the actor active.
 - Actor reminders fire whether an actor is active or inactive. If fired for an inactive actor, it activates the actor first.
-- Actor timers firing reset the idle time; however, timers only fire while the actor is active.
+- Actor timers firing reset the idle time. A timer also fires after its idle actor was deactivated, and it activates the actor again.
 
-The idle timeout and scan interval Dapr runtime uses to see if an actor can be garbage-collected is configurable. This information can be passed when Dapr runtime calls into the actor service to get supported actor types.
+The idle timeout Dapr runtime uses to see if an actor can be garbage-collected is configurable. This information can be passed when Dapr runtime calls into the actor service to get supported actor types.
 
 This virtual actor lifetime abstraction carries some caveats as a result of the virtual actor model, and in fact the Dapr Actors implementation deviates at times from this model.
 
@@ -65,7 +65,7 @@ POST/GET/PUT/DELETE http://localhost:3500/v1.0/actors/<actorType>/<actorId>/<met
 
 You can provide any data for the actor method in the request body, and the response for the request would be in the response body which is the data from actor call.
 
-Another, and perhaps more convenient, way of interacting with actors is via SDKs. Dapr currently supports actors SDKs in [.NET]({{% ref "dotnet-actors" %}}), [Java]({{% ref "java#actors" %}}), and [Python]({{% ref "python-actor" %}}).
+Another, and perhaps more convenient, way of interacting with actors is via SDKs. Dapr currently supports actors SDKs in [.NET]({{% ref "dotnet-actors" %}}), [Java]({{% ref "java#actors" %}}), [Python]({{% ref "python-actor" %}}), [JavaScript]({{% ref "js-actors" %}}), and [Go](https://github.com/dapr/go-sdk/tree/main/examples/actor).
 
 Refer to [Dapr Actor Features]({{% ref howto-actors %}}) for more details.
 
@@ -75,7 +75,7 @@ The Dapr actor runtime provides a simple turn-based access model for accessing a
 
 A single actor instance cannot process more than one request at a time. An actor instance can cause a throughput bottleneck if it is expected to handle concurrent requests.
 
-Actors can deadlock on each other if there is a circular request between two actors while an external request is made to one of the actors simultaneously. The Dapr actor runtime automatically times out on actor calls and throw an exception to the caller to interrupt possible deadlock situations.
+Actors can deadlock on each other if there is a circular request between two actors while an external request is made to one of the actors simultaneously. By default, the Dapr actor runtime does not time out actor calls. To interrupt possible deadlock situations, set a timeout in the caller, or apply a [resiliency policy]({{% ref "targets.md#actors" %}}) with a timeout to the actor type.
 
 {{< diagram name="actors-communication" width="80" >}}
 

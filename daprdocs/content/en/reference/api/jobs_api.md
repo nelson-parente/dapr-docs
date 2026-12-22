@@ -13,7 +13,7 @@ With the jobs API, you can schedule jobs and tasks in the future.
 
 ## Schedule a job
 
-Schedule a job with a name. Jobs are scheduled based on the clock of the server where the Scheduler service is running. The timestamp is not converted to UTC. You can provide the timezone with the timestamp in RFC3339 format to specify which timezone you'd like the job to adhere to. If no timezone is provided, the server's local time is used.
+Schedule a job with a name. Jobs are scheduled based on the clock of the server where the Scheduler service is running. The timestamp is not converted to UTC. You can provide the timezone with the timestamp in RFC3339 format to specify which timezone you'd like the job to adhere to. A timestamp without a timezone is rejected. A cron `schedule` uses the server's local time unless you set a [timezone](#timezones).
 
 ```
 POST http://localhost:<daprPort>/v1.0/jobs/<name>
@@ -31,8 +31,8 @@ Parameter | Description
 `data` | An optional JSON serialized value or object sent to the app when the job is triggered.
 `schedule` | An optional schedule at which the job is to be run. Details of the format are below.
 `dueTime` | An optional time at which the job should be active, or the "one shot" time, if other scheduling type fields are not provided. Accepts a "point in time" string in the format of RFC3339, Go duration string (calculated from creation time), or non-repeating ISO8601.
-`repeats` | An optional number of times in which the job should be triggered. If not set, the job runs indefinitely or until expiration.
-`ttl` | An optional time to live or expiration of the job. Accepts a "point in time" string in the format of RFC3339, Go duration string (calculated from job creation time), or non-repeating ISO8601.
+`repeats` | An optional number of times in which the job should be triggered. Requires `schedule`. If not set, the job runs indefinitely or until expiration.
+`ttl` | An optional time to live or expiration of the job. Requires `schedule`. Accepts a "point in time" string in the format of RFC3339, Go duration string (calculated from job creation time), or non-repeating ISO8601.
 `overwrite` | A boolean value to specify if the job can overwrite an existing one with the same name. Default value is `false`
 `failure_policy` | An optional failure policy for the job. Details of the format are below. If not set, the job is retried up to 3 times with a delay of 1 second between retries.
 
@@ -102,7 +102,7 @@ scheduled.
 It can be set to `constant` or `drop`.
 - The `constant` policy retries the job constantly with the following configuration options.
   - `max_retries` configures how many times the job should be retried. Defaults to retrying indefinitely. `nil` denotes unlimited retries, while `0` means the request will not be retried.
-  - `interval` configures the delay between retries. Defaults to retrying immediately. Valid values are of the form `200ms`, `15s`, `2m`, etc.
+  - `interval` configures the delay between retries. Defaults to retrying immediately. In the HTTP API, the value must be in seconds with the suffix `s`, for example `0.2s`, `15s`, or `120s`. Other units, such as `200ms` or `2m`, are rejected.
 - The `drop` policy drops the job after the first failure, without retrying.
 
 ##### Example 1
@@ -144,7 +144,8 @@ Code | Description
 ---- | -----------
 `204`  | Accepted
 `400`  | Request was malformed
-`500`  | Request formatted correctly, error in dapr code or Scheduler control plane service
+`409`  | A job with the same name exists and `overwrite` is not `true`
+`500`  | Request formatted correctly, error in dapr code or Scheduler control plane service, or a schedule field has an invalid value
 
 ### Response content
 
@@ -185,7 +186,7 @@ Code | Description
 
 ### Response content
 
-After running the following example curl command, the returned response is JSON containing the `name` of the job, the `dueTime`, and the `data`.
+After running the following example curl command, the returned response is JSON containing the `name` of the job, the scheduling fields that were set, the `data`, and the `failurePolicy`. The value of `data` is in the `value` field.
 
 ```bash
 $ curl -X GET http://localhost:3500/v1.0/jobs/jobforjabba -H "Content-Type: application/json"
@@ -196,7 +197,16 @@ $ curl -X GET http://localhost:3500/v1.0/jobs/jobforjabba -H "Content-Type: appl
   "name": "jobforjabba",
   "schedule": "@every 1m",
   "repeats": 5,
-  "data": 123
+  "data": {
+    "@type": "type.googleapis.com/google.protobuf.Value",
+    "value": "{\"value\":\"Running spice\"}"
+  },
+  "failurePolicy": {
+    "constant": {
+      "interval": "1s",
+      "maxRetries": 3
+    }
+  }
 }
 ```
 ## Delete a job
@@ -223,7 +233,7 @@ Code | Description
 
 ### Response content
 
-In the following example curl command, the job named `test1` with app-id `sub` will be deleted
+In the following example curl command, the job named `jobforjabba` will be deleted
 
 ```bash
 $ curl -X DELETE http://localhost:3500/v1.0/jobs/jobforjabba -H "Content-Type: application/json"

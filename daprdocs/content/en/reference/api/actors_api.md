@@ -27,8 +27,7 @@ Code | Description
 ---- | -----------
 200  | Request successful
 403  | The actor type starts with `dapr.internal.`, which is reserved for the Dapr workflow runtime (`ERR_ACTOR_TYPE_RESERVED`)
-500  | Request failed
-XXX  | Status code from upstream call
+500  | Request failed, or the app returned a status code other than `200`
 
 #### URL Parameters
 
@@ -101,7 +100,7 @@ POST/PUT http://localhost:<daprPort>/v1.0/actors/<actorType>/<actorId>/state
 Code | Description
 ---- | -----------
 204  | Request successful
-400  | Actor not found
+400  | Actor is not active on this sidecar (`ERR_ACTOR_INSTANCE_MISSING`), or malformed request
 500  | Request failed
 
 #### URL Parameters
@@ -157,7 +156,6 @@ Code | Description
 ---- | -----------
 200  | Request successful
 204  | Key not found, and the response will be empty
-400  | Actor not found
 500  | Request failed
 
 #### URL Parameters
@@ -202,19 +200,22 @@ A JSON object with the following fields:
 
 | Field | Description |
 |-------|--------------|
-| `dueTime` | Specifies the time after which the reminder is invoked. Its format should be [time.ParseDuration](https://pkg.go.dev/time#ParseDuration)
+| `dueTime` | Specifies the time after which the reminder is invoked. Its format should be [time.ParseDuration](https://pkg.go.dev/time#ParseDuration), RFC3339 date format, or ISO 8601 duration format.
 | `period` | Specifies the period between different invocations. Its format should be [time.ParseDuration](https://pkg.go.dev/time#ParseDuration) or ISO 8601 duration format with optional recurrence.
 | `ttl` | Sets time at or interval after which the timer or reminder will be expired and deleted. Its format should be [time.ParseDuration format](https://pkg.go.dev/time#ParseDuration), RFC3339 date format, or ISO 8601 duration format.
-| `data` |  A string value and can be any related content. Content is returned when the reminder expires. For example this may be useful for returning a URL or anything related to the content.
+| `overwrite` | Reminders only. If `false`, the request fails with a `409` when a reminder with the same name exists. Default: `true`, which replaces the existing reminder.
+| `data` |  A JSON value and can be any related content. Content is returned when the reminder expires. For example this may be useful for returning a URL or anything related to the content.
 
-`period` field supports `time.Duration` format and ISO 8601 format with some limitations. For `period`, only duration format of ISO 8601 duration `Rn/PnYnMnWnDTnHnMnS` is supported. `Rn/` specifies that the reminder will be invoked `n` number of times. 
+`period` field supports `time.Duration` format and ISO 8601 format with some limitations. For `period`, only duration format of ISO 8601 duration `Rn/PnYnMnWnDTnHnMnS` is supported. For reminders, only the hours, minutes, and seconds are supported: a period such as `P1D` is rejected, use `PT24H` instead. `Rn/` specifies that the reminder will be invoked `n` number of times.
 
 - `n` should be a positive integer greater than 0. 
 - If certain values are 0, the `period` can be shortened; for example, 10 seconds can be specified in ISO 8601 duration as `PT10S`. 
 
 If `Rn/` is not specified, the reminder will run an infinite number of times until deleted.
 
-If only `ttl` and `dueTime` are set, the reminder will be accepted. However, only the `dueTime` takes effect. For example, the reminder triggers at `dueTime`, and `ttl` is ignored.
+If only `ttl` and `dueTime` are set, a timer is accepted, but only the `dueTime` takes effect. A reminder is rejected with a `500`, because a reminder with a `ttl` must have a `period`.
+
+If `dueTime` is not set, a timer first fires immediately, and a reminder first fires after one `period`.
 
 If `ttl`, `dueTime`, and `period` are set, the reminder first fires at `dueTime`, then repeatedly fires and expires according to `period` and `ttl`.
 
@@ -254,7 +255,7 @@ When you specify the repetition number in both `period` and `ttl`, the timer/rem
 }
 ```
 
-Need description for data.
+The following example sets `data`, which Dapr sends to the app each time the reminder fires.
 
 ```json
 {
@@ -269,8 +270,10 @@ Need description for data.
 Code | Description
 ---- | -----------
 204  | Request successful
-500  | Request failed
-400  | Actor not found or malformed request
+400  | Malformed request
+403  | Actor type not hosted by this app
+409  | A reminder with the same name exists and `overwrite` is `false`
+500  | Request failed, or a schedule field has an invalid value
 
 #### URL Parameters
 
@@ -310,6 +313,8 @@ GET http://localhost:<daprPort>/v1.0/actors/<actorType>/<actorId>/reminders/<nam
 Code | Description
 ---- | -----------
 200  | Request successful
+403  | Actor type not hosted by this app
+404  | Reminder not found
 500  | Request failed
 
 #### URL Parameters
@@ -327,16 +332,18 @@ Parameter | Description
 
 ```shell
 curl http://localhost:3500/v1.0/actors/stormtrooper/50/reminders/checkRebels \
-  "Content-Type: application/json"
+  -H "Content-Type: application/json"
 ```
 
 The above command returns the reminder:
 
 ```json
 {
-  "dueTime": "1s",
-  "period": "5s",
-  "data": "0",
+  "actorID": "50",
+  "actorType": "stormtrooper",
+  "data": "someData",
+  "dueTime": "1m",
+  "period": "@every 20s"
 }
 ```
 
@@ -379,10 +386,9 @@ A JSON object with a `reminders` array. Each entry has the following fields; opt
 | `actorID` | The actor ID. |
 | `dueTime` | The `dueTime` the reminder was registered with. |
 | `period` | The period between invocations, in the form reported by the Scheduler, for example `@every 20s`. |
-| `ttl` | The time at which the reminder expires, as an RFC3339 timestamp. |
 | `data` | The `data` the reminder was registered with, returned as it was provided. |
 
-When the actor has no reminders, `reminders` is an empty array.
+The list does not include the `ttl` of a reminder. When the actor has no reminders, `reminders` is an empty array.
 
 #### Examples
 
@@ -409,7 +415,6 @@ The above command returns the reminders registered for the actor:
       "actorType": "stormtrooper",
       "actorID": "50",
       "dueTime": "2h",
-      "ttl": "2026-12-31T23:59:59Z",
       "data": {
         "sector": 7
       }
@@ -466,6 +471,7 @@ DELETE http://localhost:<daprPort>/v1.0/actors/<actorType>/<actorId>/reminders/<
 Code | Description
 ---- | -----------
 204  | Request successful
+403  | Actor type not hosted by this app
 500  | Request failed
 
 #### URL Parameters
@@ -522,8 +528,8 @@ A `dueTime` of 0 means to fire immediately.  The following body means to fire im
 Code | Description
 ---- | -----------
 204  | Request successful
-500  | Request failed
-400  | Actor not found or malformed request
+500  | Request failed, actor type not hosted by this app, or a schedule field has an invalid value
+400  | Malformed request
 403  | Actor not owned by this sidecar (`ERR_ACTOR_TIMER_NOT_OWNED`)
 
 #### URL Parameters
@@ -834,7 +840,7 @@ Parameter | Description
 ----------|------------
 `entities`  | The actor types this app supports.
 `actorIdleTimeout` | Specifies how long to wait before deactivating an idle actor.  An actor is idle if no actor method calls and no reminders have fired on it.
-`actorScanInterval` | A duration which specifies how often to scan for actors to deactivate idle actors.  Actors that have been idle longer than the actorIdleTimeout will be deactivated.
+`actorScanInterval` | Has no effect from Dapr 1.14.
 `drainOngoingCallTimeout` | A duration used when in the process of draining rebalanced actors.  This specifies how long to wait for the current active actor method to finish.  If there is no current actor method call, this is ignored.  Default: 2 seconds.
 `drainRebalancedActors` | A bool.  If true, Dapr will wait for `drainOngoingCallTimeout` to allow a current actor call to complete before trying to deactivate an actor.  If false, do not wait.
 `reentrancy` | A configuration object that holds the options for actor reentrancy.
@@ -846,7 +852,7 @@ Parameter | Description
 {{% alert title="Note" color="primary" %}}
 Actor settings in configuration for timeouts and intervals use [time.ParseDuration](https://pkg.go.dev/time#ParseDuration) format. You can use string formats to represent durations. For example:
 - `1h30m` or `1.5h`: A duration of 1 hour and 30 minutes
-- `1d12h`: A duration of 1 day and 12 hours
+- `36h`: A duration of 36 hours. The format has no unit for days
 - `500ms`: A duration of 500 milliseconds
 - `-30m`: A negative duration of 30 minutes
 
@@ -878,7 +884,7 @@ Actor settings in configuration for timeouts and intervals use [time.ParseDurati
 
 ### Deactivate actor
 
-Deactivates an actor by persisting the instance of the actor to the state store with the specified actorId.
+Tells the app to deactivate the actor with the specified actorId. Dapr does not save the state of the actor on this call.
 
 #### HTTP Request
 
@@ -959,7 +965,7 @@ Header | Description
 The following example calls the `performAction` method on the actor type `stormtrooper` that has `actorId` of 50.
 
 ```shell
-curl -X POST http://localhost:3000/actors/stormtrooper/50/method/performAction \
+curl -X PUT http://localhost:3000/actors/stormtrooper/50/method/performAction \
   -H "Content-Type: application/json"
 ```
 
@@ -1004,7 +1010,7 @@ Header | Description
 The following example calls the `checkRebels` reminder method on the actor type `stormtrooper` that has `actorId` of 50.
 
 ```shell
-curl -X POST http://localhost:3000/actors/stormtrooper/50/method/remind/checkRebels \
+curl -X PUT http://localhost:3000/actors/stormtrooper/50/method/remind/checkRebels \
   -H "Content-Type: application/json"
 ```
 
@@ -1049,7 +1055,7 @@ Header | Description
 The following example calls the `checkRebels` timer method on the actor type `stormtrooper` that has `actorId` of 50.
 
 ```shell
-curl -X POST http://localhost:3000/actors/stormtrooper/50/method/timer/checkRebels \
+curl -X PUT http://localhost:3000/actors/stormtrooper/50/method/timer/checkRebels \
   -H "Content-Type: application/json"
 ```
 
@@ -1083,7 +1089,7 @@ Parameter | Description
 Example of getting a health check response from the app:
 
 ```shell
-curl -X GET http://localhost:3000/healthz \
+curl -X GET http://localhost:3000/healthz
 ```
 
 ## SubscribeActorEventsAlpha1 (gRPC)
@@ -1144,7 +1150,7 @@ Used for both `reminder_response` and `timer_response`.
 | Field | Type | Description |
 |-------|------|-------------|
 | `id` | `string` | Correlation ID from the originating reminder or timer request. |
-| `cancel` | `bool` | When `true`, instructs Dapr to cancel the reminder or timer after this firing. |
+| `cancel` | `bool` | When `true`, asks Dapr to cancel the reminder or timer after this firing. In Dapr 1.19, this does not stop a repeating reminder or timer: delete it instead. |
 
 #### SubscribeActorEventsRequestDeactivateResponseAlpha1
 
@@ -1157,7 +1163,7 @@ Used for both `reminder_response` and `timer_response`.
 | Field | Type | Description |
 |-------|------|-------------|
 | `id` | `string` | Correlation ID from the originating request. |
-| `code` | `uint32` | gRPC status code. `codes.NotFound` (5) signals a permanent, non-retryable failure. |
+| `code` | `uint32` | gRPC status code. For an `invoke_request`, `codes.NotFound` (5) signals a permanent, non-retryable failure. |
 | `message` | `string` | Human-readable error description. |
 
 ### Dapr → App: SubscribeActorEventsResponseAlpha1

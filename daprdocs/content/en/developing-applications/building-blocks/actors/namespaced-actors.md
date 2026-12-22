@@ -28,11 +28,11 @@ In self-hosted mode, you can specify the namespace for a Dapr instance by settin
 On Kubernetes, you can create and configure namespaces when deploying actor applications. For example, start with the following `kubectl` commands:
 
 ```bash
-kubectl create namespace namespace-actorA
-kubectl config set-context --current --namespace=namespace-actorA
+kubectl create namespace namespace-actor-a
+kubectl config set-context --current --namespace=namespace-actor-a
 ```
 
-Then, deploy your actor applications into this namespace (in the example, `namespace-actorA`).
+Then, deploy your actor applications into this namespace (in the example, `namespace-actor-a`).
 
 {{% /tab %}}
 
@@ -77,7 +77,7 @@ spec:
   - name: connectionString
     value: "data.db"
   - name: tableName
-    value: "namespace-actorA"
+    value: "namespace_actor_a"
   - name: actorStateStore
     value: "true"
 ```

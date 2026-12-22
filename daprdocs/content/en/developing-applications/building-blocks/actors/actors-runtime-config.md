@@ -11,8 +11,8 @@ You can modify the default Dapr actor runtime behavior using the following confi
 | Parameter | Description | Default |
 | --------- | ----------- | ------- |
 | `entities` | The actor types supported by this host. | N/A |
-| `actorIdleTimeout` | The timeout before deactivating an idle actor. Checks for timeouts occur every `actorScanInterval` interval. | 60 minutes |
-| `actorScanInterval` | The duration which specifies how often to scan for actors to deactivate idle actors. Actors that have been idle longer than actor_idle_timeout will be deactivated. | 30 seconds |
+| `actorIdleTimeout` | The timeout before deactivating an idle actor. | 60 minutes |
+| `actorScanInterval` | Has no effect from Dapr 1.14. Dapr deactivates each actor when its `actorIdleTimeout` ends, without a periodic scan. The SDKs still accept this setting. | N/A |
 | `drainOngoingCallTimeout` | The timeout duration when in the process of draining rebalanced actors. This specifies the timeout for the current active actor method call to finish. If there is no current actor method call, this is ignored. The effective value is clamped against the placement dissemination budget (see [Drain timeout clamping](#drain-timeout-clamping)). | 2 seconds |
 | `drainRebalancedActors` | If true, Dapr will wait for `drainOngoingCallTimeout` duration to allow a current actor call to complete before trying to deactivate an actor. | true |
 | `reentrancy` (`ActorReentrancyConfig`) | Configure the reentrancy behavior for an actor. If not provided, reentrancy is disabled. | disabled, false |
@@ -40,7 +40,7 @@ The clamp is applied at both registration sites: the global `drainOngoingCallTim
 
 The clamping only protects daprd from resetting its own placement stream. A drain timeout that doesn't get clamped can still exceed the placement service's dissemination timeout (8 seconds by default), in which case placement kicks the sidecar from the round and resets its gRPC stream, producing noisy reconnects and reschedules. It is recommended to keep `drainOngoingCallTimeout` comfortably below the Placement `disseminateTimeout` (for example, 5 seconds or lower), or raise `dapr_placement.disseminateTimeout` to accommodate a longer drain period.
 
-Most Dapr SDKs leave `drainOngoingCallTimeout` unset unless your application configures it, so the 2-second default applies. The .NET Actors.Next SDK is an exception: it sets a 30-second default, which sits exactly at the clamp boundary; configure a lower value explicitly.
+Dapr SDKs leave `drainOngoingCallTimeout` unset unless your application configures it, so the 2-second default applies.
 
 > **Note:** The daprd-side placement dissemination timeout discussed here (default 30 seconds) is distinct from the control plane's dissemination round timeouts: `dapr_placement.disseminateTimeout` on the Placement service, and `--placement-disseminate-timeout` on the Scheduler when it [serves placement]({{% ref "placement#serving-placement-from-the-scheduler-service" %}}). Both default to `8s`.
 
@@ -115,9 +115,18 @@ const clientOptions = {
 // Use the options when creating DaprServer and DaprClient.
 
 // Note, DaprServer creates a DaprClient internally, which needs to be configured with clientOptions.
-const server = new DaprServer(serverHost, serverPort, daprHost, daprPort, clientOptions);
+const server = new DaprServer({
+  serverHost,
+  serverPort,
+  clientOptions: { daprHost, daprPort, ...clientOptions },
+});
 
-const client = new DaprClient(daprHost, daprPort, CommunicationProtocolEnum.HTTP, clientOptions);
+const client = new DaprClient({
+  daprHost,
+  daprPort,
+  communicationProtocol: CommunicationProtocolEnum.HTTP,
+  ...clientOptions,
+});
 ```
 
 [See the documentation on writing actors with the JavaScript SDK]({{% ref "js-actors#registering-actors" %}}).
@@ -131,6 +140,7 @@ const client = new DaprClient(daprHost, daprPort, CommunicationProtocolEnum.HTTP
 ```python
 from datetime import timedelta
 from dapr.actor.runtime.config import ActorRuntimeConfig, ActorReentrancyConfig
+from dapr.actor.runtime.runtime import ActorRuntime
 
 ActorRuntime.set_actor_config(
     ActorRuntimeConfig(
@@ -159,7 +169,6 @@ ActorRuntime.getInstance().getConfig().setActorIdleTimeout(Duration.ofMinutes(60
 ActorRuntime.getInstance().getConfig().setActorScanInterval(Duration.ofSeconds(30));
 ActorRuntime.getInstance().getConfig().setDrainOngoingCallTimeout(Duration.ofSeconds(5));
 ActorRuntime.getInstance().getConfig().setDrainBalancedActors(true);
-ActorRuntime.getInstance().getConfig().setActorReentrancyConfig(false, null);
 ```
 
 [See the documentation on writing actors with the Java SDK]({{% ref "java#actors" %}}).

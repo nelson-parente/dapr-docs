@@ -10,7 +10,7 @@ aliases:
 
 Actors can schedule periodic work on themselves by registering either timers or reminders.
 
-The functionality of timers and reminders is very similar. The main difference is that Dapr actor runtime is not retaining any information about timers after deactivation, while persisting the information about reminders using Dapr [Scheduler]({{% ref scheduler.md %}}).
+The functionality of timers and reminders is very similar. The main difference is that the Dapr actor runtime keeps timers only in the memory of the sidecar that hosts the actor, while persisting the information about reminders using Dapr [Scheduler]({{% ref scheduler.md %}}).
 
 This distinction allows users to trade off between light-weight but stateless timers vs. more resource-demanding but stateful reminders.
 
@@ -20,7 +20,7 @@ The scheduling configuration of timers and reminders is summarized below:
 `data` is an optional parameter that contains the data passed to the reminder callback method when invoked
 
 ---
-`dueTime` is an optional parameter that sets time at which or time interval before the callback is invoked for the first time. If `dueTime` is omitted, the callback is invoked immediately after timer/reminder registration.
+`dueTime` is an optional parameter that sets time at which or time interval before the callback is invoked for the first time. If `dueTime` is omitted, a timer is invoked immediately after registration, and a reminder is invoked for the first time after one `period`. A reminder must have a `dueTime`, a `period`, or both.
 
 Supported formats:
 - RFC3339 date format, e.g. `2020-10-02T15:00:00Z`
@@ -33,10 +33,10 @@ If `period` is omitted, the callback will be invoked only once.
 
 Supported formats:
 - time.Duration format (Sub-second precision is supported when using duration values), e.g. `2h30m`, `500ms`
-- [ISO 8601 duration](https://en.wikipedia.org/wiki/ISO_8601#Durations) format, e.g. `PT2H30M`, `R5/PT1M30S`
+- [ISO 8601 duration](https://en.wikipedia.org/wiki/ISO_8601#Durations) format, e.g. `PT2H30M`, `R5/PT1M30S`. For reminders, use only hours, minutes, and seconds: a period with years, months, weeks, or days, such as `P1D`, is rejected. Use `PT24H` instead.
 
 ---
-`ttl` is an optional parameter that sets time at which or time interval after which the timer/reminder will be expired and deleted. If `ttl` is omitted, no restrictions are applied.
+`ttl` is an optional parameter that sets time at which or time interval after which the timer/reminder will be expired and deleted. If `ttl` is omitted, no restrictions are applied. For reminders, `ttl` requires a `period`: a reminder with a `ttl` and no `period` is rejected.
 
 Supported formats:
 * RFC3339 date format, e.g. `2020-10-02T15:00:00Z`
@@ -47,14 +47,15 @@ Supported formats:
 Only available on **reminders**.
 
 `overwrite` is an optional boolean parameter that indicates whether to overwrite an existing reminder with the same name.
-If `overwrite` is set to `true`, any existing reminder with the same name will be replaced by the new configuration.
-If `overwrite` is set to `false` or omitted, and a reminder with the same name already exists, the operation will fail with a already exists error.
-Note that overwriting an existing reminder will reset its an error.state, including the number of invocations and the next trigger time, just like creating a new reminder.
+If `overwrite` is set to `true` or omitted, any existing reminder with the same name will be replaced by the new configuration.
+If `overwrite` is set to `false`, and a reminder with the same name already exists, the operation will fail with an already exists error.
+Note that overwriting an existing reminder will reset its state, including the number of invocations and the next trigger time, just like creating a new reminder.
 
 ---
 Only available on **reminders**.
 
 `failurePolicy` is an optional parameter that defines the behavior when a reminder invocation fails.
+Set it through the gRPC API or an SDK that uses gRPC. The HTTP API ignores the failure policy in the request body and applies the default one.
 The supported failure policies are:
 - `drop`: The failed invocation is dropped, and the reminder continues with the next scheduled invocation, as if the failure did not occur.
 - `constant`: The reminder will retry the failed invocation a specified number of times with a fixed interval between each attempt.
@@ -77,7 +78,7 @@ The Dapr actor runtime ensures that the callback methods respect the turn-based 
 
 The Dapr actor runtime saves changes made to the actor's state when the callback finishes. If an error occurs in saving the state, that actor object is deactivated and a new instance will be activated.
 
-All timers are stopped when the actor is deactivated as part of garbage collection. No timer callbacks are invoked after that. Also, the Dapr actor runtime does not retain any information about the timers that were running before deactivation. It is up to the actor to register any timers that it needs when it is reactivated in the future.
+Timers are not stopped when an idle actor is deactivated as part of garbage collection. The timer keeps its schedule, and the next timer callback activates the actor again. To stop a timer, [remove it](#remove-the-actor-timer). Timers are lost when the sidecar stops or the actor moves to another host. It is up to the actor to register any timers that it needs after that.
 
 You can create a timer for an actor by calling the HTTP/gRPC request to Dapr as shown below, or via Dapr SDK.
 
@@ -100,7 +101,7 @@ The following request body configures a timer with a `dueTime` of 9 seconds and 
 The following request body configures a timer with a `period` of 3 seconds (in ISO 8601 duration format). It also limits the number of invocations to 10. This means it will fire 10 times: first, immediately after registration, then every 3 seconds after that.
 ```json
 {
-  "period":"R10/PT3S",
+  "period":"R10/PT3S"
 }
 ```
 
@@ -159,7 +160,7 @@ You can create a persistent reminder for an actor by calling the HTTP/gRPC reque
 POST/PUT http://localhost:3500/v1.0/actors/<actorType>/<actorId>/reminders/<name>
 ```
 
-Unlike timers, reminders support an `overwrite` option that allows you to replace an existing reminder with the same name, as well as a `failurePolicy` option that defines the behavior when a reminder invocation fails.
+Unlike timers, reminders support an `overwrite` option that allows you to replace an existing reminder with the same name, as well as a `failurePolicy` option (gRPC only) that defines the behavior when a reminder invocation fails.
 
 {{% alert title="Note" color="primary" %}}
 From Dapr 1.19, reminder names and actor IDs can contain the pipe character (`|`) and `@`. A name or actor ID is still rejected if it contains a character that is unsafe in an HTTP path segment (such as `/`, `\`, `#`, `?`, a newline, or a NUL byte), is `.` or `..`, or exceeds the maximum length.
@@ -191,7 +192,7 @@ You can remove the actor reminder by calling
 DELETE http://localhost:3500/v1.0/actors/<actorType>/<actorId>/reminders/<name>
 ```
 
-If an actor reminder is triggered and the app does not return a 2** code to the runtime (for example, because of a connection issue), actor reminders will be retried according to its failure policy, which by default is three times with a backoff interval of one second between each attempt.
+If an actor reminder is triggered and the app does not return a `200` code to the runtime (for example, because of a connection issue), actor reminders will be retried according to its failure policy, which by default is three times with a backoff interval of one second between each attempt.
 There may be additional retries attempted in accordance with any optionally applied [actor resiliency policy]({{% ref "override-default-retries" %}}).
 
 Refer [api spec]({{% ref "actors_api#invoke-reminder" %}}) for more details.

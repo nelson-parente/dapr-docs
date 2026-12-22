@@ -57,7 +57,7 @@ The main functionality of the Jobs API allows you to create, retrieve, and delet
 
 ### Schedule jobs across multiple replicas
 
-When you create a job, it does not replace an existing job with the same name, unless you explicitly set the `overwrite` flag. This means that every time a job is created, it resets the count and only keeps 1 record in the embedded etcd for that job. Therefore, you don't need to worry about multiple jobs being created and firing off — only the most recent job is recorded and executed, even if all your apps schedule the same job on startup. 
+When you create a job, it does not replace an existing job with the same name, unless you explicitly set the `overwrite` flag. Without the flag, the request fails with an already exists error, and the existing job keeps its count. With the flag, the new job replaces the existing one and resets the count. In both cases, the embedded etcd keeps only 1 record for that job. Therefore, you don't need to worry about multiple jobs being created and firing off, even if all the replicas of your app schedule the same job on startup.
 
 The Scheduler service enables the scheduling of jobs to scale across multiple replicas, while guaranteeing that a job is only triggered by 1 Scheduler service instance. 
 
