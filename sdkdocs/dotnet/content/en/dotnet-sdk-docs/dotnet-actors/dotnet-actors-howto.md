@@ -35,7 +35,7 @@ This project implements the ASP.Net Core web service that hosts the actor. It co
 - Derives from the base type Actor
 - Implements the interfaces defined in the `MyActor.Interfaces` project. 
 
-An actor class must also implement a constructor that accepts an `ActorService` instance and an `ActorId`, and passes them to the base Actor class.
+An actor class must also implement a constructor that accepts an `ActorHost` instance and passes it to the base Actor class.
 
 **The actor client project (\MyActor\MyActorClient)** 
 
@@ -86,7 +86,7 @@ Define `IMyActor` interface and `MyData` data object. Paste the following code i
 
 ```csharp
 using Dapr.Actors;
-using Dapr.Actors.Runtime;
+using System;
 using System.Threading.Tasks;
 
 namespace MyActor.Interfaces
@@ -97,7 +97,7 @@ namespace MyActor.Interfaces
         Task<MyData> GetDataAsync();
         Task RegisterReminder();
         Task UnregisterReminder();
-        Task<IActorReminder> GetReminder();
+        Task<ActorReminderData> GetReminder();
         Task RegisterTimer();
         Task UnregisterTimer();
     }
@@ -113,6 +113,13 @@ namespace MyActor.Interfaces
             var propBValue = this.PropertyB == null ? "null" : this.PropertyB;
             return $"PropertyA: {propAValue}, PropertyB: {propBValue}";
         }
+    }
+
+    public class ActorReminderData
+    {
+        public string Name { get; set; }
+        public TimeSpan DueTime { get; set; }
+        public TimeSpan Period { get; set; }
     }
 }
 ```
@@ -196,7 +203,7 @@ namespace MyActorService
         {
             // Data is saved to configured state store implicitly after each method execution by Actor's runtime.
             // Data can also be saved explicitly by calling this.StateManager.SaveStateAsync();
-            // State to be saved must be DataContract serializable.
+            // State to be saved must be serializable with System.Text.Json.
             await this.StateManager.SetStateAsync<MyData>(
                 "my_data",  // state name
                 data);      // data saved for the named state "my_data"
@@ -229,9 +236,15 @@ namespace MyActorService
         /// <summary>
         /// Get MyReminder reminder details with the actor
         /// </summary>
-        public async Task<IActorReminder> GetReminder()
+        public async Task<ActorReminderData> GetReminder()
         {
-            await this.GetReminderAsync("MyReminder");
+            var reminder = await this.GetReminderAsync("MyReminder");
+            return reminder == null ? null : new ActorReminderData
+            {
+                Name = reminder.Name,
+                DueTime = reminder.DueTime,
+                Period = reminder.Period
+            };
         }
 
         /// <summary>
@@ -324,11 +337,25 @@ namespace MyActorService
 
             app.UseRouting();
 
-            // Register actors handlers that interface with the Dapr runtime.
-            app.MapActorsHandlers();
+            app.UseEndpoints(endpoints =>
+            {
+                // Register actors handlers that interface with the Dapr runtime.
+                endpoints.MapActorsHandlers();
+            });
         }
     }
 }
+```
+
+The `dotnet new web` template creates a `Program.cs` that does not use `Startup.cs`. Replace the content of `Program.cs` in the `MyActorService` project with the following code:
+
+```csharp
+using MyActorService;
+
+Host.CreateDefaultBuilder(args)
+    .ConfigureWebHostDefaults(webBuilder => webBuilder.UseStartup<Startup>())
+    .Build()
+    .Run();
 ```
 
 ## Step 3: Add a client
@@ -369,7 +396,7 @@ namespace MyActorClient
 {
     class Program
     {
-        static async Task MainAsync(string[] args)
+        static async Task Main(string[] args)
         {
             Console.WriteLine("Startup up...");
 
@@ -412,7 +439,7 @@ The projects that you've created can now to test the sample.
 
     ```bash
     cd MyActorService
-    dapr run --app-id myapp --app-port 5000 --dapr-http-port 3500 -- dotnet run
+    dapr run --app-id myapp --app-port 5000 --dapr-http-port 3500 -- dotnet run --urls http://localhost:5000
     ```
 
     You will see commandline output from both `daprd` and `MyActorService` in this terminal. You should see something like the following, which indicates that the application started successfully.
@@ -421,10 +448,6 @@ The projects that you've created can now to test the sample.
     ...
     ℹ️  Updating metadata for app command: dotnet run
     ✅  You're up and running! Both Dapr and your app logs will appear here.
-
-    == APP == info: Microsoft.Hosting.Lifetime[0]
-
-    == APP ==       Now listening on: https://localhost:5001
 
     == APP == info: Microsoft.Hosting.Lifetime[0]
 
@@ -463,7 +486,7 @@ The projects that you've created can now to test the sample.
     Got response: PropertyA: ValueA, PropertyB: ValueB
     ```
 
-> 💡 This sample relies on a few assumptions. The default listening port for an ASP.NET Core web project is 5000, which is being passed to `dapr run` as `--app-port 5000`. The default HTTP port for the Dapr sidecar is 3500. We're telling the sidecar for `MyActorService` to use 3500 so that `MyActorClient` can rely on the default value.
+> 💡 This sample relies on a few assumptions. The `--urls` option makes `MyActorService` listen on port 5000, which is the port passed to `dapr run` as `--app-port 5000`. Without it, `dotnet run` uses the random port that the template writes to `launchSettings.json`. The default HTTP port for the Dapr sidecar is 3500. We're telling the sidecar for `MyActorService` to use 3500 so that `MyActorClient` can rely on the default value.
 
 Now you have successfully created an actor service and client. See the related links section to learn more.
 

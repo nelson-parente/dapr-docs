@@ -106,7 +106,8 @@ The options overload allows `TargetAppId` and `AllowPayloadReferences`, but reje
 
 ## Events and client targeting
 
-`WorkflowContext.SendEvent` does not accept `TargetAppId`; it signals an instance in the current application.
+`WorkflowContext.SendEvent` does not accept `TargetAppId`, and the Dapr 1.19 runtime does not support it. To send an
+event from a workflow, [call the client from an activity]({{% ref dotnet-workflow-authoring.md %}}#durable-timers-and-external-events).
 For external event submission, `DaprWorkflowClient.RaiseEventAsync` targets the application associated with the
 client's sidecar, not an arbitrary app ID argument. Do not call a management client directly from deterministic
 workflow code to bypass that restriction; put external I/O in an activity.

@@ -109,15 +109,27 @@ The timeout overload uses a durable timer and cancels the losing wait. Events ar
 buffered; each event completes one waiter. The .NET worker matches event names case-insensitively, but use consistent
 casing across senders and SDKs. A cancellation token on a wait cancels that wait, not the workflow or event producer.
 
-External applications send events using `client.RaiseEventAsync`. A workflow can send an event to another instance
-in its own app without calling a client or performing direct I/O:
+External applications send events using `client.RaiseEventAsync`. To send an event from a workflow to another
+instance in the same app, call the client from an activity:
 
 ```csharp
-context.SendEvent(targetInstanceId, "Approval", true);
+public sealed class RaiseApprovalActivity(DaprWorkflowClient client) : WorkflowActivity<string, object?>
+{
+    public override async Task<object?> RunAsync(WorkflowActivityContext context, string targetInstanceId)
+    {
+        await client.RaiseEventAsync(targetInstanceId, "Approval", true);
+        return null;
+    }
+}
 ```
 
-`SendEvent` records a durable action, not a confirmation that the recipient processed the event, and has no
-`TargetAppId` option. Do not assume that signaling a missing or completed instance succeeded at the application level.
+{{% alert title="Do not use `context.SendEvent`" color="warning" %}}
+The Dapr 1.19 runtime does not support the action that `WorkflowContext.SendEvent` records. The target instance does
+not receive the event, and the workflow that calls `SendEvent` cannot make progress.
+{{% /alert %}}
+
+A successful `RaiseEventAsync` call does not confirm that the recipient processed the event. Do not assume that
+signaling a missing or completed instance succeeded at the application level.
 
 ## Fan-out and bounded parallel processing
 

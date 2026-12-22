@@ -264,7 +264,7 @@ You might want to try using the Dapr cli to execute send a pub/sub message direc
 Example command:
 
 ```sh
-dapr publish --pubsub pubsub --topic withdraw --data '{}'
+dapr publish --publish-app-id <app-id> --pubsub pubsub --topic withdraw --data '{}'
 ```
 
 **If after doing this you still don't understand the problem please open an issue on this repo and include the contents of your `Startup.cs`.**

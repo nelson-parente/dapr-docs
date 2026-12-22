@@ -16,7 +16,7 @@ in Dapr v1.20; only .NET 10 and .NET 11 will be supported through the end of 202
 {{% /alert %}}
 
 {{% alert title="Package" color="primary" %}}
-The in-memory runtime is in the `Dapr.Actors.Next.Testing` namespace. It is one of the packages that make up the `Dapr.Actors.Next` meta-package, and it is also published to NuGet on its own, so you install it directly into your test project rather than pulling the full meta-package there. It drives your real actors through the same generated dispatchers used in production, so there are no test-only actor implementations.
+The in-memory runtime is in the `Dapr.Actors.Next.Testing` namespace. It ships in the `Dapr.Actors.Next` package, so you add that package to your test project. It drives your real actors through the same generated dispatchers used in production, so there are no test-only actor implementations.
 {{% /alert %}}
 
 ## What is available at development time
@@ -394,15 +394,7 @@ dotnet tool install --global Microsoft.Coyote.CLI
 
 ### Enable the Coyote bridge
 
-The testing apparatus in `Dapr.Actors.Next` includes an opt-in Coyote bridge that routes the runtime's scheduling decisions through Coyote's systematic engine. It is compiled in through the `DAPR_ACTORS_NEXT_COYOTE` build constant rather than toggled per test, so a dedicated test configuration turns it on for the whole assembly:
-
-```xml
-<PropertyGroup Condition="'$(Configuration)' == 'Coyote'">
-  <DefineConstants>$(DefineConstants);DAPR_ACTORS_NEXT_COYOTE</DefineConstants>
-</PropertyGroup>
-```
-
-When the constant is set, `CoyoteBridge.IsEnabled` is `true` and the runtime's scheduling flows through Coyote; otherwise the built-in scheduler is used. A test can assert which mode it is running under with `CoyoteBridge.IsEnabled`.
+`Dapr.Actors.Next` includes a `CoyoteBridge` type, but the bridge is not active in the released packages. The `DAPR_ACTORS_NEXT_COYOTE` build constant applies only when the SDK itself is compiled, so setting it in your test project has no effect. In SDK 1.19, `CoyoteBridge.IsEnabled` is always `false` and the runtime uses the built-in scheduler.
 
 ### Run the suite under systematic exploration
 

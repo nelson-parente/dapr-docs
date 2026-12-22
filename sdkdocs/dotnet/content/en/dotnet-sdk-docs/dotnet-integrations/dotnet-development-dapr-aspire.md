@@ -59,7 +59,7 @@ of this tutorial will assume a solution named `aspiredemo`.
 dotnet new aspire -n aspiredemo
 ```
 
-This will create two Aspire-specific directories and one file in your directory:
+This will create an `aspiredemo` directory that contains two Aspire-specific directories and a solution file:
 - `aspiredemo.AppHost/` contains the Aspire orchestration project that is used to configure each of the integrations 
 used in your application(s).
 - `aspiredemo.ServiceDefaults/` contains a collection of extensions meant to be shared across your solution to aid in 
@@ -67,19 +67,21 @@ resilience, service discovery and telemetry capabilities offered by Aspire (thes
 offered in Dapr itself).
 - `aspiredemo.sln` is the file that maintains the layout of your current solution
 
-We'll next create twp projects that'll serve as our Dapr application and demonstrate Dapr functionality. From the same 
-directory, use the following to create an empty ASP.NET Core project called `FrontEndApp` and another called 
+We'll next create two projects that'll serve as our Dapr application and demonstrate Dapr functionality. From the new 
+`aspiredemo` directory, use the following to create an empty ASP.NET Core project called `FrontEndApp` and another called 
 'BackEndApp'. Either one will be created relative to your current directory in
 `FrontEndApp\FrontEndApp.csproj` and `BackEndApp\BackEndApp.csproj`, respectively.
 
 ```sh
+cd aspiredemo
 dotnet new web --name FrontEndApp
+dotnet new web --name BackEndApp
 ```
 
 Next we'll configure the AppHost project to add the necessary package to support local Dapr development. Navigate
 into the AppHost directory with the following and install the `CommunityToolkit.Aspire.Hosting.Dapr` package from NuGet into the project.
 
-We'll also add a reference to our `FrontEndApp` project so we can reference it during the registration process.
+We'll also add a reference to our `FrontEndApp` and `BackEndApp` projects so we can reference it during the registration process.
 
 {{% alert color="primary" %}}
 
@@ -94,7 +96,7 @@ dotnet add reference ../FrontEndApp/
 dotnet add reference ../BackEndApp/
 ```
 
-Next, we need to configure Dapr as a resource to be loaded alongside your project. Open the `Program.cs` file in that 
+Next, we need to configure Dapr as a resource to be loaded alongside your project. Open the `AppHost.cs` file (`Program.cs` in older templates) in that 
 project within your preferred IDE. It should look similar to the following:
 
 ```csharp
@@ -106,21 +108,20 @@ builder.Build().Run();
 If you're familiar with the dependency injection approach used in ASP.NET Core projects or others utilizing the
 `Microsoft.Extensions.DependencyInjection` functionality, you'll find that this will be a familiar experience.
 
-Because we've already added a project reference to `MyApp`, we need to start by adding a reference in this configuration
-as well. Add the following before the `builder.Build().Run()` line:
+We need to start by adding both projects to this configuration. Add the following before the `builder.Build().Run()` line:
 
 ```csharp
 var backEndApp = builder
-    .AddProject<Projects.BackEndApp>("be")
+    .AddDotnetProject("be", "../BackEndApp/BackEndApp.csproj")
     .WithDaprSidecar();
 
 var frontEndApp = builder
-    .AddProject<Projects.FrontEndApp>("fe")
+    .AddDotnetProject("fe", "../FrontEndApp/FrontEndApp.csproj")
     .WithDaprSidecar();
 ```
 
-Because the project reference has been added to this solution, your project shows up as a type within the `Projects.`
-namespace for our purposes here. The name of the variable you assign the project to doesn't much matter in this tutorial
+`AddDotnetProject` takes a resource name and the path of the project file, relative to the AppHost directory. It
+requires Aspire 17. With an earlier Aspire version, use `AddProject<Projects.BackEndApp>("be")` instead. The name of the variable you assign the project to doesn't much matter in this tutorial
 but would be used if you wanted to create a reference between this project and another using Aspire's service discovery 
 functionality.
 
@@ -129,6 +130,8 @@ deployed alongside your application. This accepts a number of different options 
 the following example:
 
 ```csharp
+using CommunityToolkit.Aspire.Hosting.Dapr;
+
 DaprSidecarOptions sidecarOptions = new()
 {
     AppId = "how-dapr-identifies-your-app",
@@ -139,8 +142,7 @@ DaprSidecarOptions sidecarOptions = new()
 };
 
 builder
-    .AddProject<Projects.BackEndApp>("be")
-    .WithReference(myApp)
+    .AddDotnetProject("be", "../BackEndApp/BackEndApp.csproj")
     .WithDaprSidecar(sidecarOptions);
 ```
 

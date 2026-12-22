@@ -98,7 +98,7 @@ builder.Services.AddDaprJobsClient(); //Registers the `DaprJobsClient` to be inj
 var app = builder.Build();
 ```
 
-> `AddDaprJobsClient()` also registers the gRPC `AppCallbackAlpha` callback service and configures Kestrel for HTTP/1 + HTTP/2, enabling the sidecar to deliver job triggers over either HTTP or gRPC without any additional setup.
+> `AddDaprJobsClient()` also registers the gRPC `AppCallbackAlpha` callback service. It does not configure Kestrel. To receive job triggers over gRPC without TLS, configure an HTTP/2 listener as shown in [gRPC callbacks]({{< ref "dotnet-jobs-howto.md#grpc-callbacks" >}}).
 
 Sometimes the developer will need to configure the created client using the various configuration options detailed 
 above. This is done through an overload that passes in the `DaprJobsClientBuilder` and exposes methods for configuring
@@ -158,7 +158,7 @@ public sealed record Doodad (string Name, int Value);
 //...
 var doodad = new Doodad("Thing", 100);
 await daprJobsClient.ScheduleJobWithPayloadAsync(
-    "myJob", DaprJobSchedule.FromExpression("5 * * * *"), doodad);
+    "myJob", DaprJobSchedule.FromExpression("0 5 * * * *"), doodad);
 ```
 
 In the same vein, if you have a plain string value, you can use an overload of the same method to serialize a 

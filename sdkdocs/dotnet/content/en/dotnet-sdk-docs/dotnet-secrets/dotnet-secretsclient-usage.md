@@ -143,6 +143,8 @@ The `AddDaprSecretsManagementClient()` method returns an `IDaprSecretsManagement
 source-generator-produced registration methods. First, you need to create an appropriately decorated interface:
 
 ```cs
+using Dapr.SecretsManagement.Abstractions;
+
 [SecretStore("my-vault")]
 public partial interface IMyVaultSecrets
 {

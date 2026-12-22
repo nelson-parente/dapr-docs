@@ -15,7 +15,7 @@ builder.Services.AddDaprPubSubClient();
 builder.Services.AddHostedService<DynamicSubscriberWorker>();
 ```
 
-The worker opens a subscription to a runtime-selected topic:
+The worker injects `DaprPublishSubscribeClient`, because the `IDaprPublishSubscribeClient` interface does not have the `SubscribeAsync` method. The worker opens a subscription to a runtime-selected topic:
 
 ```csharp
 var options = new DaprSubscriptionOptions(
@@ -50,7 +50,8 @@ Dynamic subscriptions receive `TopicMessage`, so the handler is responsible for 
 ```csharp
 try
 {
-    var tenantEvent = JsonSerializer.Deserialize<TenantEvent>(message.Data.Span);
+    var tenantEvent = JsonSerializer.Deserialize<TenantEvent>(
+        message.Data.Span, new JsonSerializerOptions(JsonSerializerDefaults.Web)); // The SDK publishes camelCase JSON
     if (tenantEvent is null || string.IsNullOrWhiteSpace(tenantEvent.TenantId))
     {
         return Task.FromResult(TopicResponseAction.Drop);

@@ -32,7 +32,15 @@ In this mode Dapr initiates the gRPC call to the application's AppCallback servi
 ## Map the generated endpoint
 
 ```csharp
+using Dapr.Messaging;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// gRPC without TLS needs an HTTP/2 endpoint.
+builder.WebHost.ConfigureKestrel(options =>
+    options.ConfigureEndpointDefaults(endpoint => endpoint.Protocols = HttpProtocols.Http2));
+
 builder.Services.AddDaprMessaging();
 
 var app = builder.Build();

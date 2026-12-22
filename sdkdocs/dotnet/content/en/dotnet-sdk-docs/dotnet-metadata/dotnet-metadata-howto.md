@@ -110,10 +110,9 @@ public sealed class MetadataController(IOptionsSnapshot<DaprMetadata> metadata) 
 
 ### Use `IOptionsMonitor<DaprMetadata>`
 
-Use `IOptionsMonitor<DaprMetadata>` when your application uses configuration hot reload, or when you want to ensure
-the consumer reads the latest metadata values in case they have changed since application startup. This is the preferred
-approach when freshness matters, with the tradeoff that retrieving the current value can introduce a brief delay while
-the metadata value is loaded:
+Use `IOptionsMonitor<DaprMetadata>` when your application already uses the monitor pattern. In SDK 1.19, the package
+retrieves the metadata one time, at application startup. All three interfaces return that value until the application
+restarts. To read metadata that changed after startup, call the [metadata API]({{< ref metadata_api.md >}}):
 
 ```csharp
 using Dapr.Metadata.Abstractions;

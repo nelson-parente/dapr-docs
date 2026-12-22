@@ -475,7 +475,7 @@ Event APIs do not expose `TargetAppId` or `AllowPayloadReferences` and instead f
 
 | Event path | Outgoing policy |
 | --- | --- |
-| `context.SendEvent` | Uses the workflow host's `WritePreference`. The target instance is in the current app; local events are not forced inline. |
+| `context.SendEvent` | Uses the workflow host's `WritePreference`. The target instance is in the current app; local events are not forced inline. The Dapr 1.19 runtime [does not support `SendEvent`]({{% ref dotnet-workflow-authoring.md %}}#durable-timers-and-external-events). |
 | Client `RaiseEventAsync` | Uses the publishing client's configured `WritePreference`. The destination is determined by the sidecar endpoint configured for that client. |
 
 Under `PreferReference`, automatic event offloading is controlled by `PayloadKind.ExternalEvent` in `OffloadSites`

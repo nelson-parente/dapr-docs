@@ -23,7 +23,7 @@ Unlike `Dapr.Actors`, you do not map actor handler endpoints for the runtime to 
 {{% /alert %}}
 
 {{% alert title="Package references" color="primary" %}}
-All projects within the Dapr .NET SDK repository are referenced using relative paths. As meta-packages like `Dapr.Workflows` or `Dapr.Actors.Next` are only an artifact of the build pipeline, the individual projects in the source code refernce each of the individual projects within the repository (e.g. `Dapr.Actors.Next.SourceGenerators` or `Dapr.Actors.Next.Abstractions`). These packages are not intended to be published to NuGet and only for local SDK experimentation and development. When using this package in your own projects, whether host or test projects, it is intended that you install `Dapr.Actors.Next` from NuGet.
+All projects within the Dapr .NET SDK repository are referenced using relative paths. As meta-packages like `Dapr.Workflow` or `Dapr.Actors.Next` are only an artifact of the build pipeline, the individual projects in the source code refernce each of the individual projects within the repository (e.g. `Dapr.Actors.Next.SourceGenerators` or `Dapr.Actors.Next.Abstractions`). These packages are not intended to be published to NuGet and only for local SDK experimentation and development. When using this package in your own projects, whether host or test projects, it is intended that you install `Dapr.Actors.Next` from NuGet.
 {{% /alert %}}
 
 ## Define an actor
@@ -31,7 +31,10 @@ All projects within the Dapr .NET SDK repository are referenced using relative p
 An actor has two parts: a contract interface that derives from `IActor` and is decorated with `[GenerateActorClient]`, and an implementation that derives from `Actor` and is decorated with `[DaprActor]`.
 
 ```csharp
-using Dapr.Actors.Next;
+using Dapr.Actors.Next.Abstractions;
+using Dapr.Actors.Next.Abstractions.Attributes;
+using Dapr.Actors.Next.Abstractions.State;
+using Dapr.Actors.Next.Core.Activation;
 
 [GenerateActorClient]
 public interface ICartActor : IActor
@@ -95,10 +98,10 @@ The actor type name, not the interface, is the identity of a registered actor. M
 [GenerateActorClient]
 public interface IQueueActor : IActor { Task Enqueue(WorkItem item, CancellationToken ct = default); }
 
-[DaprActor]                                   // actor type "OrdersQueue"
+[DaprActor]                                   // actor type "OrdersQueueActor"
 public sealed class OrdersQueueActor : Actor, IQueueActor { /* ... */ }
 
-[DaprActor]                                   // actor type "EmailsQueue", same contract, different actor
+[DaprActor]                                   // actor type "EmailsQueueActor", same contract, different actor
 public sealed class EmailsQueueActor : Actor, IQueueActor { /* ... */ }
 ```
 
@@ -161,6 +164,8 @@ Actor interface methods must return `Task`, `Task<T>`, `ValueTask`, `ValueTask<T
 The only required call is `AddDaprActors`. The options delegate is optional.
 
 ```csharp
+using Dapr.Actors.Next.Abstractions.Options;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDaprActors();          // discovers and wires every [DaprActor] in this assembly
@@ -284,9 +289,9 @@ Choosing the actor type name from configuration is supported, but the name is pa
 By default the generator scans only the executing assembly. If your actors or their state upcasters live in a referenced project, opt in to reference scanning by adding the following to the host application's `.csproj`:
 
 ```xml
-<ItemGroup>
-  <CompilerVisibleProperty Include="DaprActorsScanReferences" />
-</ItemGroup>
+<PropertyGroup>
+  <DaprActorsScanReferences>true</DaprActorsScanReferences>
+</PropertyGroup>
 ```
 
 When enabled, the generator discovers and registers `[DaprActor]` types and `IActorStateUpcaster<,>` implementations from referenced assemblies as well, not just from the executing assembly. It is off by default because scanning references increases build time. Note that upcaster discovery is also subject to `EnableAutoStateMigrationRegistration`: if you have turned automatic migration registration off, the scan will not auto-register upcasters, whether they are local or in a referenced project.
@@ -304,6 +309,8 @@ Constructor injection into an actor is supported, and any injected service resol
 For example, to use the state management client inside an actor for application state stores (which are separate from the actor's own `State`), add the `Dapr.StateManagement` package, register `DaprStateManagementClient`, and inject it:
 
 ```csharp
+using Dapr.StateManagement.Extensions;
+
 builder.Services.AddDaprActors();
 builder.Services.AddDaprStateManagementClient();   // from the Dapr.StateManagement package
 ```
@@ -366,8 +373,21 @@ An analyzer (`DAPR1416`, informational) flags when an `IActorTurnFilter` appears
 Register timers and reminders from inside the actor by injecting the scheduler you need. Timers use `IActorTimerScheduler`; durable reminders use `IActorReminderScheduler`.
 
 ```csharp
-using Dapr.Actors.Next;
+using Dapr.Actors.Next.Abstractions;
+using Dapr.Actors.Next.Abstractions.Attributes;
+using Dapr.Actors.Next.Abstractions.State;
+using Dapr.Actors.Next.Core.Activation;
 using Dapr.Actors.Next.Core.Timers;
+
+[GenerateActorClient]
+public interface ICartActor : IActor
+{
+    Task AddItem(CartItem item, CancellationToken ct = default);
+
+    // Timer and reminder callbacks must be on the actor interface.
+    Task RefreshPrices(string sku, CancellationToken ct = default);
+    Task AbandonCart(CancellationToken ct = default);
+}
 
 [DaprActor("Cart")]
 public sealed class CartActor(
@@ -411,7 +431,7 @@ public sealed class CartActor(
             actorId: Id,
             name: nameof(AbandonCart),
             dueTime: TimeSpan.FromMinutes(30),
-            period: TimeSpan.Zero,
+            period: TimeSpan.FromMinutes(30),
             arguments: Array.Empty<byte>(),
             ttl: TimeSpan.FromDays(1),
             overwrite: true,
@@ -427,6 +447,9 @@ public sealed class CartActor(
     {
         var cart = await State.GetOrCreateAsync("cart", () => new CartState(), ct);
         cart.Value.Abandoned = true;
+
+        // One-shot: cancel the reminder after its first firing.
+        await reminders.CancelAsync("Cart", Id, nameof(AbandonCart), ct);
     }
 }
 ```
@@ -447,7 +470,7 @@ For timers, `dueTime` controls the first firing. If you omit `period`, or set it
 await timers.CancelAsync("Cart", Id, "refresh-prices-periodic", ct);
 ```
 
-For reminders, `dueTime` controls the first firing and `period` controls repeat firing; use `TimeSpan.Zero` for a one-shot reminder. `ttl` is optional and limits how long the reminder can live. `overwrite` controls whether registering an existing reminder name replaces the previous registration; Dapr defaults this to overwrite, and setting `overwrite: false` lets duplicate registration fail instead. Cancel a durable reminder with the same actor type, actor id, and name:
+For reminders, `dueTime` controls the first firing and `period` controls repeat firing. Always set a positive `period`: in SDK 1.19, a reminder with `TimeSpan.Zero` fires continuously instead of once (see [dapr/dotnet-sdk#1981](https://github.com/dapr/dotnet-sdk/issues/1981)). For a one-shot reminder, cancel the reminder in its callback, as `AbandonCart` does above. `ttl` is optional and limits how long the reminder can live. `overwrite` controls whether registering an existing reminder name replaces the previous registration; Dapr defaults this to overwrite, and setting `overwrite: false` lets duplicate registration fail instead. Cancel a durable reminder with the same actor type, actor id, and name:
 
 ```csharp
 await reminders.CancelAsync("Cart", Id, nameof(AbandonCart), ct);
@@ -459,7 +482,7 @@ Timer and reminder callbacks are independent actor turns, not reentrant continua
 
 ### Inspect and manage registrations
 
-SDK `1.19.0` or later also exposes timer/reminder inspection and reminder bulk cancellation:
+SDK `1.19.0` or later also exposes timer/reminder inspection and reminder bulk cancellation. Timer inspection (`timers.GetAsync` and `timers.ListAsync`) also needs Dapr runtime `1.19` or later:
 
 ```csharp
 var timer = await timers.GetAsync("Cart", Id, "refresh-prices-periodic", ct);
@@ -491,7 +514,7 @@ Supply `failurePolicy` when registering a reminder to override the runtime defau
 await reminders.ScheduleAsync(
     "Cart", Id, nameof(AbandonCart),
     dueTime: TimeSpan.FromMinutes(30),
-    period: TimeSpan.Zero,
+    period: TimeSpan.FromMinutes(30),
     arguments: Array.Empty<byte>(),
     overwrite: true,
     failurePolicy: new ActorReminderFailurePolicy.Constant(TimeSpan.FromSeconds(10))
@@ -632,7 +655,7 @@ await cart.AddItem(item);   // placement routes it to wherever "CartActor" lives
 What makes this work across app boundaries is only how you share the contract:
 
 - Put the actor contract interface, with its `[GenerateActorClient]` attribute, in a shared assembly that both apps reference. Because the attribute travels with the interface, the calling app's own build generates the client proxy from it, even though that app has no implementation.
-- The hosting app references the implementation and calls `AddDaprActors()`.
+- The hosting app calls `AddDaprActors()`. Put the implementation in a class library that references the contract assembly, reference that library from the hosting app, and set `DaprActorsScanReferences` to `true` in the hosting app (see [Cross-assembly discovery](#cross-assembly-discovery)). In SDK 1.19, the generator does not host an actor, and gives no error, if the actor is in the host project but its contract is in a different assembly.
 - The calling app references only the contract; it does not host the actor and does not need `EnableAutoActorRegistration`.
 
 Because serialization is the same `IDaprSerializer` path on both sides and not tied to the proxy, the strongly-typed proxy works for cross-app calls too, which the old remoting proxy did not.

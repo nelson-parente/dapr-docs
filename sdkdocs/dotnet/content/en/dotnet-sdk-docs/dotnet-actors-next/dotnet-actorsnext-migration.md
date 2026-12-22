@@ -47,8 +47,8 @@ Because both SDKs address actors by the same type name and are wire-compatible w
 | Options                              | `ActorRuntimeOptions` / `ActorReentrancyConfig` | `DaprActorsOptions` (options pattern)                                     |
 | DI                                   | Scope-per-activation via the AspNetCore DI activator; ctor takes `ActorHost` | Per-activation scope; plain constructor injection                         |
 | Testing                              | Integration tests against a sidecar | In-memory deterministic runtime (own page)                                |
-| One interface, many actor types      | Not practical | Supported                                                                 |
-| One actor type, many interfaces      | Not supported | Supported                                                                 |
+| One interface, many actor types      | Supported | Supported                                                                 |
+| One actor type, many interfaces      | Supported | Supported                                                                 |
 | Multi-parameter non-remoting methods | Not possible (single payload arg) | Supported                                                                 |
 
 ## Packages and hosting
@@ -123,7 +123,7 @@ builder.Services.AddDaprActors();
 You can still register a type under an explicit name (for example, sourced from configuration) with `options.Actors.RegisterActor<T>(name)`, and you can turn automatic hosting off with `EnableAutoActorRegistration = false` in the registration options to build a gateway that calls actors without hosting any. Those are covered under [Controlling automatic registration]({{< ref "dotnet-actorsnext-howto.md#controlling-automatic-registration" >}}).
 
 {{% alert title="If actors live in a referenced project, opt in to reference scanning" color="warning" %}}
-By default, the generator scans only the executing assembly. If your `[DaprActor]` types (or state upcasters) live in a class library the host references, add `<CompilerVisibleProperty Include="DaprActorsScanReferences" />` to the host `.csproj` so they are discovered. This better facilitates those that want to colocate actor types in a shared project and then reference them specifically in their apps. Especially if your app doesn't intend to host all possible discoverable actor types, you should set `EnableAutoActorRegistration` to false and manually register them yourself. See [Cross-assembly discovery]({{< ref "dotnet-actorsnext-howto.md#cross-assembly-discovery" >}}).
+By default, the generator scans only the executing assembly. If your `[DaprActor]` types (or state upcasters) live in a class library the host references, set `<DaprActorsScanReferences>true</DaprActorsScanReferences>` in a `<PropertyGroup>` of the host `.csproj` so they are discovered. This better facilitates those that want to colocate actor types in a shared project and then reference them specifically in their apps. Especially if your app doesn't intend to host all possible discoverable actor types, you should set `EnableAutoActorRegistration` to false and manually register them yourself. See [Cross-assembly discovery]({{< ref "dotnet-actorsnext-howto.md#cross-assembly-discovery" >}}).
 {{% /alert %}}
 
 ## Defining an actor
@@ -160,7 +160,10 @@ public class CartActor : Actor, ICartActor
 
 ```csharp
 // After
-using Dapr.Actors.Next;
+using Dapr.Actors.Next.Abstractions;
+using Dapr.Actors.Next.Abstractions.Attributes;
+using Dapr.Actors.Next.Abstractions.State;
+using Dapr.Actors.Next.Core.Activation;
 
 [GenerateActorClient]                          // required marker on the contract
 public interface ICartActor : IActor
@@ -271,11 +274,11 @@ Under `Dapr.Actors`, the remoting proxy used the Data Contract Serializer for **
 
 ```csharp
 // Before — remoting (DataContract, .NET-to-.NET only)
-var cart = ActorProxy.Create<ICartActor>(ActorId.Create(userId), "CartActor");
+var cart = ActorProxy.Create<ICartActor>(new ActorId(userId), "CartActor");
 await cart.AddItem(item);
 
 // Before — non-remoting (JSON, cross-app; single payload argument)
-var cart = ActorProxy.Create(ActorId.Create(userId), "CartActor");
+var cart = ActorProxy.Create(new ActorId(userId), "CartActor");
 await cart.InvokeMethodAsync<CartItem>("AddItem", item);
 var summary = await cart.InvokeMethodAsync<CartSummary>("GetSummary");
 ```
@@ -323,6 +326,7 @@ public Task RefreshPrices(byte[] data) { … }   // 0 or 1 param, must return Ta
 
 ```csharp
 // After — inject the scheduler; route to a named operation with a typed argument
+// ICartActor must declare RefreshPrices, or the callback is not dispatched.
 [DaprActor("Cart")]
 public sealed class CartActor(ActorActivationContext context, IActorTimerScheduler timers)
     : Actor, ICartActor
@@ -366,7 +370,7 @@ public class CartActor : Actor, ICartActor, IRemindable
             reminderName: "abandon-cart",
             state: Array.Empty<byte>(),
             dueTime: TimeSpan.FromMinutes(30),
-            period: TimeSpan.Zero);
+            period: TimeSpan.FromMilliseconds(-1));   // one-shot
     }
 
     public async Task ReceiveReminderAsync(string reminderName, byte[] state, TimeSpan dueTime, TimeSpan period)
@@ -385,6 +389,7 @@ public class CartActor : Actor, ICartActor, IRemindable
 
 ```csharp
 // After — schedule through the injected scheduler; the reminder name IS the operation
+// ICartActor must declare AbandonCart, or the callback is not dispatched.
 [DaprActor("Cart")]
 public sealed class CartActor(ActorActivationContext context, IActorReminderScheduler reminders)
     : Actor, ICartActor
@@ -399,7 +404,7 @@ public sealed class CartActor(ActorActivationContext context, IActorReminderSche
             actorId: Id,
             name: nameof(AbandonCart),   // the reminder name routes to this method
             dueTime: TimeSpan.FromMinutes(30),
-            period: TimeSpan.Zero,
+            period: TimeSpan.FromMinutes(30),
             arguments: Array.Empty<byte>(),
             ttl: TimeSpan.FromDays(1),
             overwrite: true,
@@ -410,6 +415,9 @@ public sealed class CartActor(ActorActivationContext context, IActorReminderSche
     {
         var cart = await State.GetOrCreateAsync("cart", () => new CartState(), ct);
         cart.Value.Abandoned = true;   // no IRemindable, no switch, no explicit save
+
+        // One-shot: cancel the reminder after its first firing.
+        await reminders.CancelAsync("Cart", Id, nameof(AbandonCart), ct);
     }
 }
 ```
@@ -418,6 +426,7 @@ How this changed and what to watch for:
 
 - There is no `IRemindable`. Delete the interface and the central `ReceiveReminderAsync` switch; each reminder targets its own method.
 - The reminder `name` is both the durable reminder identity **and** the operation routed on callback. Choose a stable name and do not rename it casually. If you rename the method, already-registered reminders keep calling the old operation name until they are re-registered or cancelled.
+- A one-shot reminder needs a positive `period` and a cancel in its callback. The SDK rejects a negative `period`, and in SDK 1.19 a reminder with `TimeSpan.Zero` fires continuously (see [dapr/dotnet-sdk#1981](https://github.com/dapr/dotnet-sdk/issues/1981)).
 - Reminder payloads use the same overload pattern as timers: pass a typed value to serialize through the actor wire serializer, or pass `byte[]` when you have already serialized the payload yourself.
 - `overwrite` controls whether re-registering an existing name replaces the prior registration; Dapr defaults to overwrite, and `overwrite: false` lets a duplicate registration fail instead.
 - Durability is unchanged: reminders survive deactivation and restart and are delivered by the Dapr scheduler.
@@ -467,7 +476,7 @@ This is less a migration step than an opportunity. On `Dapr.Actors`, exercising 
 
 ## Limits that are lifted
 
-Three constraints you may have designed around in `Dapr.Actors` are gone. You do not have to use these, but knowing they exist can simplify a migration and remove old workarounds.
+You do not have to use these features, but knowing they exist can simplify a migration and remove old workarounds. The first removes a constraint of `Dapr.Actors`. The other two also work with the `Dapr.Actors` remoting proxy, so you can keep these designs when you migrate.
 
 **Multiple parameters on a JSON-invoked method.** The old non-remoting path took a single payload argument (`InvokeMethodAsync<TRequest, TResponse>(method, data)`), so multi-argument operations had to be packed into a wrapper type to be callable that way. In `Dapr.Actors.Next` there is no non-remoting/remoting distinction, and a strongly-typed method may take multiple parameters directly.
 
@@ -508,7 +517,7 @@ See [One interface can back several actor types]({{< ref "dotnet-actorsnext-howt
 
 1. **Confirm the runtime is on 1.18+** everywhere the actor will run.
 2. **Pick one actor type** to move first — ideally one with modest state and few callers.
-3. **Create the contract with `[GenerateActorClient]`.** If callers live in other apps, put the interface in a shared assembly both reference.
+3. **Create the contract with `[GenerateActorClient]`.** If callers live in other apps, put the interface in a shared assembly both reference, and follow the project layout in [Call an actor in another Dapr app]({{< ref "dotnet-actorsnext-howto.md#call-an-actor-in-another-dapr-app" >}}).
 4. **Rewrite the implementation**: `[DaprActor]`, inject `ActorActivationContext`, override `Id`/`State`, translate `StateManager` calls to `State`, convert timers to `IActorTimerScheduler`, convert reminders to `IActorReminderScheduler` + named methods, drop `IRemindable`, and keep `SaveStateAsync` only where you need a mid-turn durable write.
 5. **Verify state readability** with a test that seeds an old-shaped value and reads it under the new code; introduce an upcaster if the shape changed.
 6. **Move the callers** of that type to `IActorProxyFactory` so the call and the actor share one serialization format, avoiding a remoting/JSON straddle.

@@ -10,7 +10,11 @@ The [routing example](https://github.com/dapr/dotnet-sdk/tree/master/examples/Me
 
 ## Add CEL matching rules
 
-`Match` is evaluated against the CloudEvent. `Priority` controls rule ordering, with lower values evaluated first:
+{{% alert title="Warning" color="warning" %}}
+In SDK 1.19, `Match` and `Priority` do not filter messages. Streaming and programmatic subscriptions ignore both properties, and an HTTP subscription sends every message to the handler. In this example, each handler receives the correct messages because each handler subscribes to its own topic. To handle different message types on one topic, use one handler and branch on the message content.
+{{% /alert %}}
+
+`Match` declares a rule for the CloudEvent. `Priority` declares the rule order, with lower values first:
 
 ```csharp
 [DaprTopic(
@@ -62,7 +66,7 @@ Messages can reach the dead-letter topic after a handler returns `Drop` or after
 
 The unit tests invoke each handler directly and cover an express shipment, an invalid weight, an international destination, a standard fallback, and a dead-letter message. These tests prove business decisions without pretending to validate CEL evaluation.
 
-The integration tests are the place to validate the generated subscription manifest, CEL evaluation, priority ordering, and dead-letter forwarding against a real Dapr sidecar and broker.
+The integration tests are the place to validate the generated subscription manifest and dead-letter forwarding against a real Dapr sidecar and broker.
 
 ```powershell
 dotnet test examples\Messaging\03-RoutingAndDeadLetter\Routing.Example03.Tests\Routing.Example03.Tests.csproj

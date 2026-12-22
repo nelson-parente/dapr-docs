@@ -43,7 +43,7 @@ using Xunit;
 
 public class BankActorTests
 {
-    private readonly ActorHost _host = new(ActorTypeName: "BankActor");
+    private readonly ActorHost _host = ActorHost.CreateForTest<BankActor>();
 
     [Fact]
     public async Task NewActor_HasZeroBalance()
@@ -81,9 +81,11 @@ public class BankActorTests
 
 > **Tip:** Each test creates a fresh actor instance, so state does not leak between tests.
 
+> **Note:** A host from `ActorHost.CreateForTest` has no state provider. If your actor calls `StateManager`, supply a mock as shown in the next section. Without it, the call throws an `InvalidOperationException`.
+
 ## Mocking StateManager
 
-When your actor's constructor accepts `IActorStateManager` via dependency injection, use a mock framework:
+Add a constructor to your actor that accepts an `IActorStateManager` and assigns it to the base class `StateManager` property. Then use a mock framework:
 
 ```csharp
 using Moq;
@@ -92,7 +94,7 @@ using Moq;
 public async Task Deposit_SavesState()
 {
     var mockState = new Mock<IActorStateManager>();
-    var host = new ActorHost(ActorTypeName: "Test");
+    var host = ActorHost.CreateForTest<BankActor>();
     var actor = new BankActor(host, mockState.Object);
 
     await actor.DepositAsync(100m);
@@ -102,8 +104,6 @@ public async Task Deposit_SavesState()
         Times.Once);
 }
 ```
-
-If your actor uses the base class `StateManager` property directly, test state persistence via `TrySaveStateAsync()` or verify behavior through public methods.
 
 ## Mocking cross-actor calls
 
@@ -140,33 +140,36 @@ public async Task PlaceOrder_WithdrawsFromBank()
     var mockFactory = new Mock<IActorProxyFactory>();
     mockFactory
         .Setup(f => f.CreateActorProxy<IBankActor>(
-            It.IsAny<ActorId>(), "BankActor"))
+            It.IsAny<ActorId>(), "BankActor", It.IsAny<ActorProxyOptions>()))
         .Returns(mockBank.Object);
 
-    var host = new ActorHost(ActorTypeName: "Test");
+    var host = ActorHost.CreateForTest<OrderActor>();
     var actor = new OrderActor(host, mockFactory.Object);
 
-    await actor.PlaceOrderAsync(new Order { Amount = 50m });
+    await actor.PlaceOrderAsync(new Order { CustomerId = "customer-1", Amount = 50m });
 
-    mockBank.Verify(b => b.WithdrawAsync(50m, default), Times.Once);
+    mockBank.Verify(b => b.WithdrawAsync(50m), Times.Once);
 }
 ```
 
 ## Testing timers and reminders
 
-Test that your actor registers timers and reminders correctly on activation:
+Test that your actor registers timers and reminders correctly. Pass a mock `ActorTimerManager` to the host:
 
 ```csharp
 [Fact]
-public async Task OnActivate_RegistersReminder()
+public async Task RegisterReminder_RegistersReminder()
 {
-    var host = new ActorHost(ActorTypeName: "Test");
+    var timerManager = new Mock<ActorTimerManager>();
+    var host = ActorHost.CreateForTest<MyActor>(
+        new ActorTestOptions { TimerManager = timerManager.Object });
     var actor = new MyActor(host);
 
-    await actor.OnActivateAsync();
+    await actor.RegisterReminder();
 
-    // Assert reminder registration behavior
-    // (verify via mock IActorReminderManager if injected)
+    timerManager.Verify(
+        t => t.RegisterReminderAsync(It.Is<ActorReminder>(r => r.Name == "MyReminder")),
+        Times.Once);
 }
 ```
 
@@ -174,26 +177,35 @@ public async Task OnActivate_RegistersReminder()
 
 ## Integration testing with Dapr
 
-For full integration with the actor runtime, use the Dapr sidecar:
+For full integration with the actor runtime, use the Dapr sidecar. The [`Dapr.Testcontainers`]({{% ref dotnet-guidance-testcontainers.md %}}) package starts the sidecar and the services that actors need:
 
 ```csharp
-[Collection("Dapr")]
+using Dapr.Testcontainers.Common;
+using Dapr.Testcontainers.Harnesses;
+
 public class ActorIntegrationTests
 {
-    private readonly DaprContainer _dapr;
-
-    public ActorIntegrationTests()
-    {
-        _dapr = new DaprBuilder()
-            .WithAppPort(5001)
-            .Build();
-        _dapr.StartAsync().GetAwaiter().GetResult();
-    }
-
     [Fact]
     public async Task Actor_RetainsStateAcrossCalls()
     {
-        var proxy = ActorProxy.Create<IBankActor>(
+        var componentsDir = TestDirectoryManager.CreateTestDirectory("actor-components");
+
+        await using var environment = await DaprTestEnvironment.CreateWithPooledNetworkAsync(needsActorState: true);
+        await environment.StartAsync();
+
+        var harness = new DaprHarnessBuilder(componentsDir)
+            .WithEnvironment(environment)
+            .BuildActors();
+
+        await using var testApp = await DaprHarnessBuilder.ForHarness(harness)
+            .ConfigureServices(builder => builder.Services.AddActors(options =>
+                options.Actors.RegisterActor<BankActor>()))
+            .ConfigureApp(app => app.MapActorsHandlers())
+            .BuildAndStartAsync();
+
+        // The proxy factory from the test app uses the port of the test sidecar.
+        var proxyFactory = testApp.GetRequiredService<IActorProxyFactory>();
+        var proxy = proxyFactory.CreateActorProxy<IBankActor>(
             new ActorId("test-123"), "BankActor");
 
         await proxy.DepositAsync(50m);
@@ -218,4 +230,4 @@ public class ActorIntegrationTests
 
 - [Dapr Actors overview]({{% ref dotnet-actors-usage.md %}})
 - [Dapr Actors how-to guide]({{% ref dotnet-actors-howto.md %}})
-- [Actor samples on GitHub](https://github.com/dapr/dotnet-sdk/tree/main/examples/Actor)
+- [Actor samples on GitHub](https://github.com/dapr/dotnet-sdk/tree/master/examples/Actor)

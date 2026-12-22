@@ -43,7 +43,7 @@ Topic subscribers implement the strongly-typed `ITopicHandler<TMessage>` interfa
 
 {{% alert title="Analyzer Validation" color="primary" %}}
 - **`DAPR1611` (Error)**: If a class decorated with `[DaprTopic]` does not implement `ITopicHandler<TMessage>` or `ITopicHandler<TMessage, TResult>`, `DAPR1611` triggers a build error.
-- **`DAPR1612` (Warning)**: If a handler's message type is not registered in a source-generated `JsonSerializerContext` during Native AOT compilation, `DAPR1612` warns that AOT deserialization may fail.
+- **`DAPR1612` (Warning)**: If a handler's message type is not registered in a source-generated `JsonSerializerContext`, `DAPR1612` warns that AOT deserialization may fail. The warning also appears in builds that do not use Native AOT.
 {{% /alert %}}
 
 {{% alert title="Dapr pub/sub delivery protocol" color="primary" %}}
@@ -108,10 +108,10 @@ public async Task<TopicResponseAction> HandleAsync(Order message, TopicContext c
     var pubsubName = context.PubsubName;       // Name of the Dapr pub/sub component
     var topicName = context.TopicName;         // Name of the topic
     var messageId = context.MessageId;         // Unique message identifier
-    var metadata = context.Metadata;           // Additional component-specific metadata
-    var headers = context.Headers;             // CloudEvent headers forwarded with the delivery
-    var rawBytes = context.RawPayload;         // Raw payload bytes (when EnableRawPayload is true)
-    var cloudEvent = context.CloudEvent;       // Strongly-typed CloudEvent envelope
+    var metadata = context.Metadata;           // Not populated by the SDK in 1.19
+    var headers = context.Headers;             // CloudEvent attributes: id, source, type, specversion, datacontenttype, topic, pubsubname
+    var rawBytes = context.RawPayload;         // Payload bytes passed to the deserializer
+    var cloudEvent = context.CloudEvent;       // Not populated by the SDK in 1.19: use Headers
     
     return TopicResponseAction.Success;
 }
@@ -165,19 +165,19 @@ Not all properties on `[DaprTopic]` are relevant to every delivery mode. The tab
 | `TopicName` | Name of the topic | **Required** | **Required** | **Required** |
 | `Delivery` | Delivery mode (`Streaming`, `Programmatic`, `Http`) | Optional (Default) | Optional | Optional |
 | `Route` | Target HTTP path for event dispatching | *Ignored* | *Ignored* | **Applicable** |
-| `Match` | CEL expression for content-based routing | *Ignored* | **Applicable** | **Applicable** |
-| `Priority` | Priority order for matching CEL rules | *Ignored* | **Applicable** | **Applicable** |
+| `Match` | CEL expression for content-based routing | *Ignored* | *Ignored* | *No filtering in SDK 1.19* |
+| `Priority` | Priority order for matching CEL rules | *Ignored* | *Ignored* | *No filtering in SDK 1.19* |
 | `DeadLetterTopic` | Fallback topic for dropped/failed messages | **Applicable** | **Applicable** | **Applicable** |
-| `EnableRawPayload` | Forward raw bytes without CloudEvent parsing | **Applicable** | **Applicable** | **Applicable** |
-| `BulkSubscribe` | Enable batch message delivery | *Ignored* | **Applicable** | **Applicable** |
-| `MaxMessagesCount` | Maximum batch size for bulk subscriptions | *Ignored* | **Applicable** | **Applicable** |
-| `MaxAwaitDurationMs` | Maximum wait duration (ms) for batch assembly | *Ignored* | **Applicable** | **Applicable** |
+| `EnableRawPayload` | Forward raw bytes without CloudEvent parsing | *Ignored* | *Ignored* | **Applicable** |
+| `BulkSubscribe` | Enable batch message delivery | *Ignored* | *Ignored* | **Applicable** |
+| `MaxMessagesCount` | Maximum batch size for bulk subscriptions | *Ignored* | *Ignored* | **Applicable** |
+| `MaxAwaitDurationMs` | Maximum wait duration (ms) for batch assembly | *Ignored* | *Ignored* | **Applicable** |
 | `MetadataKeys` | Keys linking `[DaprTopicMetadata]` to this topic | **Applicable** | **Applicable** | **Applicable** |
 
 {{% alert title="Property scope rules & analyzer validation" color="primary" %}}
 - **`Route`**: Only used when `Delivery = DeliveryMode.Http`. In `Streaming` and `Programmatic` modes, events are delivered directly over gRPC streams or gRPC services rather than HTTP routes, so setting `Route` has no effect.
-- **Routing Rules (`Match` / `Priority`)**: CEL rule evaluation is handled by the Dapr runtime when pushing events via `Programmatic` (gRPC) or `Http`. In `Streaming` mode, the client initiates the stream directly for the topic without server-side HTTP/gRPC routing rules.
-- **Bulk Subscriptions (`BulkSubscribe`, `MaxMessagesCount`, `MaxAwaitDurationMs`)**: Configures server-side batch aggregation when Dapr pushes events via `Programmatic` or `Http`.
+- **Routing Rules (`Match` / `Priority`)**: The SDK sends CEL rules to the Dapr runtime only in `Http` mode, and in SDK 1.19 those rules do not filter messages. See [Content-based routing with CEL](#content-based-routing-with-cel).
+- **Bulk Subscriptions (`BulkSubscribe`, `MaxMessagesCount`, `MaxAwaitDurationMs`)**: Configures server-side batch aggregation when Dapr pushes events via `Http`. In SDK 1.19, the SDK does not send these settings to Dapr in `Programmatic` mode.
 - **Compile-time property validation (`DAPR1616` & `DAPR1617`)**: Roslyn analyzers inspect `[DaprTopic]` configurations at build time. `DAPR1616` warns if you opt into a feature (like `BulkSubscribe = true`) without setting required companion properties (`MaxMessagesCount`, `MaxAwaitDurationMs`). `DAPR1617` warns if you populate properties that are ignored for the selected delivery mode or feature set (such as setting `Route` or `Match` on non-HTTP topics).
 {{% /alert %}}
 
@@ -200,7 +200,8 @@ Not all properties on `[DaprTopic]` are relevant to every delivery mode. The tab
    - The Dapr sidecar pushes messages to your application's `AppCallback` gRPC service.
    - Subscriptions are discovered automatically at startup via `ListTopicSubscriptions` and invoked via `OnTopicEvent`.
    - Requires calling `app.MapDaprMessaging()` on the endpoint pipeline.
-   - Supports CEL routing rules (`Match`, `Priority`) and `BulkSubscribe`. Ignores `Route`.
+   - Requires an HTTP/2 app port and `--app-protocol grpc`.
+   - Ignores `Route`, `Match`, `Priority`, `EnableRawPayload`, and `BulkSubscribe`.
 
    ```csharp
    [DaprTopic("pubsub", "orders", Delivery = DeliveryMode.Programmatic)]
@@ -225,22 +226,36 @@ Not all properties on `[DaprTopic]` are relevant to every delivery mode. The tab
 
 ### Content-based routing with CEL
 
-You can filter and route messages based on Common Expression Language (CEL) expressions using the `Match` and `Priority` properties:
+The `Match` and `Priority` properties hold Common Expression Language (CEL) rules. In SDK 1.19, do not use them to filter or route messages:
+
+- `Streaming` and `Programmatic` modes ignore the rules.
+- In `Http` mode, the rule and the default route use the same path, so the handler receives every message.
+- Two handlers with the same pub/sub component, topic, and delivery mode cause build error `DAPR1603`.
+
+Use one handler for the topic, and branch on the message content or on the CloudEvent type:
 
 ```csharp
-[DaprTopic("pubsub", "orders", Delivery = DeliveryMode.Http,
-    Match = "event.type == \"priority\"", Priority = 1)]
-public sealed class PriorityOrderHandler : ITopicHandler<Order> { /* ... */ }
+[DaprTopic("pubsub", "orders")]
+public sealed class OrderRouter : ITopicHandler<Order>
+{
+    public Task<TopicResponseAction> HandleAsync(Order message, TopicContext context, CancellationToken cancellationToken) =>
+        context.Headers.TryGetValue("type", out var type) && type == "priority"
+            ? HandlePriorityAsync(message, cancellationToken)
+            : HandleStandardAsync(message, cancellationToken);
 
-[DaprTopic("pubsub", "orders", Delivery = DeliveryMode.Http, Priority = 2)]
-public sealed class StandardOrderHandler : ITopicHandler<Order> { /* ... */ }
+    private static Task<TopicResponseAction> HandlePriorityAsync(Order order, CancellationToken cancellationToken) =>
+        Task.FromResult(TopicResponseAction.Success); // Process a priority order
+
+    private static Task<TopicResponseAction> HandleStandardAsync(Order order, CancellationToken cancellationToken) =>
+        Task.FromResult(TopicResponseAction.Success); // Process a standard order
+}
 ```
 
 ### Dead-letter topics and bulk subscription
 
 - **Dead-letter topic**: Set `DeadLetterTopic = "orders-dlq"` to route dropped messages to a dead-letter queue.
-- **Bulk subscription**: Select HTTP or programmatic delivery and set `BulkSubscribe = true`, `MaxMessagesCount`, and `MaxAwaitDurationMs` to receive batches of messages.
-- **Raw payloads**: Set `EnableRawPayload = true` to receive the unparsed event payload without CloudEvent envelope parsing.
+- **Bulk subscription**: Select HTTP delivery and set `BulkSubscribe = true`, `MaxMessagesCount`, and `MaxAwaitDurationMs` to receive batches of messages. In SDK 1.19, a bulk handler receives the full CloudEvent envelope, not only its `data` (see [Bulk subscribing]({{< ref "dotnet-messaging-pubsub-usage.md#bulk-subscribing" >}})).
+- **Raw payloads**: In HTTP mode, set `EnableRawPayload = true` to receive the unparsed event payload without CloudEvent envelope parsing. In streaming and programmatic modes, set the `rawPayload` metadata key as shown below. The payload must be JSON, because the SDK always deserializes it. If the publisher sent a CloudEvent, the payload is the full envelope.
 
 ### Topic metadata with `[DaprTopicMetadata]`
 
@@ -249,7 +264,7 @@ You can attach key-value metadata to your topic subscription using the `[DaprTop
 ```csharp
 [DaprTopic("pubsub", "orders", MetadataKeys = ["rawPayload"])]
 [DaprTopicMetadata("rawPayload", "true")]
-public sealed class RawOrderHandler : ITopicHandler<byte[]> { /* ... */ }
+public sealed class RawOrderHandler : ITopicHandler<JsonElement> { /* ... */ }
 ```
 
 ### Handling multiple topics on a single handler
@@ -359,7 +374,7 @@ await ((IDaprSubscription)subscription).Completion;
 | --- | --- | --- | --- |
 | `DAPR1610` | Duplicate topic with conflicting delivery modes | **Warning** | Triggered when the same `(pubsubName, topicName)` is configured with different `DeliveryMode` values across `[DaprTopic]` attributes. |
 | `DAPR1611` | Handler must implement `ITopicHandler<T>` | **Error** | Triggered when `[DaprTopic]` is placed on a class that does not implement `ITopicHandler<TMessage>` or `ITopicHandler<TMessage, TResult>`. |
-| `DAPR1612` | Message type not registered in `JsonSerializerContext` | **Warning** | Warns when a message type is not covered by `[JsonSerializable]` in a Native AOT compilation. |
+| `DAPR1612` | Message type not registered in `JsonSerializerContext` | **Warning** | Warns when a message type is not covered by `[JsonSerializable]`. The warning appears in all builds, not only Native AOT builds. |
 | `DAPR1613` | Map endpoints for programmatic subscriptions | **Warning** | Warns when programmatic subscriptions are configured without `app.MapDaprAppCallback()` or `app.MapDaprMessaging()`. Includes an automated Code Fix. |
 | `DAPR1614` | Do not call `DaprMessagingRegistration` directly | **Warning** | Warns when `DaprMessagingRegistration` is called directly from application code instead of calling `services.AddDaprMessaging()`. |
 | `DAPR1615` | Remove unused subscriber registration | **Warning** | Warns when subscriber registration or endpoint mapping is present without matching HTTP or programmatic topic subscribers. |

@@ -36,7 +36,8 @@ public sealed record ExpireAuction;
 public enum BidResult { Accepted, TooLow, Closed }
 
 [DaprActor("Auction")]
-public sealed class AuctionActor(ActorActivationContext context, IActorTimerScheduler timers) : StateMachineActor<AuctionState, AuctionData>, IAuctionActor(context, timers, "Auction", AuctionData.Empty)
+public sealed class AuctionActor(ActorActivationContext context, IActorTimerScheduler timers)
+    : StateMachineActor<AuctionState, AuctionData>(context, timers, "Auction", AuctionData.Empty), IAuctionActor
 {
     private static readonly TimeSpan SoftClose = TimeSpan.FromSeconds(30);
 

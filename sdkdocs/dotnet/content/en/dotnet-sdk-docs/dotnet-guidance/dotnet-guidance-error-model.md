@@ -8,11 +8,17 @@ description: Learn how to use the richer error model in the .NET SDK.
 
 The Dapr .NET SDK supports the richer error model, implemented by the Dapr runtime. This model provides a way for applications to enrich their errors with added context,
 allowing consumers of the application to better understand the issue and resolve it faster. You can read more about the richer error model [here](https://google.aip.dev/193), and you
-can find the Dapr proto file implementing these errors [here](https://github.com/googleapis/googleapis/blob/master/google/rpc/error_details.proto").
+can find the Dapr proto file implementing these errors [here](https://github.com/googleapis/googleapis/blob/master/google/rpc/error_details.proto).
 
 The Dapr .NET SDK implements all details supported by the Dapr runtime, implemented in the `Dapr.Common.Exceptions` namespace, and is accessible through
 the `DaprException` extension method `TryGetExtendedErrorInfo`. Currently, this detail extraction is only supported for 
 `RpcException`s where the details are present.
+
+{{% alert title="Known limitation in SDK 1.19" color="warning" %}}
+SDK 1.19 does not recognize the detail types that the Dapr runtime sends. `Code` and `Message` are correct, but each
+detail is a `DaprUnknownDetail` that contains only the `TypeUrl`. For example, the SDK does not return a
+`DaprErrorInfoDetail` with the `Reason` and `Domain` values.
+{{% /alert %}}
 
 ```csharp
 // Example usage of ExtendedErrorInfo
@@ -31,14 +37,14 @@ catch (DaprException daprEx)
         foreach (DaprExtendedErrorDetail detail in errorInfo.Details)
         {
             Console.WriteLine(detail.ErrorType);
-            switch (detail.ErrorType)
+            switch (detail)
             {
-                case ExtendedErrorType.ErrorInfo:
-                    Console.WriteLine(detail.Reason);
-                    Console.WriteLine(detail.Domain);
+                case DaprErrorInfoDetail errorInfoDetail:
+                    Console.WriteLine(errorInfoDetail.Reason);
+                    Console.WriteLine(errorInfoDetail.Domain);
                     break;
-                default:
-                    Console.WriteLine(detail.TypeUrl);
+                case DaprUnknownDetail unknownDetail:
+                    Console.WriteLine(unknownDetail.TypeUrl);
                     break;
             }
         }
@@ -80,7 +86,7 @@ All details implement the abstract `DaprExtendedErrorDetail` and have an associa
 ## RetryInfo
 
 Information notifying the client how long to wait before they should retry. Provides a `DaprRetryDelay` with the properties 
-`Second` (offset in seconds) and `Nano` (offset in nanoseconds).
+`Seconds` (offset in seconds) and `Nanos` (offset in nanoseconds).
 
 ## DebugInfo
 

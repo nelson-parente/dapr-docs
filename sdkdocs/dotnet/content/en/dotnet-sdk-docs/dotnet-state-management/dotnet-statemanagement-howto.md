@@ -387,7 +387,8 @@ mockClient
         "statestore", "my-widget", null, null, default))
     .ReturnsAsync(new Widget("medium", "blue"));
 
-var service = new WidgetService(mockClient.Object);
+// Pass mockClient.Object to a class that takes a DaprStateManagementClient
+var loaded = await mockClient.Object.GetStateAsync<Widget>("statestore", "my-widget");
 ```
 
 ### Testing with typed store clients

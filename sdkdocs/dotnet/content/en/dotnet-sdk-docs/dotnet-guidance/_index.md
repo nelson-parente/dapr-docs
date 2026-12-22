@@ -30,13 +30,13 @@ Learn how to use `DaprException` and its derived types effectively [here]({{% re
 ## Experimental attributes
 
 Some SDK features are marked as experimental and may change in future releases. These are annotated with 
-`[Experimental]` and generate build-time warnings by default. You can:
+`[Experimental]` and generate build-time errors by default. You can:
 
-- Suppress warnings selectively using `#pragma warning disable`
-- Use `SuppressMessage` attributes for finer control
+- Suppress the errors selectively using `#pragma warning disable`
+- Suppress the errors for a full project using the `NoWarn` property
 - Track experimental usage across your codebase
 
-Learn more about our use of the `[Experimenta]` attribute [here]({{% ref dotnet-guidance-experimental-attributes.md %}}).
+Learn more about our use of the `[Experimental]` attribute [here]({{% ref dotnet-guidance-experimental-attributes.md %}}).
 
 ## Source tooling
 

@@ -34,9 +34,9 @@ The following packages provide Roslyn analyzers:
 - Dapr.Actors.Analyzers
 - Dapr.Jobs.Analyzers
 - Dapr.Messaging.Analyzers (bundled automatically in `Dapr.Messaging`)
-- Dapr.Workflow.Analyzers
+- Dapr.Workflow.Analyzers (bundled automatically in `Dapr.Workflow`)
 
-Install each NuGet package on every project where you want the analyzers to run. For meta-packages like `Dapr.Messaging` or `Dapr.Actors.Next`, the analyzers and source generators are included automatically with the package. The package will be installed as a
+Install each NuGet package on every project where you want the analyzers to run. For meta-packages like `Dapr.Messaging`, `Dapr.Workflow`, or `Dapr.Actors.Next`, the analyzers and source generators are included automatically with the package. The package will be installed as a
 project dependency and analyzers will run as you write your code or as part of a CI/CD build. The analyzers will flag
 issues in your existing code and warn you about new issues as you build your project.
 
@@ -54,17 +54,15 @@ or files in the associated [.NET documentation](https://learn.microsoft.com/dotn
 
 ### Disable all analyzers
 If you wish to disable all analyzers in your project without removing any packages providing them, set
-the `EnableNETAnalyzers` property to `false` in your csproj file.
+the `RunAnalyzers` property to `false` in your csproj file.
 
 ## Available Analyzers
 
 | Diagnostic ID | Dapr Package  | Category         | Severity | Version Added | Description                                                                                                                                  | Code Fix Available |
 |---------------|---------------|------------------|----------|---------------|----------------------------------------------------------------------------------------------------------------------------------------------|--------------------|
-| DAPR1001      | Dapr.Common   | Compatibility    | Warning  | 1.18          | API requires a newer Dapr runtime than the configured target.                                                                                | No                 |
-| DAPR1002      | Dapr.Common   | Compatibility    | Warning  | 1.18          | Unable to parse the Configured Dapr runtime target version                                                                                  | No                 |
-| DAPR1003      | Dapr.Common   | Compatibility    | Warning  | 1.18          | Unable to parse the minimum Dapr runtime version declared on an API                                                                          | No                 |
-| DAPR1301      | Dapr.Workflow | Usage            | Warning  | 1.16          | The workflow type is not registered with the dependency injection provider. **Note:** Not applied when `Dapr.Workflow.Versioning` installed. | Yes                |
-| DAPR1302      | Dapr.Workflow | Usage            | Warning  | 1.16          | The workflow activity type is not registered with the dependency injection provider                                                          | Yes                | 
+| DAPR1303      | Dapr.Workflow | Usage            | Warning  | 1.17          | The provided input type does not match the input type of the target workflow or activity                                                     | No                 |
+| DAPR1304      | Dapr.Workflow | Usage            | Warning  | 1.17          | The requested output type does not match the output type of the target workflow or activity                                                  | No                 |
+| DAPR1305      | Dapr.Workflow | Usage            | Warning  | 1.17          | Workflow implementations do not support dependency injection through constructors                                                            | Yes                |
 | DAPR1401      | Dapr.Actors   | Usage            | Warning  | 1.16          | Actor timer method invocations require the named callback method to exist on type                                                            | No                 |
 | DAPR1402      | Dapr.Actors   | Usage            | Warning  | 1.16          | The actor type is not registered with dependency injection                                                                                   | Yes                |
 | DAPR1403      | Dapr.Actors   | Interoperability | Info     | 1.16          | Set options.UseJsonSerialization to true to support interoperability with non-.NET actors                                                    | Yes                |

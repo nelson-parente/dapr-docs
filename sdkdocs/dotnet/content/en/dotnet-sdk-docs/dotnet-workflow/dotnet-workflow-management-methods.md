@@ -70,8 +70,9 @@ data included in the runtime response.
 ## Wait for start or completion
 
 `WaitForWorkflowStartAsync` waits until the instance leaves pending state. `WaitForWorkflowCompletionAsync` waits
-for completed, failed, or terminated state. Both return `WorkflowState`, can return immediately when the target
-state was already reached, and throw `InvalidOperationException` when the runtime reports no instance.
+for completed, failed, or terminated state. Both return `WorkflowState` and can return immediately when the target
+state was already reached. For a missing instance, the Dapr 1.19 runtime keeps the wait open, so the call blocks until
+you cancel it. To detect a missing instance, call `GetWorkflowStateAsync` and check `Exists`.
 
 ```csharp
 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

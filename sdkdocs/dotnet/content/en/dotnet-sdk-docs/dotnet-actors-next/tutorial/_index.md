@@ -8,14 +8,10 @@ description: "A six-part, example-driven tour of what changed in the modernized 
 
 This tutorial walks through six worked examples, one improvement at a time, and treats the test for each as a first-class part rather than an afterthought. The cleaner authoring is worth seeing, but for several of these the headline is that you can now write the test at all.
 
-The runnable code lives in the solution under `/examples/Actor.Next/`, one folder per part, each with its actor code and its xUnit v3 tests. You can clone and run them, then come back here for the what and the why. Each part below links to its example folder. It's recommended that you install your local Dapr instance using `dapr init` so you get the sample state store and PubSub components created and to make sure you're on the latest v1.18 runtime version. 
+The runnable code lives in the solution under `/examples/Actor.Next/`, one folder per part, each with its actor code and its xUnit v3 tests. You can clone and run them, then come back here for the what and the why. Each part below links to its example folder. It's recommended that you install your local Dapr instance using `dapr init` so you get the sample state store and PubSub components created and to make sure you're on the latest v1.19 runtime version. 
 
 {{% alert title="Package references" color="primary" %}}
 All projects within the Dapr .NET SDK repository are referenced using relative paths. Meta-packages like `Dapr.Actors.Next` are comprised of all their individual projects (e.g. `Dapr.Actors.Next.Streams`, `Dapr.Actors.Next.Testing`, etc.) and are combined only an artifact of the build pipeline. As such, the individual projects in the examples below refernce each of these individual projects within the repository. These packages are not intended to be published to NuGet and only for local SDK experimentation and development. When using this package in your own projects, whether host or test projects, it is intended that you install `Dapr.Actors.Next` from NuGet. When cloning this repository, they'll build and run using these local references, but there are no corresponding packages for each in NuGet - only `Dapr.Actors.Next`.
-{{% /alert %}}
-
-{{% alert title="Temporarily placed in `feature-actors-next` branch" color="primary" %}}
-The `Dapr.Actors.Next` package has been released as a preview and is subject to change. It has not yet been merged into the `master` branch of the [Dapr .NET SDK repository](https://github.com/dapr/dotnet-sdk), but if you'd like to clone the branch to contribute or experiment with the examples, you can find it [here](https://github.com/dapr/dotnet-sdk/tree/feature-actors-next). This is expected to be released as stable alongside the v1.19 release of the Dapr runtime at this point it will be merged into master and easily accessible.
 {{% /alert %}}
 
 ## Tutorial content
@@ -34,7 +30,7 @@ The single idea underneath the whole set: the old SDK could run actors, and the 
 ## Prerequisites
 
 - The .NET 8, 9, 10, or 11 SDK (the examples target .NET 10).
-- The `Dapr.Actors.Next` package (or the solution's project references) and, for the test projects, `Dapr.Actors.Next.Testing`.
+- The `Dapr.Actors.Next` package (or the solution's project references). It includes the `Dapr.Actors.Next.Testing` namespace for the test projects.
   - If you're building against this solution directly, you can use the referenced packages the examples use, but otherwise use the combined package on NuGet.
 - At least v1.18 of the Dapr runtime as it's required for the `Dapr.Actors.Next` implementation. Every unit test in this tutorial runs with no sidecar, no state store, and no Docker (testing using the built-in test functionality), but in a real-world environment you'd be expected to supplement with your own integration and E2E testing against the Dapr runtime and components.
 

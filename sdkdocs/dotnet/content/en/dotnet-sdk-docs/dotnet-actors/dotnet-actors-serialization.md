@@ -8,7 +8,7 @@ description: Necessary steps to serialize your types remoted and non-remoted Act
 
 The Dapr actor package enables you to use Dapr virtual actors within a .NET application with either a weakly- or strongly-typed client. Each utilizes a different serialization approach. This document will review the differences and convey a few key ground rules to understand in either scenario.
 
-Please be advised that it is not a supported scenario to use the weakly- or strongly typed actor clients interchangeably because of these different serialization approaches. The data persisted using one Actor client will not be accessible using the other Actor client, so it is important to pick one and use it consistently throughout your application.
+Please be advised that it is not a supported scenario to use the weakly- or strongly typed actor clients interchangeably because of these different serialization approaches. The method payloads of one Actor client are not compatible with the other in general, so it is important to pick one and use it consistently throughout your application. The choice of client does not change how state is persisted: the actor runtime saves state with System.Text.Json in both cases.
 
 ## Weakly-typed Dapr Actor client
 In this section, you will learn how to configure your C# types so they are properly serialized and deserialized at runtime when using a weakly-typed actor client. These clients use string-based names of methods with request and response payloads that are serialized using the System.Text.Json serializer. Please note that this serialization framework is not specific to Dapr and is separately maintained by the .NET team within the [.NET GitHub repository](https://github.com/dotnet/runtime/tree/main/src/libraries/System.Text.Json). 
@@ -72,18 +72,15 @@ This would serialize to the following:
 Let's try doing the same thing with a record from C# 12 or later:
 
 ```csharp
+// WILL NOT COMPILE! (CS0592)
 public record Thingy(string Name, [JsonPropertyName("count")] int Count); 
 ```
 
-Because the argument passed in a primary constructor (introduced in C# 12) can be applied to either a property or field within a record, using the `[JsonPropertyName]` attribute may
-require specifying that you intend the attribute to apply to a property and not a field in some ambiguous cases. Should this be necessary, you'd indicate as much in the primary constructor with:
+An attribute on a positional record parameter applies to the parameter, but `[JsonPropertyName]` is only valid on a property or a field. Specify that you intend the attribute to apply to the property:
 
 ```csharp
 public record Thingy(string Name, [property: JsonPropertyName("count")] int Count);
 ```
-
-If `[property: ]` is applied to the `[JsonPropertyName]` attribute where it's not necessary, it will not negatively impact serialization or deserialization as the operation will
-proceed normally as though it were a property (as it typically would if not marked as such).
 
 ### Enumeration types
 Enumerations, including flat enumerations are serializable to JSON, but the value persisted may surprise you. Again, it's not expected that the developer should ever engage
@@ -115,7 +112,7 @@ var myEngagement = new Engagement("Ski Trip", Season.Winter);
 
 This would serialize to the following JSON:
 ```json
-{"name":  "Ski Trip", "season":  3}
+{"name":  "Ski Trip", "timeOfYear":  3}
 ```
 
 That might be unexpected that our `Season.Winter` value was represented as a `3`, but this is because the serializer is going to automatically use numeric representations
@@ -139,7 +136,7 @@ public enum Season
 Using the same values from our `myEngagement` instance above, this would produce the following JSON instead:
 
 ```json
-{"name":  "Ski Trip", "season":  "Winter"}
+{"name":  "Ski Trip", "timeOfYear":  "Winter"}
 ```
 
 As a result, the enum members can be shifted around without fear of introducing errors during deserialization.
@@ -205,10 +202,10 @@ public sealed class EnumMemberJsonConverter<T> : JsonConverter<T> where T : stru
         MemberInfo[] member = typeof(T).GetMember(value.ToString(), BindingFlags.DeclaredOnly | BindingFlags.Static | BindingFlags.Public);
         if (member.Length == 0)
             return value.ToString();
-        object[] customAttributes = member.GetCustomAttributes(typeof(EnumMemberAttribute), false);
+        object[] customAttributes = member[0].GetCustomAttributes(typeof(EnumMemberAttribute), false);
         if (customAttributes.Length != 0)
         {
-            EnumMemberAttribute enumMemberAttribute = (EnumMemberAttribute)customAttributes;
+            EnumMemberAttribute enumMemberAttribute = (EnumMemberAttribute)customAttributes[0];
             if (enumMemberAttribute != null && enumMemberAttribute.Value != null)
                 return enumMemberAttribute.Value;
         }
@@ -250,21 +247,22 @@ This time, serialization will take into account the values from the attached `[E
 a complex versioning scheme for our existing enum values in the state.
 
 ```json
-{"event":  "Conference",  "season":  "fall"}
+{"event":  "Conference",  "timeOfYear":  "fall"}
 ```
 
 ### Polymorphic Serialization
 When working with polymorphic types in Dapr Actor clients, it is essential to handle serialization and deserialization correctly to ensure that the appropriate
 derived types are instantiated. Polymorphic serialization allows you to serialize objects of a base type while preserving the specific derived type information.
 
-To enable polymorphic deserialization, you must use the `[JsonPolymorphic]` attribute on your base type. Additionally,
-it is crucial to include the `[AllowOutOfOrderMetadataProperties]` attribute to ensure that metadata properties, such as `$type`
-can be processed correctly by System.Text.Json even if they are not the first properties in the JSON object.
+To enable polymorphic deserialization, use the `[JsonPolymorphic]` attribute on your base type and add a `[JsonDerivedType]`
+attribute with a type discriminator for each derived type. Additionally, set `AllowOutOfOrderMetadataProperties` to `true` on
+the `JsonSerializerOptions` (.NET 9 or later) so that System.Text.Json can process metadata properties, such as `$type`,
+even if they are not the first properties in the JSON object.
 
 #### Example
 ```cs
 [JsonPolymorphic]
-[AllowOutOfOrderMetadataProperties]
+[JsonDerivedType(typeof(DerivedSampleValue), "derived")]
 public abstract class SampleValueBase
 {
     public string CommonProperty { get; set; }
@@ -275,9 +273,22 @@ public class DerivedSampleValue : SampleValueBase
     public string SpecificProperty { get; set; }
 }
 ```
-In this example, the `SampleValueBase` class is marked with both `[JsonPolymorphic]` and `[AllowOutOfOrderMetadataProperties]` 
-attributes. This setup ensures that the `$type` metadata property can be correctly identified and processed during 
-deserialization, regardless of its position in the JSON object.
+
+Set the option where you register your actors:
+
+```cs
+services.AddActors(options =>
+{
+    options.JsonSerializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    {
+        AllowOutOfOrderMetadataProperties = true
+    };
+});
+```
+
+In this example, the `SampleValueBase` class is marked with `[JsonPolymorphic]`, and `[JsonDerivedType]` maps the `derived`
+discriminator to `DerivedSampleValue`. Together with the serializer option, this setup ensures that the `$type` metadata
+property can be correctly identified and processed during deserialization, regardless of its position in the JSON object.
 
 By following this approach, you can effectively manage polymorphic serialization and deserialization in your Dapr Actor
 clients, ensuring that the correct derived types are instantiated and used.
@@ -295,9 +306,9 @@ There are several important considerations to keep in mind when using the Data C
 
 - By default, all types, read/write properties (after construction) and fields marked as publicly visible are serialized
 - All types must either expose a public parameterless constructor or be decorated with the DataContractAttribute attribute
-- Init-only setters are only supported with the use of the DataContractAttribute attribute
+- Init-only setters are supported. Without the DataContractAttribute attribute, the type must still have a public parameterless constructor
 - Read-only fields, properties without a Get and Set method and internal or properties with private Get and Set methods are ignored during serialization
-- Serialization is supported for types that use other complex types that are not themselves marked with the DataContractAttribute attribute through the use of the KnownTypesAttribute attribute
+- Serialization is supported for types that use other complex types that are not themselves marked with the DataContractAttribute attribute through the use of the KnownTypeAttribute attribute
 - If a type is marked with the DataContractAttribute attribute, all members you wish to serialize and deserialize must be decorated with the DataMemberAttribute attribute as well or they'll be set to their default values
 
 ### How does deserialization work?
@@ -387,13 +398,16 @@ public class Doodad
         Count = count;
     }
 
+    [DataMember]
     public Guid Id { get; set; }
+    [DataMember]
     public string Name { get; set; }
+    [DataMember]
     public int Count { get; set; }
 }
 ```
 
-In the above example, we don't need to also use the [DataMemberAttribute](https://learn.microsoft.com/dotnet/api/system.runtime.serialization.datamemberattribute) attributes because again, we're using [built-in primitives](###supported-primitive-types) that the serializer supports. But, we do get more flexibility if we use the attributes. From the DataContractAttribute attribute, we can specify our own XML namespace with the Namespace argument and, via the Name argument, change the name of the type as used when serialized into the XML document. 
+In the above example, we also need the [DataMemberAttribute](https://learn.microsoft.com/dotnet/api/system.runtime.serialization.datamemberattribute) attributes. On a type with the DataContractAttribute attribute, the serializer silently skips each member without a DataMemberAttribute attribute, even a [built-in primitive](#supported-primitive-types). We also get more flexibility if we use the attributes. From the DataContractAttribute attribute, we can specify our own XML namespace with the Namespace argument and, via the Name argument, change the name of the type as used when serialized into the XML document. 
 
 It's a recommended practice to append the DataContractAttribute attribute to the type and the DataMemberAttribute attributes to all the members you want to serialize anyway - if they're not necessary and you're not changing the default values, they'll just be ignored, but they give you a mechanism to opt into serializing members that wouldn't otherwise have been included such as those marked as private or that are themselves complex types or collections.
 
@@ -438,9 +452,9 @@ Here's an example where we're using the primary constructor to inject an ILogger
 ```csharp
 public class Doodad(ILogger<Doodad> _logger)
 {
-    public Doodad() {} //Our parameterless constructor
+    public Doodad() : this(null) {} //Our parameterless constructor
 
-    public Doodad(string name, int count)
+    public Doodad(string name, int count) : this(null)
     {
         Id = Guid.NewGuid();
         Name = name;
@@ -459,7 +473,7 @@ And using our serialization attributes (again, opting for init-only setters sinc
 [DataContract]
 public class Doodad(ILogger<Doodad> _logger)
 {
-    public Doodad(string name, int count)
+    public Doodad(string name, int count) : this(null)
     {
         Id = Guid.NewGuid();
         Name = name;
@@ -498,11 +512,11 @@ public record Doodad(Guid Id, string Name, int Count);
 
 This will throw an error encouraging the use of the serialization attributes as soon as you use it in a Dapr actor method invocation because there's no parameterless constructor available nor is it decorated with the aforementioned attributes.
 
-Here we add an explicit parameterless constructor and it won't throw an error, but none of the values will be set during deserialization since they're created with init-only setters. Because this doesn't use the DataContractAttribute attribute or the DataMemberAttribute attribute on any members, the serializer will be unable to map the target members correctly during deserialization.
+Here we add an explicit parameterless constructor and it won't throw an error. The constructor must call the primary constructor with `this(...)`. The serializer creates the instance with the parameterless constructor and then sets each public property.
 ```csharp
 public record Doodad(Guid Id, string Name, int Count)
 {
-    public Doodad() {}
+    public Doodad() : this(Guid.Empty, string.Empty, 0) {}
 }
 ```
 
@@ -512,7 +526,7 @@ This approach does without the additional constructor and instead relies on the 
 public record Doodad(
         [property: DataMember] Guid Id,
         [property: DataMember] string Name,
-        [property: DataMember] int Count)
+        [property: DataMember] int Count);
 ```
 
 #### Supported Primitive Types
@@ -547,16 +561,17 @@ Again, if you want to pass these types around via your actor methods, no additio
 #### Enumeration Types
 Enumerations, including flag enumerations are serializable if appropriately marked. The enum members you wish to be serialized must be marked with the [EnumMemberAttribute](https://learn.microsoft.com/dotnet/api/system.runtime.serialization.enummemberattribute) attribute in order to be serialized. Passing a custom value into the optional Value argument on this attribute will allow you to specify the value used for the member in the serialized document instead of having the serializer derive it from the name of the member.
 
-The enum type does not require that the type be decorated with the `DataContractAttribute` attribute - only that the members you wish to serialize be decorated with the `EnumMemberAttribute` attributes.
+The serializer only uses the `EnumMemberAttribute` attributes when the enum type is decorated with the `DataContractAttribute` attribute. Without it, every member is serialized by its name and custom values are ignored.
 
 ```csharp
+[DataContract]
 public enum Colors
 {
     [EnumMember]
     Red,
     [EnumMember(Value="g")]
     Green,
-    Blue, //Even if used by a type, this value will not be serialized as it's not decorated with the EnumMember attribute
+    Blue, //Serializing this value throws a SerializationException as it's not decorated with the EnumMember attribute
 }
 ```
 

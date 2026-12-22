@@ -52,7 +52,7 @@ var client = scope.ServiceProvider.GetRequiredService<DaprClient>();
  
 // Invokes a POST method named "deposit" that takes input of type "Transaction"
 var data = new { id = "17", amount = 99m };
-var account = await client.InvokeMethodAsync<Account>("routing", "deposit", data, cancellationToken);
+var account = await client.InvokeMethodAsync<object, Account>("routing", "deposit", data, cancellationToken);
 Console.WriteLine("Returned: id:{0} | Balance:{1}", account.Id, account.Balance);
 ```
 {{% /tab %}}
@@ -60,8 +60,9 @@ Console.WriteLine("Returned: id:{0} | Balance:{1}", account.Id, account.Balance)
 {{% tab header="Console Project" %}}
 
 ```csharp
-using Microsoft.Extensins.Hosting;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Dapr.Client;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddDaprClient();
@@ -72,9 +73,9 @@ var client = scope.ServiceProvider.GetRequiredService<DaprClient>();
 
 // Invokes a POST method named "deposit" that takes input of type "Transaction"
 var data = new { id = "17", amount = 99m };
-var account = await client.InvokeMethodAsync<Account>("routing", "deposit", data, cancellationToken);
+var account = await client.InvokeMethodAsync<object, Account>("routing", "deposit", data, cancellationToken);
 Console.WriteLine("Returned: id:{0} | Balance:{1}", account.Id, account.Balance);
-````
+```
 
 {{% /tab %}}
 
@@ -102,9 +103,14 @@ var invoker = DaprClient.CreateInvocationInvoker(appId: myAppId, daprEndpoint: s
 var client = new MyService.MyServiceClient(invoker);
 
 var options = new CallOptions(cancellationToken: cts.Token, deadline: DateTime.UtcNow.AddSeconds(1));
-await client.MyMethodAsync(new Empty(), options);
-
-Assert.Equal(StatusCode.DeadlineExceeded, ex.StatusCode);
+try
+{
+    await client.MyMethodAsync(new Empty(), options);
+}
+catch (RpcException ex) when (ex.StatusCode == StatusCode.DeadlineExceeded)
+{
+    Console.WriteLine("The call did not complete before the deadline.");
+}
 ```
 
 - For a full guide on service invocation visit [How-To: Invoke a service]({{% ref howto-invoke-discover-services.md %}}).
@@ -189,7 +195,7 @@ var request = new BindingRequest("send-email", "create")
         { "emailTo", "customer@example.com" },
         { "subject", "An email from Dapr SendGrid binding" },
     },
-}
+};
 await client.InvokeBindingAsync(request);
 ```
 
@@ -216,10 +222,9 @@ await client.InvokeBindingAsync("send-email", "create", email);
 - For a full guide on output bindings visit [How-To: Use bindings]({{% ref howto-bindings.md %}}).
 
 ### Retrieve secrets
-Prior to retrieving secrets, it's important that the outbound channel be registered and ready or the SDK will be unable
-to communicate bidirectionally with the Dapr sidecar. The SDK provides a helper method intended to be used for this 
-purpose called `CheckOutboundHealthAsync`. This isn't referring to outbound from the SDK to the runtime, so much as 
-outbound from the Dapr runtime back into the client application using the SDK.
+Prior to retrieving secrets, it's important that the Dapr sidecar APIs are ready. The SDK provides a helper method 
+intended to be used for this purpose called `CheckOutboundHealthAsync`. The method reports when your application can 
+call the sidecar APIs. It does not wait for the app channel from the sidecar to your application.
 
 This method is simply opening a connection to the {{% ref "health_api#wait-for-specific-health-check-against-outbound-path" %}}
 endpoint in the Dapr Health API and evaluating the HTTP status code returned to determine the health of the endpoint 
@@ -227,9 +232,7 @@ as reported by the runtime.
 
 It's important to note that this and the `WaitForSidecarAsync` methods perform nearly identical operations; `WaitForSidecarAsync`
 polls the `CheckOutboundHealthAsync` endpoint indefinitely until it returns a healthy status value. They are intended 
-exclusively for situations like secrets or configuration retrieval. Using them in other scenarios will result in 
-unintended behavior (e.g., the endpoint never being ready because there are no registered components that use an 
-"outbound" channel).
+exclusively for situations like secrets or configuration retrieval.
 
 This behavior will be changed in a future release and should only be relied on sparingly.
 
@@ -240,10 +243,10 @@ This behavior will be changed in a future release and should only be relied on s
 
 ```csharp
 // Get an instance of the DaprClient from DI
-var client = scope.GetRequiredService<DaprClient>();
+var client = scope.ServiceProvider.GetRequiredService<DaprClient>();
 
-// Wait for the outbound channel to be established - only use for this scenario and not generally
-await client.WaitForOutboundHealthAsync();
+// Wait for the sidecar APIs to be ready - only use for this scenario and not generally
+await client.WaitForSidecarAsync();
 
 // Retrieve a key-value-pair-based secret - returns a Dictionary<string, string>
 var secrets = await client.GetSecretAsync("mysecretstore", "key-value-pair-secret");
@@ -256,10 +259,10 @@ Console.WriteLine($"Got secret keys: {string.Join(", ", secrets.Keys)}");
 
 ```csharp
 // Get an instance of the DaprClient from DI
-var client = scope.GetRequiredService<DaprClient>();
+var client = scope.ServiceProvider.GetRequiredService<DaprClient>();
 
-// Wait for the outbound channel to be established - only use for this scenario and not generally
-await client.WaitForOutboundHealthAsync();
+// Wait for the sidecar APIs to be ready - only use for this scenario and not generally
+await client.WaitForSidecarAsync();
 
 // Retrieve a key-value-pair-based secret - returns a Dictionary<string, string>
 var secrets = await client.GetSecretAsync("mysecretstore", "key-value-pair-secret");
@@ -268,7 +271,7 @@ Console.WriteLine($"Got secret keys: {string.Join(", ", secrets.Keys)}");
 // Retrieve a single-valued secret - returns a Dictionary<string, string>
 // containing a single value with the secret name as the key
 var data = await client.GetSecretAsync("mysecretstore", "single-value-secret");
-var value = data["single-value-secret"]
+var value = data["single-value-secret"];
 Console.WriteLine("Got a secret value, I'm not going to be print it, it's a secret!");
 ```
 
@@ -282,14 +285,14 @@ Console.WriteLine("Got a secret value, I'm not going to be print it, it's a secr
 ```csharp
 // Retrieve a specific set of keys.
 var specificItems = await client.GetConfiguration("configstore", new List<string>() { "key1", "key2" });
-Console.WriteLine($"Here are my values:\n{specificItems[0].Key} -> {specificItems[0].Value}\n{specificItems[1].Key} -> {specificItems[1].Value}");
+Console.WriteLine($"Here are my values:\nkey1 -> {specificItems.Items["key1"].Value}\nkey2 -> {specificItems.Items["key2"].Value}");
 
 // Retrieve all configuration items by providing an empty list.
-var specificItems = await client.GetConfiguration("configstore", new List<string>());
-Console.WriteLine($"I got {configItems.Count} entires!");
-foreach (var item in configItems)
+var configItems = await client.GetConfiguration("configstore", new List<string>());
+Console.WriteLine($"I got {configItems.Items.Count} entries!");
+foreach (var (key, item) in configItems.Items)
 {
-    Console.WriteLine($"{item.Key} -> {item.Value}")
+    Console.WriteLine($"{key} -> {item.Value}");
 }
 ```
 
@@ -303,7 +306,7 @@ await foreach (var items in subscribeConfigurationResponse.Source.WithCancellati
 {
     foreach (var item in items)
     {
-        Console.WriteLine($"{item.Key} -> {item.Value}")
+        Console.WriteLine($"{item.Key} -> {item.Value}");
     }
 }
 ```
@@ -318,11 +321,12 @@ using Dapr.Client;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
+#pragma warning disable DAPR_DISTRIBUTEDLOCK // The Distributed Lock API is experimental
+
 namespace LockService
 {
     class Program
     {
-        [Obsolete("Distributed Lock API is in Alpha, this can be removed once it is stable.")]
         static async Task Main(string[] args)
         {
             const string daprLockName = "lockstore";
@@ -339,7 +343,7 @@ namespace LockService
             var client = scope.ServiceProvider.GetRequiredService<DaprClient>();
      
             // Locking with this approach will also unlock it automatically, as this is a disposable object
-            await using (var fileLock = await client.Lock(DAPR_LOCK_NAME, fileName, "random_id_abc123", 60))
+            await using (var fileLock = await client.Lock(daprLockName, fileName, "random_id_abc123", 60))
             {
                 if (fileLock.Success)
                 {
@@ -360,6 +364,10 @@ namespace LockService
 ```csharp
 using System;
 using Dapr.Client;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+
+#pragma warning disable DAPR_DISTRIBUTEDLOCK // The Distributed Lock API is experimental
 
 namespace LockService
 {
@@ -379,7 +387,7 @@ namespace LockService
             using var scope = app.Services.CreateScope();
             var client = scope.ServiceProvider.GetRequiredService<DaprClient>();
             
-            var response = await client.Unlock(DAPR_LOCK_NAME, "my_file_name", "random_id_abc123"));
+            var response = await client.Unlock(daprLockName, "my_file_name", "random_id_abc123");
             Console.WriteLine(response.status);
         }
     }
@@ -396,10 +404,9 @@ There are two methods available:
 for a successful HTTP status code and reports readiness based on this value.
 - `WaitForSidecarAsync` continuously polls `CheckOutboundHealthAsync` until it returns a successful status code.
 
-The "outbound" direction refers to the communication outbound from the Dapr runtime to your application. If your 
-application doesn't use actors, secret management, configuration retrieval or workflows, the runtime will not attempt
-to create an outbound connection. This means that if your application takes a dependency on `WaitForSidecarAsync`
-without using any of these Dapr components, it will indefinitely lock up during startup as the endpoint will never be established.
+The endpoint becomes healthy when the sidecar APIs are ready, before the app channel is ready. This does not depend on
+the components or building blocks that your application uses. `WaitForSidecarAsync` has no timeout of its own. To limit
+the wait, pass a `CancellationToken`.
 
 A future release will remove these methods altogether and perform this as an internal SDK operation, so neither
 method should be relied on in general. Reach out in the Discord #dotnet-sdk channel for more clarification as

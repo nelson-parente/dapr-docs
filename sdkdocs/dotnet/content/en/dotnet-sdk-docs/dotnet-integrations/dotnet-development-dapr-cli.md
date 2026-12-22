@@ -30,12 +30,12 @@ For each service you need to choose:
 - A unique app-id for addressing (`app-id`)
 - A unique listening port for HTTP (`port`)
 
-You also should have decided on where you are storing components (`components-path`).
+You also should have decided on where you are storing components (`resources-path`).
 
 The following command can be run from multiple terminals to launch each service, with the respective values substituted.
 
 ```sh
-dapr run --app-id <app-id> --app-port <port> --components-path <components-path> -- dotnet run -p <project> --urls http://localhost:<port>
+dapr run --app-id <app-id> --app-port <port> --resources-path <resources-path> -- dotnet run --project <project> --urls http://localhost:<port>
 ```
 
 **Explanation:** this command will use `dapr run` to launch each service and its sidecar. The first half of the command (before `--`) passes required configuration to the Dapr CLI. The second half of the command (after `--`) passes required configuration to the `dotnet run` command.

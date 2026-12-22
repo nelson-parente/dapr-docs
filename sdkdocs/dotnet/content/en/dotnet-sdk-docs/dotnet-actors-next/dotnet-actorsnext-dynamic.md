@@ -10,7 +10,7 @@ Most application code calls actors through the strongly-typed proxy, which needs
 
 ## Calling is not hosting
 
-The most important thing to understand first: calling an actor does not require hosting, registering, or referencing it. A caller supplies a type name, an id, a method name, and a payload, and the runtime routes the call to whichever app in the cluster hosts that type. The caller does not implement the actor, does not call `AddDaprActors()` to call, and does not need the actor's assembly.
+The most important thing to understand first: calling an actor does not require hosting, registering, or referencing it. A caller supplies a type name, an id, a method name, and a payload, and the runtime routes the call to whichever app in the cluster hosts that type. The caller does not implement the actor and does not need the actor's assembly. A .NET caller calls `AddDaprActors()` only to register the client, and can set `EnableAutoActorRegistration = false` to host nothing.
 
 This is the inverse of the advertisement requirement on the hosting side. An app that hosts actors advertises the types it hosts so the runtime can route inbound calls to it. A caller advertises nothing; it just calls. The strongly-typed proxy and the dynamic client are both callers, and neither hosts anything by virtue of calling.
 
@@ -66,7 +66,7 @@ The payload on the wire is identical to the strongly-typed path: serialized byte
 
 ## The result model still applies
 
-A dynamically invoked method that raises an application error returns that error the same way a strongly-typed call does, as an error payload the runtime passes back to the caller verbatim. The difference is reconstruction. The strongly-typed proxy rebuilds and rethrows the error as its CLR exception type, because it knows the contract. The dynamic client has no contract to rebuild against, so it surfaces the raw error payload and its content type and leaves interpretation to you. Plan to inspect the returned error rather than to catch a typed exception.
+A dynamically invoked method that raises an application error fails the same way a strongly-typed call does. With a sidecar, both clients throw a `Grpc.Core.RpcException` with status code `Internal`. The original exception message is in `Status.Detail`. Neither client rebuilds the original CLR exception type, so plan to inspect the status and its detail. In the in-memory test runtime, the original exception reaches the caller.
 
 ## The delivery contract still applies
 
@@ -100,9 +100,10 @@ public async Task Gateway_forwards_a_dynamic_call_to_the_actor()
     rt.CreateActor<ICartActor>(ActorId.Create("u1"), "CartActor");   // host the target in the runtime
     var client = Provider(rt).GetRequiredService<IDynamicActorClient>();
 
-    var json = await client.InvokeAsync("CartActor", "u1", "GetSummary", "{}");
+    var call = client.InvokeAsync("CartActor", "u1", "GetSummary", "{}");
+    await rt.RunToIdle();
 
-    Assert.NotNull(json);
+    Assert.NotNull(await call);
 }
 
 [Fact]
@@ -124,7 +125,7 @@ The first test proves the forward path end to end without infrastructure; the se
 - Contract drift is not caught for you. Because the caller holds no compile-time reference to the target, a change to the target actor's method signature will not break the caller's build; it will surface as a runtime failure or, worse, a silently mismatched payload. Coordinate contract changes out of band, and use the `ContractVersion` on the registry descriptor (where the target is one you host) to detect drift deliberately rather than relying on the compiler to.
 - The delivery contract still applies. A dynamically invoked method is at-least-once like any invoke, so the target handler must be re-run-safe; calling dynamically does not opt out of that (see [delivery guarantees]({{< ref "dotnet-actorsnext-howto.md#delivery-guarantees-you-must-design-for" >}})).
 - The payload is only as safe as your validation. A gateway or agent that accepts a type, method, and JSON from outside must validate and authorize before invoking; dynamic invocation is a general capability with no built-in allow-list.
-- Application errors come back as raw payloads, not reconstructed CLR exceptions (see the result model above).
+- Application errors come back as `RpcException`, not as the original CLR exception type (see the result model above).
 - Discovery is local. `IActorRegistry` lists the types this app hosts; calling a type hosted elsewhere is by a contract you already know, not by discovery.
 
 ## Next steps

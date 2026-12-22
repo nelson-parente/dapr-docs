@@ -17,7 +17,7 @@ with ideas and suggestions.
 There are many ways to contribute to Dapr:
 - Submit bug reports for the [Dapr runtime](https://github.com/dapr/dapr/issues/new/choose) or the [Dapr .NET SDK](https://github.com/dapr/dotnet-sdk/issues/new/choose)
 - Propose new [runtime capabilities](https://github.com/dapr/proposals/issues/new/choose) or [SDK functionality](https://github.com/dapr/dotnet-sdk/issues/new/choose)
-- Improve the documentation in either the [larger Dapr project](https://github.com/dapr/docs) or the [Dapr .NET SDK specifically](https://github.com/dapr/dotnet-sdk/tree/master/daprdocs) 
+- Improve the documentation in either the [larger Dapr project](https://github.com/dapr/docs) or the [Dapr .NET SDK specifically](https://github.com/dapr/docs/tree/v1.19/sdkdocs/dotnet) 
 - Add new or improve existing [components](https://github.com/dapr/components-contrib/) that implement the various building blocks
 - Augment the [.NET pluggable component SDK capabilities](https://github.com/dapr-sandbox/components-dotnet-sdk)
 - Improve the Dapr .NET SDK code base and/or fix a bug (detailed below)
@@ -71,9 +71,9 @@ able to start on the example and complete it without an error. Links to external
 
 ## Documentation
 
-The `daprdocs` directory contains the markdown files that are rendered into the [Dapr Docs](https://docs.dapr.io) website. When the 
-documentation website is built this repo is cloned and configured so that its contents are rendered with the docs 
-content. When writing docs keep in mind:
+The `sdkdocs/dotnet` directory of the [docs repo](https://github.com/dapr/docs) contains the markdown files that are 
+rendered into the [Dapr Docs](https://docs.dapr.io) website. The .NET SDK repo does not contain these files. When 
+writing docs keep in mind:
 
    - All rules in the [docs guide]({{% ref contributing-docs.md %}}) should be followed in addition to these.
    - All files and directories should be prefixed with `dotnet-` to ensure all file/directory names are globally 

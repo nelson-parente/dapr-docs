@@ -6,9 +6,9 @@ weight: 180000
 description: "Overview of the Dapr State Management building block for .NET"
 ---
 
-`Dapr.StateManagement` provides a dedicated client for interacting with the Dapr State Management API from a .NET application. With `DaprStateManagementClient` you can save, retrieve, delete, and query key/value state entries in configured state store components. The package supports single-key and bulk operations, optimistic concurrency control via ETags, state transactions, and state queries. It also includes a source generator that provides strongly-typed, store-scoped access through dependency injection using `[StateStore]` and `[State]` attributes.
+`Dapr.StateManagement` provides a dedicated client for interacting with the Dapr State Management API from a .NET application. With `DaprStateManagementClient` you can save, retrieve, delete, and query key/value state entries in configured state store components. The package supports single-key and bulk operations, optimistic concurrency control via ETags, state transactions, and state queries. It also includes a source generator that provides strongly-typed, store-scoped access through dependency injection using the `[StateStore]` attribute.
 
-The client is registered with dependency injection via `AddDaprStateManagement()` and can be configured from `IConfiguration`, environment variables, or a `DaprStateManagementClientBuilder` for advanced scenarios.
+The client is registered with dependency injection via `AddDaprStateManagementClient()` and can be configured from `IConfiguration`, environment variables, or a `DaprStateManagementClientBuilder` for advanced scenarios.
 
 ## Core concepts
 

@@ -87,7 +87,6 @@ The `DaprClientBuilder` contains the following methods to set configuration opti
 - `UseHttpEndpoint(string)`: The HTTP endpoint of the Dapr sidecar
 - `UseGrpcEndpoint(string)`: Sets the gRPC endpoint of the Dapr sidecar
 - `UseGrpcChannelOptions(GrpcChannelOptions)`: Sets the gRPC channel options used to connect to the Dapr sidecar
-- `UseHttpClientFactory(IHttpClientFactory)`: Configures the DaprClient to use a registered `IHttpClientFactory` when building `HttpClient` instances
 - `UseJsonSerializationOptions(JsonSerializerOptions)`: Used to configure JSON serialization
 - `UseDaprApiToken(string)`: Adds the provided token to every request to authenticate to the Dapr sidecar
 - `UseTimeout(TimeSpan)`: Specifies a timeout value used by the `HttpClient` when communicating with the Dapr sidecar
@@ -179,7 +178,7 @@ public class Widget
 ...
 
 // Storing a Widget value as JSON in the state store
-widget widget = new Widget() { Color = "Green", };
+Widget widget = new Widget() { Color = "Green", };
 await client.SaveStateAsync("mystatestore", "mykey", widget);
 ```
 

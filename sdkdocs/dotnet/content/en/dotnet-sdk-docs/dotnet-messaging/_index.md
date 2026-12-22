@@ -33,7 +33,7 @@ The Dapr .NET SDK originally distributed messaging capabilities across multiple 
 5. **Roslyn analyzers and diagnostics**: The SDK includes compile-time analyzers (`DAPR1610`–`DAPR1617`) that catch misconfigurations directly in your IDE as you write code:
    - **`DAPR1610` (Warning)**: Conflicting delivery modes on the same topic.
    - **`DAPR1611` (Error)**: `[DaprTopic]` class not implementing `ITopicHandler<TMessage>`.
-   - **`DAPR1612` (Warning)**: Unregistered message type in Native AOT compilation.
+   - **`DAPR1612` (Warning)**: Message type not registered in a `JsonSerializerContext`.
    - **`DAPR1613` (Warning)**: Missing `app.MapDaprMessaging()` for programmatic subscriptions (with CodeFix).
    - **`DAPR1614` (Warning)**: Direct invocation of internal `DaprMessagingRegistration`.
    - **`DAPR1615` (Warning)**: Endpoint mapping present without matching topic subscribers.

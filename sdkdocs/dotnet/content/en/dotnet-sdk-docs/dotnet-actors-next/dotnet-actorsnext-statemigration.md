@@ -169,12 +169,14 @@ Migration is deterministically testable in-memory with `ActorTestRuntime`, with 
 [Fact]
 public async Task V1_cart_folds_to_current_on_read()
 {
-    await using var rt = new ActorTestRuntime();
+    await using var rt = new ActorTestRuntime(services => services.AddDaprActors());
     await rt.SeedStateAsync("MigratingCart", ActorId.Create("u1"), "cart",
         new CartStateV1 { Skus = ["sku-1", "sku-1", "sku-2"] });
 
     var cart = rt.CreateActor<IMigratingCartActor>(ActorId.Create("u1"), "MigratingCart");
-    var state = await cart.GetState();
+    var read = cart.GetState();
+    await rt.RunToIdle();
+    var state = await read;
 
     Assert.Equal(3, state.TotalQuantity);   // folded V1 -> V2 -> V3
 }

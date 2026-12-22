@@ -137,26 +137,31 @@ Configure bulk consumption by enabling `BulkSubscribe = true` on the `[DaprTopic
 ```csharp
 [DaprTopic("pubsub", "orders", Delivery = DeliveryMode.Http,
     BulkSubscribe = true, MaxMessagesCount = 50, MaxAwaitDurationMs = 500)]
-public sealed class BulkOrderHandler : ITopicHandler<Order>
+public sealed class BulkOrderHandler(ILogger<BulkOrderHandler> logger) : ITopicHandler<JsonElement>
 {
-    public async Task<TopicResponseAction> HandleAsync(
-        Order message,
+    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
+
+    public Task<TopicResponseAction> HandleAsync(
+        JsonElement message,
         TopicContext context, 
         CancellationToken cancellationToken)
     {
-        logger.LogInformation("Processing order {OrderId}", message.Id);
+        // In SDK 1.19, a bulk entry is the full CloudEvent envelope. Read the order from its data property.
+        var order = message.GetProperty("data").Deserialize<Order>(WebJson);
+        logger.LogInformation("Processing order {OrderId}", order?.Id);
         // Process one message from the runtime-delivered batch.
-        return TopicResponseAction.Success;
+        return Task.FromResult(TopicResponseAction.Success);
     }
 }
 ```
 
 Bulk delivery batches messages at the Dapr protocol level, but the current SDK dispatches
-each entry to the handler separately. The handler therefore implements `ITopicHandler<Order>`,
-not `ITopicHandler<IReadOnlyList<Order>>`.
+each entry to the handler separately. The handler therefore implements `ITopicHandler<JsonElement>`,
+not `ITopicHandler<IReadOnlyList<JsonElement>>`. Do not use `ITopicHandler<Order>` with `BulkSubscribe` in
+SDK 1.19: the SDK deserializes the envelope as an `Order`, so the order fields are missing or wrong.
 
-Bulk subscription requires HTTP or programmatic push delivery and `app.MapDaprMessaging()`.
-Leaving the default streaming delivery mode would ignore the bulk settings.
+Bulk subscription requires HTTP push delivery and `app.MapDaprMessaging()`.
+In SDK 1.19, the streaming and programmatic delivery modes ignore the bulk settings.
 
 ### Dead-letter topics
 
@@ -200,11 +205,10 @@ await pubsubClient.PublishEventAsync("pubsub", "orders", cloudEvent);
 ```csharp
 public Task<TopicResponseAction> HandleAsync(Order message, TopicContext context, CancellationToken cancellationToken)
 {
-    if (context.CloudEvent is not null)
+    // SDK 1.19 does not populate context.CloudEvent. Read the CloudEvent attributes from Headers.
+    if (context.Headers.TryGetValue("source", out var eventSource))
     {
-        var correlationId = context.CloudEvent.TraceId;
-        var eventSource = context.CloudEvent.Source;
-        logger.LogInformation("Processing CloudEvent {Id} from {Source}", context.CloudEvent.Id, eventSource);
+        logger.LogInformation("Processing CloudEvent {Id} from {Source}", context.MessageId, eventSource);
     }
 
     return Task.FromResult(TopicResponseAction.Success);

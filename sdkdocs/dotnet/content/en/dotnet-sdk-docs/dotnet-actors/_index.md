@@ -11,7 +11,7 @@ The `Dapr.Actors` package enables you to interact with Dapr virtual actors from 
 {{% alert title="Status of Dapr.Actors" color="warning" %}}
 Active development on `Dapr.Actors` has stopped; this package now receives security fixes only, and all new actor development happens in [`Dapr.Actors.Next`]({{% ref dotnet-actors-next %}}). There is no deprecation date for `Dapr.Actors` but it's considered to be in a maintenance-only mode.
 
-`Dapr.Actors.Next` is expected to be released as a stable package alongside the v1.19 Dapr runtime and SDK release.
+`Dapr.Actors.Next` is available as a stable package since the v1.19 Dapr runtime and SDK release.
 {{% /alert %}}
 
 ## Core concepts

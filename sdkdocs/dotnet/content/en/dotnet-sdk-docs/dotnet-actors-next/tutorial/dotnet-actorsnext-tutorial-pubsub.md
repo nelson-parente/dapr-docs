@@ -6,7 +6,7 @@ weight: 163000
 description: "Dynamic pub/sub in one attribute, and an event-driven flow proven without a broker"
 ---
 
-The third example continues the cart. An inventory service publishes `inventory-restocked` events, and a cart waiting on an out-of-stock item should wake and mark it available. The subscription is declared on the actor method, and the event names which cart gets it.
+The third example continues the cart. An inventory service publishes `inventory-restocked` events, and a cart waiting on an out-of-stock item should wake and mark it available. The actor method describes the subscription, and the event names which cart gets it.
 
 Code for this part: `/examples/Actor.Next/03-PubSub/`.
 
@@ -34,18 +34,28 @@ public sealed class RestockingCartActor(ActorActivationContext context) : Actor,
 }
 ```
 
-The host wires these subscriptions from `[Subscribe]` when you register the streams host alongside actors:
+The SDK does not discover `[Subscribe]` automatically. Register the streams host alongside actors, and add the same subscription to the stream registry:
 
 ```csharp
 builder.Services.AddDaprActors();
 builder.Services.AddDaprActorStreams(); // Available in `Dapr.Actors.Next` NuGet package
+
+var app = builder.Build();
+
+app.Services.GetRequiredService<ActorStreamSubscriptionRegistry>().Add(
+    new ActorStreamSubscription(
+        "orders-pubsub",
+        "inventory-restocked",
+        "RestockingCart",
+        nameof(IRestockingCartActor.OnRestock),
+        nameof(RestockEvent.CartId)));
 ```
 
 ### Why the dynamism matters
 
 There is one declarative subscription, but it fans out to whichever cart instance the event's `CartId` names, across the whole cluster, with no per-instance wiring. The host owns the subscription; the routing key picks the actor id at delivery time; and placement routes the wake-up to wherever that cart lives, so an event received on one replica can drive a cart on another. The delivery edges come along for free: the acknowledgment is gated on the turn outcome, so a successful turn acks, a transient failure retries, and a poison message deadletters, and the CloudEvents `traceparent` is joined onto the wake-up invoke so the inbound event and the actor turn appear as one trace.
 
-In `Dapr.Actors` there was no answer for this at all. You stood up a separate subscriber service, received the event there, looked up the right actor id by hand, called the proxy yourself, and owned retry and idempotency on your own. Here it is one attribute and the field that names the target.
+In `Dapr.Actors` there was no answer for this at all. You stood up a separate subscriber service, received the event there, looked up the right actor id by hand, called the proxy yourself, and owned retry and idempotency on your own. Here it is one registry entry and the field that names the target.
 
 The one caveat to state plainly: delivery is at-least-once, so the handler must be idempotent, which is why `OnRestock` is written to be safe to apply twice. That is the same contract that governs reminders and retried invokes, surfaced again here.
 

@@ -39,6 +39,10 @@ public sealed class TelemetryBulkHandler : ITopicHandler<DeviceTelemetry>
 
 `MaxMessagesCount` bounds the batch size and `MaxAwaitDurationMs` bounds how long Dapr waits before delivering a partial batch. Choose values based on throughput, latency, and broker behavior. The handler remains responsible for the individual message decision.
 
+{{% alert title="Warning" color="warning" %}}
+This handler uses the default streaming delivery mode. In SDK 1.19, streaming subscriptions ignore `BulkSubscribe`, `MaxMessagesCount`, and `MaxAwaitDurationMs`, so Dapr delivers the messages one at a time. To receive batches, see [Bulk subscribing]({{< ref "dotnet-messaging-pubsub-usage.md#bulk-subscribing" >}}).
+{{% /alert %}}
+
 ## Publish single events or batches
 
 ```csharp

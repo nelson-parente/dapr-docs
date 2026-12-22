@@ -118,10 +118,12 @@ Predefined schedules also include `Hourly`, `Midnight`, `Weekly`, `Monthly`, and
 
 ### Cron-based job and time zone
 
-Use `FromExpression` for a string expression, or `FromCronExpression` for a `CronExpressionBuilder`:
+Use `FromExpression` for a string expression, or `FromCronExpression` for a `CronExpressionBuilder`. A Cron
+expression must have six fields: seconds, minutes, hours, day of month, month, and day of week. The SDK does not
+send a five-field expression, and the call fails with the error `Schedule is empty`.
 
 ```csharp
-var schedule = DaprJobSchedule.FromExpression("CRON_TZ=America/New_York 0 9 * * *");
+var schedule = DaprJobSchedule.FromExpression("CRON_TZ=America/New_York 0 0 9 * * *");
 await jobsClient.ScheduleJobAsync("morning-report", schedule,
     cancellationToken: cancellationToken);
 ```

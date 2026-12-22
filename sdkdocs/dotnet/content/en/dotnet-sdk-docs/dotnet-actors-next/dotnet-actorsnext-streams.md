@@ -116,7 +116,9 @@ public async Task Restock_event_routes_to_the_cart_in_its_route_key()
     await rt.RunToIdle();
 
     Assert.Equal(ActorStreamDeliveryAction.Ack, await delivery);
-    Assert.Contains("sku-1", (await cart.GetSummary()).Available);
+    var summary = cart.GetSummary();
+    await rt.RunToIdle();
+    Assert.Contains("sku-1", (await summary).Available);
 }
 
 [Fact]

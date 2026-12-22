@@ -16,12 +16,12 @@ The `AddActors(...)` method will register actor services with ASP.NET Core depen
 The following is an example of creating a proxy inside an actor:
 
 ```csharp
-public Task<MyData> GetDataAsync()
+public async Task<MyData> GetDataAsync()
 {
     var proxy = this.ProxyFactory.CreateActorProxy<IOtherActor>(ActorId.CreateRandom(), "OtherActor");
     await proxy.DoSomethingGreat();
 
-    return this.StateManager.GetStateAsync<MyData>("my_data");
+    return await this.StateManager.GetStateAsync<MyData>("my_data");
 }
 ```
 

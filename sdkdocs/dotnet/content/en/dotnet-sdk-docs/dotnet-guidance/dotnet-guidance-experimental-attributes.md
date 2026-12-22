@@ -72,7 +72,7 @@ You can use the `#pragma warning` directive to suppress the warning for specific
 // Disable experimental warning 
 #pragma warning disable DAPR_CRYPTOGRAPHY 
 // Your code using the experimental API 
-var client = new DaprEncryptionClient(); 
+var client = new DaprEncryptionClientBuilder().Build(); 
 // Re-enable the warning 
 #pragma warning restore DAPR_CRYPTOGRAPHY
 ```
@@ -105,9 +105,11 @@ This approach is particularly useful for test projects that need to use experime
 For suppressing warnings across multiple projects in a directory, add a `Directory.Build.props` file:
 
 ```xml
-<PropertyGroup>
-    <NoWarn>$(NoWarn);DAPR_CONVERSATION;DAPR_DISTRIBUTEDLOCK;DAPR_CRYPTOGRAPHY</NoWarn>
-</PropertyGroup>
+<Project>
+    <PropertyGroup>
+        <NoWarn>$(NoWarn);DAPR_CONVERSATION;DAPR_DISTRIBUTEDLOCK;DAPR_CRYPTOGRAPHY</NoWarn>
+    </PropertyGroup>
+</Project>
 ```
 
 This file should be placed in the root directory of your test projects. You can learn more about using 
@@ -139,4 +141,4 @@ Conversely, the `[Obsolete]` attribute will now be reserved exclusively for APIs
 ### Additional Resources
 
 - [Dapr Component Certification Lifecycle](https://docs.dapr.io/operations/components/certification-lifecycle/)
-- [C# Experimental Attribute Documentation](https://learn.microsoft.com/dotnet/csharp/language-reference/proposals/csharp-12.0/experimental-attribute)
+- [C# Experimental Attribute Documentation](https://learn.microsoft.com/dotnet/api/system.diagnostics.codeanalysis.experimentalattribute)

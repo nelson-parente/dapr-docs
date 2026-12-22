@@ -48,7 +48,7 @@ A useful rule of thumb: the reactive, addressable, indefinitely-living thing is 
 A state-machine actor has a discrete state (`TState`, an enum) and extended state (`TData`, your typed data), both persisted together. You describe the machine in `Configure`, which builds a transition table; that is, a data structure rather than control flow, which the runtime executes.
 
 ```csharp
-public enum AuctionState { Open, Sold, Expired }
+public enum AuctionState { Open, Sold }
 
 public sealed record AuctionData
 {
@@ -66,12 +66,15 @@ public sealed class AuctionActor(ActorActivationContext context, IActorTimerSche
 
         sm.In(AuctionState.Open)
           .OnEntry(ScheduleSoftClose)                                    // fires only on a live transition into Open
+          .OnExit(CancelSoftClose)
           .On<Bid>()
               .When((d, e) => e.Amount > d.HighBid).Do(AcceptBid)        // internal: stays Open
-              .Otherwise().Reply(BidResult.TooLow)                       // guard fallthrough, no transition
+              .Otherwise().Reply(BidResult.TooLow);                      // guard fallthrough, no transition
+
+        sm.In(AuctionState.Open)                                         // one event per chain: repeat In(state) for the next event
           .On<StateMachineTimerFired>()
-              .When(ctx => ctx.Event.Name == "soft-close").GoTo(AuctionState.Sold)   // timer fired: OnExit(Open) then OnEntry(Sold)
-          .OnExit(CancelSoftClose);
+              .When((d, e) => e.Name == "soft-close").GoTo(AuctionState.Sold)    // timer fired: OnExit(Open) then OnEntry(Sold)
+              .Otherwise();                                              // any other timer: no transition
 
         sm.In(AuctionState.Sold)
           .OnEntry(StartFulfillment)                                     // begins fulfillment (see below)
@@ -109,16 +112,18 @@ A command method on the actor interface reifies its payload as an event into the
 
 ### Driving timed transitions
 
-A state-machine actor has two ways to fire a transition on a timer, and both are durable across deactivation.
+A state-machine actor has two ways to fire a transition on a timer. Timers do not survive deactivation. For a wake-up that must survive deactivation, use a reminder through the injected scheduler.
 
 **In-machine timers (used above).** Schedule from inside an effect with `ctx.Timers.Schedule`, `Reschedule`, or `Cancel` (each takes a name and a due time). When the timer comes due it re-enters the machine as a `StateMachineTimerFired` event carrying that name, which you handle like any other event:
 
 ```csharp
 sm.In(AuctionState.Open)
   .On<Bid>().When((d, e) => e.Amount > d.HighBid)
-      .Do(ctx => ctx.Timers.Reschedule("soft-close", TimeSpan.FromSeconds(30)))
+      .Do(ctx => ctx.Timers.Reschedule("soft-close", TimeSpan.FromSeconds(30)));
+sm.In(AuctionState.Open)
   .On<StateMachineTimerFired>()
-      .When(ctx => ctx.Event.Name == "soft-close").GoTo(AuctionState.Sold);
+      .When((d, e) => e.Name == "soft-close").GoTo(AuctionState.Sold)
+      .Otherwise();
 ```
 
 For a plain state timeout, `.After(timeout)` arms one declaratively; it arrives as `StateTimeout<TState>`, and you re-arm it from an effect with `ctx.Timers.Reschedule(StateMachineConstants.StateTimeoutTimerName, timeout)`:
@@ -181,6 +186,7 @@ A method invocation is an event, and like any actor invoke it can be redelivered
 Declare a parent state to share handlers across several states. An event unhandled by the child bubbles to the parent.
 
 ```csharp
+// AuctionState here also has Live, Paused, and Expired.
 sm.In(AuctionState.Open).SubstateOf(AuctionState.Live);
 sm.In(AuctionState.Paused).SubstateOf(AuctionState.Live);
 sm.In(AuctionState.Live).On<Cancel>().GoTo(AuctionState.Expired);   // applies to Open and Paused
@@ -196,20 +202,25 @@ Because the machine is a table, the test runtime can both exercise its behavior 
 
 ### Behavioral testing
 
-Drive events and advance virtual time to test transitions and the order in which turns run, with no sidecar. The soft-close race, where a last-second bid extends the deadline, becomes a plain, repeatable test. The bid and the close-timer firing are two separate turns whose arrival order is not fixed; the runtime never overlaps them, it runs one then the other, and the test asserts the outcome is correct whichever order they run in.
+Drive events and advance virtual time to test transitions and the order in which turns run, with no sidecar. The soft-close race, where a last-second bid extends the deadline, becomes a plain, repeatable test. The bid and the close-timer firing are two separate turns whose arrival order is not fixed; the runtime never overlaps them, it runs one then the other. This test runs the bid turn before the timer is due.
 
 ```csharp
 [Fact]
 public async Task Last_second_bid_extends_close_and_is_not_lost()
 {
-    await using var rt = new ActorTestRuntime();
-    var auction = rt.CreateActor<IAuctionActor>(ActorId.Create("a1"), "AuctionActor");
+    await using var rt = new ActorTestRuntime(services => services.AddDaprActors());
+    var auction = rt.CreateActor<IAuctionActor>(ActorId.Create("a1"), "Auction");
 
-    await auction.PlaceBid(new Bid(100m, "alice"));
+    var first = auction.PlaceBid(new Bid(100m, "alice"));
+    await rt.RunToIdle();
+    await first;
+
     rt.Time.Advance(TimeSpan.FromSeconds(29));               // just before soft-close
-    var late = auction.PlaceBid(new Bid(110m, "bob"));       // a bid turn and a close-timer turn are now both pending
-    rt.Time.Advance(TimeSpan.FromSeconds(2));
-    await rt.RunToIdle();                                    // scheduler explores the order of the two turns
+    var late = auction.PlaceBid(new Bid(110m, "bob"));
+    await rt.RunToIdle();                                    // the bid turn resets the soft-close timer
+
+    rt.Time.Advance(TimeSpan.FromSeconds(2));                // past the first soft-close time
+    await rt.RunToIdle();
 
     Assert.Equal(BidResult.Accepted, await late);
     Assert.Equal(AuctionState.Open, rt.StateOf(auction).CurrentState<AuctionState>());   // not prematurely Sold
