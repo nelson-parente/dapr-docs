@@ -81,12 +81,12 @@ spec:
 | tls_client_cert |    N     | NATS TLS Client Authentication Certificate | `"/path/to/tls.crt"`             |
 | tls_client_key  |    N     | NATS TLS Client Authentication Key         | `"/path/to/tls.key"`             |
 | token           |    N     | [NATS token based authentication]          | `"my-token"`                     |
-| name            |    N     | NATS connection name                       | `"my-conn-name"`                 |
+| name            |    N     | NATS connection name. Defaults to `"dapr.io - pubsub.jetstream"`                       | `"my-conn-name"`                 |
 | streamName      |    N     | Name of the JetStream Stream to bind to    | `"my-stream"`                    |
 | durableName     |    N     | [Durable name]                             | `"my-durable"`                   |
 | queueGroupName  |    N     | Queue group name                           | `"my-queue"`                     |
-| startSequence   |    N     | [Start Sequence]                           | `1`                              |
-| startTime       |    N     | [Start Time] in Unix format                | `1630349391`                     |
+| startSequence   |    N     | [Start Sequence]. Use with `deliverPolicy` `sequence`                           | `1`                              |
+| startTime       |    N     | [Start Time] in Unix format (seconds). Use with `deliverPolicy` `time`                | `1630349391`                     |
 | flowControl     |    N     | [Flow Control]                             | `true`                           |
 | ackWait         |    N     | [Ack Wait]                                 | `10s`                            |
 | maxDeliver      |    N     | [Max Deliver]                              | `15`                             |
@@ -96,10 +96,13 @@ spec:
 | memoryStorage   |    N     | [Memory Storage]                           | `false`                          |
 | rateLimit       |    N     | [Rate Limit]                               | `1024`                           |
 | heartbeat        |    N     | [Heartbeat]                                 | `10s`                            |
-| ackPolicy       |    N     | [Ack Policy]                               | `explicit`                       |
-| deliverPolicy   |    N     | One of: all, last, new, sequence, time     | `all`                            |
-| domain          |    N     | [JetStream Leafondes]                      | `HUB`                            |
+| ackPolicy       |    N     | [Ack Policy]. One of: explicit, all, none. Defaults to `explicit`                               | `explicit`                       |
+| deliverPolicy   |    N     | One of: all, last, new, sequence, time. Defaults to `all`     | `all`                            |
+| concurrencyMode |    N     | `single` processes one message at a time. `parallel` processes messages concurrently. Defaults to `single` | `parallel`                       |
+| domain          |    N     | [JetStream Leafnodes]                      | `HUB`                            |
 | apiPrefix       |    N     | [JetStream Leafnodes]                      | `PREFIX`                         |
+
+Dapr uses only one authentication method. If you set more than one, the order is: `jwt` with `seedKey`, then `tls_client_cert` with `tls_client_key`, then `token`.
 
 ## Create a NATS server
 
@@ -158,6 +161,8 @@ spec:
   type: pubsub.jetstream
   version: v1
   metadata:
+  - name: natsURL
+    value: "nats://localhost:4222"
   - name: name
     value: "my-conn-name"
   - name: streamName
@@ -190,6 +195,6 @@ spec:
 [Rate Limit]: https://docs.nats.io/jetstream/concepts/consumers#ratelimit
 [Heartbeat]: https://docs.nats.io/jetstream/concepts/consumers#heartbeat
 [Ack Policy]: https://docs.nats.io/nats-concepts/jetstream/consumers#ackpolicy
-[JetStream Leafonodes]: https://docs.nats.io/running-a-nats-service/configuration/leafnodes/jetstream_leafnodes
+[JetStream Leafnodes]: https://docs.nats.io/running-a-nats-service/configuration/leafnodes/jetstream_leafnodes
 [Decentralized JWT Authentication/Authorization]: https://docs.nats.io/running-a-nats-service/configuration/securing_nats/auth_intro/jwt
 [NATS token based authentication]: https://docs.nats.io/running-a-nats-service/configuration/securing_nats/auth_intro/tokens

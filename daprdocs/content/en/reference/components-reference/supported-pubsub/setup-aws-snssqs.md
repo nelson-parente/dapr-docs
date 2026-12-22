@@ -51,9 +51,9 @@ spec:
     # - name: messageReceiveLimit # Optional
     #   value: 10
     # - name: sqsDeadLettersQueueName # Optional
-    # - value: "myapp-dlq"
+    #   value: "myapp-dlq"
     # - name: messageWaitTimeSeconds # Optional
-    #   value: 1
+    #   value: 2
     # - name: messageMaxNumber # Optional
     #   value: 10
     # - name: fifo # Optional
@@ -81,20 +81,22 @@ The above example uses secrets as plain strings. It is recommended to use [a sec
 
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
-| accessKey          | Y  | ID of the AWS account/role with appropriate permissions to SNS and SQS (see below) | `"AKIAIOSFODNN7EXAMPLE"`
-| secretKey          | Y  | Secret for the AWS user/role. If using an `AssumeRole` access, you will also need to provide a `sessionToken` |`"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"`
+| accessKey          | N | ID of the AWS account/role with appropriate permissions to SNS and SQS (see below). If you do not set `accessKey` and `secretKey`, Dapr uses the default AWS credential chain, for example an IAM role | `"AKIAIOSFODNN7EXAMPLE"`|
+| secretKey          | N | Secret for the AWS user/role. If using an `AssumeRole` access, you will also need to provide a `sessionToken` |`"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"`|
 | region             | Y  | The AWS region where the SNS/SQS assets are located or be created in. See [this page](https://aws.amazon.com/about-aws/global-infrastructure/regional-product-services/?p=ugi&l=na) for valid regions. Ensure that SNS and SQS are available in that region | `"us-east-1"`
+| accountID          | N  | The AWS account ID that Dapr uses to build the topic ARNs and to find the queues. If not set, or if it does not have 12 characters, Dapr gets it from AWS STS | `"123456789012"`
+| partition          | N  | The AWS partition that Dapr uses to build the topic ARNs. If not set, Dapr derives it from `region` | `"aws-cn"`
 | consumerID       | N | Consumer ID (consumer tag) organizes one or more consumers into a group. Consumers with the same consumer ID work as one virtual consumer; for example, a message is processed only once by one of the consumers in the group. If the `consumerID` is not provided, the Dapr runtime set it to the Dapr application ID (`appID`) value. See the [pub/sub broker component file]({{% ref setup-pubsub.md %}}) to learn how ConsumerID is automatically generated. | Can be set to string value (such as `"channel1"` in the example above) or string format value (such as `"{podName}"`, etc.). [See all of template tags you can use in your component metadata.]({{% ref "component-schema.md#templated-metadata-values" %}})
 | endpoint          | N  | AWS endpoint for the component to use. Only used for local development with, for example, [localstack](https://github.com/localstack/localstack). The `endpoint` is unnecessary when running against production AWS | `"http://localhost:4566"`
 | sessionToken      | N  | AWS session token to use.  A session token is only required if you are using temporary security credentials | `"TOKEN"`
-| messageReceiveLimit | N  | Number of times a message is received, after processing of that message fails, that once reached, results in removing of that message from the queue. If `sqsDeadLettersQueueName` is specified, `messageReceiveLimit` is the number of times a message is received, after processing of that message fails, that once reached, results in moving of the message to the SQS dead-letters queue. Default: `10` | `10`
-| sqsDeadLettersQueueName | N  | Name of the dead letters queue for this application | `"myapp-dlq"`
+| messageReceiveLimit | N  | Number of times a message is received and not processed before SQS moves it to the dead-letters queue. Must be set together with `sqsDeadLettersQueueName`: if you set only one of the two fields, the component fails to start. If neither field is set, `messageRetryLimit` applies. Default: not set | `10`|
+| sqsDeadLettersQueueName | N  | Name of the dead letters queue for this application. Must be set together with `messageReceiveLimit`. Cannot be used when `disableDeleteOnRetryLimit` is `"true"` | `"myapp-dlq"`|
 | messageVisibilityTimeout | N  | Amount of time in seconds that a message is hidden from receive requests after it is sent to a subscriber. Default: `10` | `10`
-| messageRetryLimit        | N  | Number of times to resend a message after processing of that message fails before removing that message from the queue. Default: `10` | `10`
-| messageWaitTimeSeconds   | N  | The duration (in seconds) for which the call waits for a message to arrive in the queue before returning. If a message is available, the call returns sooner than `messageWaitTimeSeconds`. If no messages are available and the wait time expires, the call returns successfully with an empty list of messages. Default: `1` | `1`
+| messageRetryLimit        | N  | Number of times to resend a message after processing of that message fails before removing that message from the queue. Must be greater than `1`. Default: `10` | `10`|
+| messageWaitTimeSeconds   | N  | The duration (in seconds) for which the call waits for a message to arrive in the queue before returning. If a message is available, the call returns sooner than `messageWaitTimeSeconds`. If no messages are available and the wait time expires, the call returns successfully with an empty list of messages. Default: `2` | `1`|
 | messageMaxNumber         | N  | Maximum number of messages to receive from the queue at a time. Default: `10`, Maximum: `10` | `10`
 | fifo | N  | Use SQS FIFO queue to provide message ordering and deduplication.  Default: `"false"`. See further details about [SQS FIFO](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues.html) | `"true"`, `"false"`
-| fifoMessageGroupID | N | If `fifo` is enabled, instructs Dapr to use a custom [Message Group ID](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagegroupid-property.html) for the pubsub deployment. This is not mandatory as Dapr creates a custom Message Group ID for each producer, thus ensuring ordering of messages per a Dapr producer. Default: `""` | `"app1-mgi"`
+| fifoMessageGroupID | N | If `fifo` is enabled, instructs Dapr to use a custom [Message Group ID](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagegroupid-property.html) for the pubsub deployment. This is not mandatory. Default: the `consumerID` value, which is the Dapr application ID (`appID`) unless you set `consumerID` | `"app1-mgi"`|
 | disableEntityManagement | N  | When set to true, SNS topics, SQS queues and the SQS subscriptions to SNS do not get created automatically. Default: `"false"` | `"true"`, `"false"`
 | disableDeleteOnRetryLimit | N  | When set to true, after retrying and failing of `messageRetryLimit` times processing a message, reset the message visibility timeout so that other consumers can try processing, instead of deleting the message from SQS (the default behvior). Default: `"false"` | `"true"`, `"false"`
 | assetsManagementTimeoutSeconds | N  | Amount of time in seconds, for an AWS asset management operation, before it times out and cancelled. Asset management operations are any operations performed on STS, SNS and SQS, except message publish and consume operations that implement the default Dapr component retry behavior. The value can be set to any non-negative float/integer. Default: `5` | `0.5`, `10`

@@ -73,7 +73,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
-| `connectionString`   | Y  | Shared access policy connection string for the Service Bus. Required unless using Microsoft Entra ID authentication. | See example above
+| `connectionString`   | Y*  | Shared access policy connection string for the Service Bus. Required unless using Microsoft Entra ID authentication. Must not be set together with `namespaceName`. | See example above|
 | `namespaceName`| N | Parameter to set the address of the Service Bus namespace, as a fully-qualified domain name. Required if using Microsoft Entra ID authentication. | `"namespace.servicebus.windows.net"` |
 | `consumerID`         | N        | Consumer ID (consumer tag) organizes one or more consumers into a group. Consumers with the same consumer ID work as one virtual consumer; for example, a message is processed only once by one of the consumers in the group. If the `consumerID` is not provided, the Dapr runtime set it to the Dapr application ID (`appID`) value. (`appID`) value. | Can be set to string value (such as `"channel1"` in the example above) or string format value (such as `"{podName}"`, etc.). [See all of template tags you can use in your component metadata.]({{% ref "component-schema.md#templated-metadata-values" %}})
 | `timeoutInSec`       | N  | Timeout for sending messages and for management operations. Default: `60` |`30`
@@ -136,7 +136,8 @@ To set Azure Service Bus metadata when sending a message, set the query paramete
 - `metadata.To`
 - `metadata.ContentType`
 - `metadata.ScheduledEnqueueTimeUtc`
-- `metadata.ReplyToSessionId`
+
+The names are case-sensitive. Dapr adds all other metadata to the `ApplicationProperties` of the Azure Service Bus message. If you set both `metadata.SessionId` and `metadata.PartitionKey`, the two values must be equal.
 
 > **Note:** The `metadata.MessageId` property does not set the `id` property of the cloud event returned by Dapr and should be treated in isolation.
 
@@ -168,6 +169,26 @@ To subscribe to a topic that has [sessions enabled](https://learn.microsoft.com/
 - `requireSessions (default: false)`
 - `sessionIdleTimeoutInSec (default: 60)`
 - `maxConcurrentSessions (default: 8)`
+
+## Sending and receiving multiple messages
+
+Azure Service Bus supports sending and receiving multiple messages in a single operation using the bulk pub/sub API.
+
+### Configuring bulk publish
+
+To set the metadata for bulk publish operation, set the query parameters on the HTTP request or the gRPC metadata as documented [here]({{% ref pubsub_api %}})
+
+| Metadata | Default |
+|----------|---------|
+| `metadata.maxBulkPubBytes` | `131072` (128 KiB) |
+
+### Configuring bulk subscribe
+
+When subscribing to a topic, you can configure `bulkSubscribe` options. Refer to [Subscribing messages in bulk]({{% ref "pubsub-bulk#subscribing-messages-in-bulk" %}}) for more details. Learn more about [the bulk subscribe API]({{% ref pubsub-bulk.md %}}).
+
+| Configuration | Default |
+|---------------|---------|
+| `maxMessagesCount` | `100` |
 
 ## Create an Azure Service Bus broker for topics
 

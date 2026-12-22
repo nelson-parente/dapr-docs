@@ -24,8 +24,6 @@ spec:
       value: localhost:50000
     - name: store
       value: false
-    - name: consumerID
-      value: channel1
 ```
 
 ## Spec metadata fields
@@ -33,12 +31,11 @@ spec:
 | Field             | Required | Details                                                                                                                     | Example                                |
 |-------------------|:--------:|-----------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
 | address           |    Y     | Address of the KubeMQ server                                                                                                | `"localhost:50000"`                    |
-| store             |    N     | type of pubsub, true: pubsub persisted (EventsStore), false: pubsub in-memory (Events)                                      | `true` or `false` (default is `false`) |
-| consumerID        |    N     | Consumer ID (consumer tag) organizes one or more consumers into a group. Consumers with the same consumer ID work as one virtual consumer; for example, a message is processed only once by one of the consumers in the group. If the `consumerID` is not provided, the Dapr runtime set it to the Dapr application ID (`appID`) value. | Can be set to string value (such as `"channel1"` in the example above) or string format value (such as `"{podName}"`, etc.). [See all of template tags you can use in your component metadata.]({{% ref "component-schema.md#templated-metadata-values" %}})
+| store             |    N     | type of pubsub, true: pubsub persisted (EventsStore), false: pubsub in-memory (Events)                                      | `true` or `false` (default is `true`) |
 | clientID          |    N     | Name for client id connection                                                                                               | `sub-client-12345`                     |
 | authToken         |    N     | Auth JWT token for connection Check out [KubeMQ Authentication](https://docs.kubemq.io/learn/access-control/authentication) | `ew...`                                |
-| group             |    N     | Subscriber group for load balancing                                                                                         | `g1`                                   |
-| disableReDelivery |    N     | Set if message should be re-delivered in case of error coming from application                                              | `true` or `false` (default is `false`) |
+| group             |    N     | Subscriber group for load balancing. Dapr does not use `consumerID` as the group. | `g1`                                   |
+| disableReDelivery |    N     | If `true`, Dapr does not send a message again when the application returns an error. If `false`, Dapr publishes the message to the topic again. | `true` or `false` (default is `false`) |
 
 ## Create a KubeMQ broker
 
