@@ -135,7 +135,7 @@ dapr init -k -n mynamespace
 
 #### Disable mTLS
 
-Dapr is initialized by default with [mTLS]({{% ref "security-concept.md#sidecar-to-sidecar-communication" %}}). You can disable it with:
+Dapr is initialized by default with [mTLS]({{% ref "security-concept.md#secure-dapr-to-dapr-communication" %}}). You can disable it with:
 
 ```bash
 dapr init -k --enable-mtls=false
@@ -186,13 +186,13 @@ You can install Dapr on Kubernetes using a Helm v3 chart.
 1. Add the Helm repo and update:
 
     ```bash
-    // Add the official Dapr Helm chart.
+    # Add the official Dapr Helm chart.
     helm repo add dapr https://dapr.github.io/helm-charts/
-    // Or also add a private Dapr Helm chart.
+    # Or add a private Dapr Helm chart instead.
     helm repo add dapr http://helm.custom-domain.com/dapr/dapr/ \
        --username=xxx --password=xxx
     helm repo update
-    // See which chart versions are available
+    # See which chart versions are available
     helm search repo dapr --devel --versions
     ```
 
@@ -217,15 +217,14 @@ You can install Dapr on Kubernetes using a Helm v3 chart.
     --wait
     ```
 
-   To install in **high availability** mode and scale select services independently of global:
+   To run three instances of the Placement service only, without high availability mode for the other services:
 
    ```bash
-       helm upgrade --install dapr dapr/dapr \
+    helm upgrade --install dapr dapr/dapr \
     --version={{% dapr-latest-version short="true" %}} \
     --namespace dapr-system \
     --create-namespace \
     --set global.ha.enabled=false \
-    --set dapr_scheduler.ha=true \
     --set dapr_placement.ha=true \
     --wait
    ```
@@ -234,7 +233,7 @@ See [Guidelines for production ready deployments on Kubernetes]({{% ref kubernet
 
 ### Verify installation
 
-Once the installation is complete, verify that the `dapr-operator`, `dapr-placement`, `dapr-sidecar-injector`, and `dapr-sentry` pods are running in the `dapr-system` namespace:
+Once the installation is complete, verify that the `dapr-operator`, `dapr-placement-server`, `dapr-scheduler-server`, `dapr-sidecar-injector`, and `dapr-sentry` pods are running in the `dapr-system` namespace:
 
 ```bash
 kubectl get pods --namespace dapr-system
@@ -243,18 +242,25 @@ kubectl get pods --namespace dapr-system
 ```bash
 NAME                                     READY     STATUS    RESTARTS   AGE
 dapr-operator-7bd6cbf5bf-xglsr           1/1       Running   0          40s
-dapr-placement-7f8f76778f-6vhl2          1/1       Running   0          40s
+dapr-placement-server-0                  1/1       Running   0          40s
+dapr-scheduler-server-0                  1/1       Running   0          40s
+dapr-scheduler-server-1                  1/1       Running   0          40s
+dapr-scheduler-server-2                  1/1       Running   0          40s
 dapr-sidecar-injector-8555576b6f-29cqm   1/1       Running   0          40s
 dapr-sentry-9435776c7f-8f7yd             1/1       Running   0          40s
 ```
 
-> **Note:** The `dapr-placement` pod is not present when actor placement is served by the Scheduler service (`global.scheduler.placement.enabled=true`).
+> **Note:** The `dapr-placement-server` pod is not present when actor placement is served by the Scheduler service (`global.scheduler.placement.enabled=true`).
 
 ### Uninstall Dapr on Kubernetes
 
 ```bash
 helm uninstall dapr --namespace dapr-system
 ```
+
+Helm does not delete the Dapr CRDs, your Dapr resources (for example, components), the `dapr-system` namespace, or the persistent volume claims of the Scheduler and Placement services. If you install Dapr again, the Scheduler uses the same volumes and keeps its jobs and actor reminders.
+
+Helm deletes the `dapr-trust-bundle` secret. If you do not provide your own certificates, the next installation creates a new root certificate. Restart your applications after that installation, because running sidecars do not trust the new root certificate and cannot connect to the control plane.
 
 ### More information
 
@@ -271,7 +277,7 @@ The default container images pulled on Kubernetes are based on [*distroless*](ht
 
 Alternatively, you can use Dapr container images based on Mariner 2 (minimal distroless). [Mariner](https://github.com/microsoft/CBL-Mariner/), officially known as CBL-Mariner, is a free and open-source Linux distribution and container base image maintained by Microsoft. For some Dapr users, leveraging container images based on Mariner can help you meet compliance requirements.
 
-To use Mariner-based images for Dapr, you need to add `-mariner` to your Docker tags. For example, while `ghcr.io/dapr/dapr:latest` is the Docker image based on *distroless*, `ghcr.io/dapr/dapr:latest-mariner` is based on Mariner. Tags pinned to a specific version are also available, such as `{{% dapr-latest-version short="true" %}}-mariner`.
+To use Mariner-based images for Dapr, you need to add `-mariner` to your Docker tags. For example, while `ghcr.io/dapr/dapr:latest` is the Docker image based on *distroless*, `ghcr.io/dapr/dapr:latest-mariner` is based on Mariner. Tags pinned to a specific version are also available, such as `{{% dapr-latest-version long="true" %}}-mariner`.
 
 {{< tabpane text=true >}}
  <!-- Dapr CLI -->

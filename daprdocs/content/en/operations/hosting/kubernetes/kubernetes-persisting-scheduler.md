@@ -196,7 +196,11 @@ Below are a list of useful links to the relevant documentation for creating a pe
 Once the storage class is available, you can install Dapr using the following command, with Scheduler configured to use the storage class (replace `my-storage-class` with the name of the storage class):
 
 {{% alert title="Note" color="primary" %}}
-If Dapr is already installed, the control plane needs to be completely [uninstalled]({{% ref dapr-uninstall.md %}}) in order for the Scheduler `StatefulSet` to be recreated with the new persistent volume.
+If Dapr is already installed, the control plane needs to be completely [uninstalled]({{% ref dapr-uninstall.md %}}) in order for the Scheduler `StatefulSet` to be recreated with the new persistent volume. The uninstall keeps the old Persistent Volume Claims, and a new installation uses them again with their old storage class. To move to the new storage class, delete them after the uninstall. This permanently deletes all jobs, actor reminders and workflow reminders in the Scheduler:
+
+```bash
+kubectl delete pvc -n dapr-system dapr-scheduler-data-dir-dapr-scheduler-server-0 dapr-scheduler-data-dir-dapr-scheduler-server-1 dapr-scheduler-data-dir-dapr-scheduler-server-2
+```
 {{% /alert %}}
 
 {{< tabpane text=true >}}
@@ -226,7 +230,7 @@ helm upgrade --install dapr dapr/dapr \
 
 ## Ephemeral Storage
 
-When running in non-HA mode, the Scheduler can be optionally made to use ephemeral storage, which is in-memory storage that is **not** resilient to restarts. For example, all jobs data is lost after a Scheduler restart.
+The Scheduler can be optionally made to use ephemeral storage, which is in-memory storage that is **not** resilient to restarts. All jobs data is lost when all three Scheduler instances restart.
 This is useful in non-production deployments or for testing where storage is not available or required.
 
 {{% alert title="Note" color="primary" %}}

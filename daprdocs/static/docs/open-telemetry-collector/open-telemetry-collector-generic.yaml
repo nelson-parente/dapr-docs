@@ -12,13 +12,14 @@ data:
         endpoint: 0.0.0.0:9411
     extensions:
       health_check:
+        endpoint: :13133
       pprof:
         endpoint: :1888
       zpages:
         endpoint: :55679
     exporters:
-      logging:
-        loglevel: debug
+      debug:
+        verbosity: basic
       # Depending on where you want to export your trace, use the
       # correct OpenTelemetry trace exporter here.
       #
@@ -37,7 +38,7 @@ data:
         traces:
           receivers: [zipkin]
           # List your exporter here.
-          exporters: [<your-exporter-here>,logging]
+          exporters: [<your-exporter-here>,debug]
 ---
 apiVersion: v1
 kind: Service
@@ -77,7 +78,7 @@ spec:
       - name: otel-collector
         image: otel/opentelemetry-collector-contrib:0.127.0
         command:
-          - "/otelcontribcol"
+          - "/otelcol-contrib"
           - "--config=/conf/otel-collector-config.yaml"
         resources:
           limits:

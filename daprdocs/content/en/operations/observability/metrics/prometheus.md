@@ -7,7 +7,7 @@ description: "Use Prometheus to collect time-series data relating to the executi
 ---
 
 ## Setup Prometheus Locally
-To run Prometheus on your local machine, you can either [install and run it as a process](#install) or run it as a [Docker container](#Run-as-Container).
+To run Prometheus on your local machine, you can either [install and run it as a process](#install) or run it as a [Docker container](#run-as-container).
 
 ### Install
 {{% alert title="Note" color="warning" %}}
@@ -89,14 +89,14 @@ helm install dapr-prom prometheus-community/prometheus -n dapr-monitoring
 If you are Minikube user or want to disable persistent volume for development purposes, you can disable it by using the following command.
 
 ```bash
-helm install dapr-prom prometheus-community/prometheus -n dapr-monitoring
- --set alertmanager.persistence.enabled=false --set pushgateway.persistentVolume.enabled=false --set server.persistentVolume.enabled=false
+helm install dapr-prom prometheus-community/prometheus -n dapr-monitoring \
+  --set alertmanager.persistence.enabled=false --set pushgateway.persistentVolume.enabled=false --set server.persistentVolume.enabled=false
 ```
 
-For automatic discovery of Dapr targets (Service Discovery), use:
+The default scrape jobs of this chart discover Dapr through the `prometheus.io/scrape` annotations. They scrape each control plane service more than once, so dashboard panels that use `sum` show values that are too high. To scrape each Dapr target one time only, save the [`values.yaml` file](#valuesyaml-file) and use this command instead:
 
 ```bash
-  helm install dapr-prom prometheus-community/prometheus -f values.yaml -n dapr-monitoring --create-namespace
+helm install dapr-prom prometheus-community/prometheus -f values.yaml -n dapr-monitoring --create-namespace
 ```
 
 ### `values.yaml` File
@@ -112,6 +112,25 @@ server:
   persistentVolume:
     enabled: false
 
+# Stops the default scrape jobs from scraping the same Dapr targets again
+scrapeConfigs:
+  kubernetes-service-endpoints:
+    pre_relabel_configs: |-
+      - action: drop
+        regex: dapr
+        source_labels:
+          - __meta_kubernetes_pod_label_app_kubernetes_io_part_of
+      - action: drop
+        regex: .+
+        source_labels:
+          - __meta_kubernetes_service_annotation_dapr_io_app_id
+  kubernetes-pods:
+    pre_relabel_configs: |-
+      - action: drop
+        regex: dapr
+        source_labels:
+          - __meta_kubernetes_pod_label_app_kubernetes_io_part_of
+
 # Adds additional scrape configurations to prometheus.yml
 # Uses service discovery to find Dapr and Dapr sidecar targets
 extraScrapeConfigs: |-
@@ -120,11 +139,11 @@ extraScrapeConfigs: |-
       - role: pod
     relabel_configs:
       - action: keep
-        regex: "true"
+        regex: dapr-metrics
         source_labels:
-          - __meta_kubernetes_pod_annotation_dapr_io_enabled
-      - action: keep
-        regex: "true"
+          - __meta_kubernetes_pod_container_port_name
+      - action: drop
+        regex: "false"
         source_labels:
           - __meta_kubernetes_pod_annotation_dapr_io_enable_metrics
       - action: replace
@@ -144,11 +163,6 @@ extraScrapeConfigs: |-
           - __meta_kubernetes_pod_annotation_dapr_io_app_id
           - __meta_kubernetes_pod_container_name
         target_label: service
-      - action: replace
-        replacement: ${1}:9090
-        source_labels:
-          - __meta_kubernetes_pod_ip
-        target_label: __address__
 
   - job_name: dapr
     kubernetes_sd_configs:
@@ -197,7 +211,7 @@ Expected output:
 ```bash
 NAME                                                READY   STATUS    RESTARTS   AGE
 dapr-prom-kube-state-metrics-9849d6cc6-t94p8        1/1     Running   0          4m58s
-dapr-prom-prometheus-alertmanager-749cc46f6-9b5t8   2/2     Running   0          4m58s
+dapr-prom-alertmanager-0                            2/2     Running   0          4m58s
 dapr-prom-prometheus-node-exporter-5jh8p            1/1     Running   0          4m58s
 dapr-prom-prometheus-node-exporter-88gbg            1/1     Running   0          4m58s
 dapr-prom-prometheus-node-exporter-bjp9f            1/1     Running   0          4m58s

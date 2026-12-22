@@ -21,6 +21,8 @@ spec:
     samplingRate: "1"
     otel: 
       endpointAddress: "myendpoint.cluster.local:4317"
+      isSecure: false
+      protocol: grpc
       headers:
         - name: "x-api-key"
           secretKeyRef:
@@ -37,11 +39,11 @@ The following table lists the properties for tracing:
 | Property     | Type   | Description |
 |--------------|--------|-------------|
 | `samplingRate` | string | Set sampling rate for tracing to be enabled or disabled.
-| `stdout` | bool | True write more verbose information to the traces
+| `stdout` | bool | True writes each span to the sidecar log
 | `otel.endpointAddress` | string | Set the Open Telemetry (OTEL) target hostname and optionally port. If this is used, you do not need to specify the 'zipkin' section.
 | `otel.isSecure` | bool | Is the connection to the endpoint address encrypted.
 | `otel.protocol` | string | Set to `http` or `grpc` protocol.
-| `otel.headers` | array | Headers to include in OTLP exporter requests. Each entry has a `name` and either a plaintext `value` or a `secretKeyRef` to reference a Kubernetes secret.
+| `otel.headers` | array | Headers to include in OTLP exporter requests. Each entry has a `name` and either a plaintext `value` or a `secretKeyRef` to reference a Kubernetes secret. This format works only in Kubernetes. In self-hosted mode, each entry is a `name=value` string.
 | `otel.timeout` | string | Timeout for OTLP exporter requests (for example `30s`, `5m`).
 | `zipkin.endpointAddress` | string | Set the Zipkin server URL. If this is used, you do not need to specify the `otel` section.
 
@@ -68,6 +70,15 @@ spec:
             key: "header-value"
       timeout: "30s"
 ```
+
+{{% alert title="Note" color="primary" %}}
+In self-hosted mode, write each header as a `name=value` string. With the `name` and `value` format above, `daprd` does not start and logs `cannot unmarshal !!map into string`. `secretKeyRef` works only in Kubernetes.
+
+```yaml
+      headers:
+        - "x-api-key=my-api-key"
+```
+{{% /alert %}}
 
 ## Sampling rate
 

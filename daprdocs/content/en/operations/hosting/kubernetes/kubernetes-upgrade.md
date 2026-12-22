@@ -32,6 +32,10 @@ dapr upgrade -k --runtime-version={{% dapr-latest-version long="true" %}}
 
 [You can provide all the available Helm chart configurations using the Dapr CLI.](https://github.com/dapr/cli#supplying-helm-values)
 
+{{% alert title="Set your Helm values again on each upgrade" color="warning" %}}
+`dapr upgrade -k` keeps the mTLS certificates and high availability mode. It resets all other Helm values to the chart defaults, for example `global.logAsJson` or resource settings. To see your current values, run `helm get values dapr -n dapr-system`. Add each value to the upgrade command with `--set`.
+{{% /alert %}}
+
 ### Troubleshoot upgrading via the CLI
 
 There is a known issue running upgrades on clusters that may have previously had a version prior to 1.0.0-rc.2 installed on a cluster.
@@ -94,7 +98,7 @@ As of version 1.0.0 onwards, existing certificate values will automatically be r
    ```bash
    helm upgrade dapr dapr/dapr --version {{% dapr-latest-version long="true" %}} --namespace dapr-system --wait
    ```
-   > If you're using a values file, remember to add the `--values` option when running the upgrade command.*
+   > If you use a values file, add the `--values` option to the upgrade command. If you add `--values` or `--set`, Helm resets every value that you do not pass to the chart default. This includes `global.ha.enabled`. To see your current values, run `helm get values dapr -n dapr-system`.
 
 1. Ensure all pods are running:
 
@@ -104,6 +108,9 @@ As of version 1.0.0 onwards, existing certificate values will automatically be r
    NAME                                     READY   STATUS    RESTARTS   AGE
    dapr-operator-5cdd6b7f9c-9sl7g           1/1     Running   0          41s
    dapr-placement-server-0                  1/1     Running   0          41s
+   dapr-scheduler-server-0                  1/1     Running   0          41s
+   dapr-scheduler-server-1                  1/1     Running   0          41s
+   dapr-scheduler-server-2                  1/1     Running   0          41s
    dapr-sentry-84565c747b-7bh8h             1/1     Running   0          35s
    dapr-sidecar-injector-68f868668f-6xnbt   1/1     Running   0          41s
    ```
@@ -126,7 +133,7 @@ From Dapr 1.19, the Scheduler needs `get`, `list` and `watch` on `pods` in the D
 
 ## Upgrade existing Dapr deployment to enable high availability mode
 
-[Enable high availability mode in an existing Dapr deployment with a few additional steps.]({{% ref "kubernetes-production.md#enabling-high-availability-in-an-existing-dapr-deployment" %}})
+[Enable high availability mode in an existing Dapr deployment with a few additional steps.]({{% ref "kubernetes-production.md#enable-high-availability-in-an-existing-dapr-deployment" %}})
 
 ## Enable scheduler placement in an existing Dapr deployment
 

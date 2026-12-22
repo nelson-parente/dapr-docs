@@ -14,13 +14,13 @@ The Dapr sidecar exposes a [Prometheus](https://prometheus.io/)-compatible metri
 
 ## Configuring metrics using the CLI
 
-The metrics application endpoint is enabled by default. You can disable it by passing the command line argument `--enable-metrics=false`.
+The metrics application endpoint is enabled by default. You can disable it by passing the command line argument `--enable-metrics=false` to `daprd`. The `dapr run` command does not have this flag. With `dapr run`, disable metrics in the [application configuration](#configuring-metrics-using-application-configuration).
 
-The default metrics port is `9090`. You can override this by passing the command line argument `--metrics-port` to daprd.
+The default metrics port of `daprd` is `9090`. You can override this by passing the command line argument `--metrics-port` to `daprd`. The `dapr run` command selects a random free port, unless you set `--metrics-port`.
 
 ## Configuring metrics in Kubernetes
 
-You can also enable/disable the metrics exporter for a specific application by setting the `dapr.io/enable-metrics: "false"` annotation on your application deployment. With the metrics exporter disabled, the Dapr sidecar does not open the metrics listening port and only records the metrics in memory. To stop recording metrics entirely, disable them using a [Configuration resource](#configuring-metrics-using-application-configuration).
+You can stop Prometheus from discovering the sidecar of a specific application by setting the `dapr.io/enable-metrics: "false"` annotation on your application deployment. Dapr then does not add the `prometheus.io` annotations to the `<app-id>-dapr` service. The sidecar still opens the default metrics port `9090` and still serves its metrics there. To stop recording Dapr metrics, disable them using a [Configuration resource](#configuring-metrics-using-application-configuration).
 
 The following Kubernetes deployment example shows how metrics are explicitly enabled with the port specified as "9090".
 
@@ -72,7 +72,7 @@ spec:
 
 ## Configuring metrics for error codes
 
-You can enable additional metrics for [Dapr API error codes](https://docs.dapr.io/developing-applications/error-codes/) by setting `spec.metrics.recordErrorCodes` to `true`. Dapr APIs which communicate back to their caller may return standardized error codes. [A new metric called `error_code_total` is recorded]({{% ref errors-overview.md %}}), which allows monitoring of error codes triggered by application, code, and category. See [the `errorcodes` package](https://github.com/dapr/dapr/blob/master/pkg/messages/errorcodes/errorcodes.go) for specific codes and categories.
+You can enable additional metrics for [Dapr API error codes](https://docs.dapr.io/developing-applications/error-codes/) by setting `spec.metrics.recordErrorCodes` to `true`. Dapr APIs which communicate back to their caller may return standardized error codes. [A new metric called `dapr_error_code_total` is recorded]({{% ref errors-overview.md %}}), which allows monitoring of error codes triggered by application, code, and category. See [the `errorcodes` package](https://github.com/dapr/dapr/blob/master/pkg/messages/errorcodes/errorcodes.go) for specific codes and categories.
 
 Example configuration:
 ```yaml
@@ -116,7 +116,9 @@ When `spec.metrics.http.pathMatching` is combined with the `increasedCardinality
 
 The following examples demonstrate how to use the Path Matching API in Dapr for managing HTTP metrics. On each example, the metrics are collected from 5 HTTP requests to the `/orders` endpoint with different order IDs. By adjusting cardinality and utilizing path matching, you can fine-tune metric granularity to balance detail and resource efficiency.
 
-These examples illustrate the cardinality of the metrics, highlighting that high cardinality configurations result in many entries, which correspond to higher memory usage for handling metrics. For simplicity, the following example focuses on a single metric: `dapr_http_server_request_count`. 
+These examples illustrate the cardinality of the metrics, highlighting that high cardinality configurations result in many entries, which correspond to higher memory usage for handling metrics. For simplicity, the following example focuses on a single metric: `dapr_http_server_request_count`.
+
+The requests use service invocation, so the `path` label starts with `/v1.0/invoke/`. For each path in `pathMatching`, Dapr also matches the service invocation path `/v1.0/invoke/{app_id}/method/<path>`. 
 
 #### Low cardinality with path matching (Recommendation)
 
@@ -131,7 +133,7 @@ http:
 Metrics generated:
 ```
 # matched paths
-dapr_http_server_request_count{app_id="order-service",method="GET",path="/orders/{orderID}",status="200"} 5
+dapr_http_server_request_count{app_id="order-service",method="GET",path="/v1.0/invoke/{app_id}/method/orders/{orderID}",status="200"} 5
 # unmatched paths
 dapr_http_server_request_count{app_id="order-service",method="GET",path="",status="200"} 1
 ```
@@ -166,7 +168,7 @@ http:
 
 Metrics generated:
 ```
-dapr_http_server_request_count{app_id="order-service",method="GET",path="/orders/{orderID}",status="200"} 5
+dapr_http_server_request_count{app_id="order-service",method="GET",path="/v1.0/invoke/{app_id}/method/orders/{orderID}",status="200"} 5
 ```
 
 This example results from the same HTTP requests as the example above, but with path matching configured for the path `/orders/{orderID}`. By using path matching, you achieve reduced cardinality by grouping the metrics based on the matched path.
@@ -181,11 +183,11 @@ http:
 
 Metrics generated:
 ```
-dapr_http_server_request_count{app_id="order-service",method="GET",path="/orders/1",status="200"} 1
-dapr_http_server_request_count{app_id="order-service",method="GET",path="/orders/2",status="200"} 1
-dapr_http_server_request_count{app_id="order-service",method="GET",path="/orders/3",status="200"} 1
-dapr_http_server_request_count{app_id="order-service",method="GET",path="/orders/4",status="200"} 1
-dapr_http_server_request_count{app_id="order-service",method="GET",path="/orders/5",status="200"} 1
+dapr_http_server_request_count{app_id="order-service",method="GET",path="/v1.0/invoke/order-service/method/orders/1",status="200"} 1
+dapr_http_server_request_count{app_id="order-service",method="GET",path="/v1.0/invoke/order-service/method/orders/2",status="200"} 1
+dapr_http_server_request_count{app_id="order-service",method="GET",path="/v1.0/invoke/order-service/method/orders/3",status="200"} 1
+dapr_http_server_request_count{app_id="order-service",method="GET",path="/v1.0/invoke/order-service/method/orders/4",status="200"} 1
+dapr_http_server_request_count{app_id="order-service",method="GET",path="/v1.0/invoke/order-service/method/orders/5",status="200"} 1
 ```
 
 For each request, a new metric is created with the request path. This process continues for every request made to a new order ID, resulting in unbounded cardinality since the IDs are ever-growing.
@@ -209,8 +211,8 @@ http:
 
 Metrics generated:
 ```
-dapr_http_server_request_count{app_id="order-service",method="GET",path="/orders",status="200"} 1
-dapr_http_server_request_count{app_id="order-service",method="POST",path="/orders",status="200"} 1
+dapr_http_server_request_count{app_id="order-service",method="GET",path="/v1.0/invoke/order-service/method/orders",status="200"} 1
+dapr_http_server_request_count{app_id="order-service",method="POST",path="/v1.0/invoke/order-service/method/orders",status="200"} 1
 ```
 
 In this example, the HTTP method is included in the metrics, resulting in a separate metric for each request to the `/orders` endpoint.
@@ -225,7 +227,7 @@ http:
 
 Metrics generated:
 ```
-dapr_http_server_request_count{app_id="order-service",method="",path="/orders",status="200"} 2
+dapr_http_server_request_count{app_id="order-service",method="",path="/v1.0/invoke/order-service/method/orders",status="200"} 2
 ```
 
 In this example, the HTTP method is excluded from the metrics, resulting in a single metric for all requests to the `/orders` endpoint.
@@ -314,27 +316,27 @@ When the [`WorkflowsFastPath` preview feature]({{% ref "workflow-fast-path.md" %
 
 You can set regular expressions for every metric exposed by the Dapr sidecar to "transform" their values. [See a list of all Dapr metrics](https://github.com/dapr/dapr/blob/master/docs/development/dapr-metrics.md).
 
-The name of the rule must match the name of the metric that is transformed. The following example shows how to apply a regular expression for the label `method` in the metric `dapr_runtime_service_invocation_req_sent_total`:
+The name of the rule must match the name of the metric that is transformed. The following example shows how to apply a regular expression for the label `path` in the metric `dapr_http_server_request_count`:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
 kind: Configuration
 metadata:
-  name: daprConfig
+  name: daprconfig
 spec:
   metrics:
     enabled: true
     http:
       increasedCardinality: true
     rules:
-      - name: dapr_runtime_service_invocation_req_sent_total
+      - name: dapr_http_server_request_count
         labels:
-        - name: method
+        - name: path
           regex:
             "orders/": "orders/.+"
 ```
 
-When this configuration is applied, a recorded metric with the `method` label of `orders/a746dhsk293972nz` is replaced with `orders/`.
+When this configuration is applied, a recorded metric with the `path` label of `/v1.0/invoke/order-service/method/orders/a746dhsk293972nz` is replaced with `/v1.0/invoke/order-service/method/orders/`.
 
 Using regular expressions to reduce metrics cardinality is considered legacy. We encourage all users to set `spec.metrics.http.increasedCardinality` to `false` instead, which is simpler to configure and offers better performance.
 

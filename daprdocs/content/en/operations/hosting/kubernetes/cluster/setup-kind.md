@@ -98,10 +98,11 @@ If you are using Docker Desktop, verify that you have [the recommended settings]
 
    ```md
      NAME                   NAMESPACE    HEALTHY  STATUS   REPLICAS  VERSION  AGE  CREATED
-     dapr-sentry            dapr-system  True     Running  1         1.5.1    53s  2021-12-10 09:27.17
-     dapr-operator          dapr-system  True     Running  1         1.5.1    53s  2021-12-10 09:27.17
-     dapr-sidecar-injector  dapr-system  True     Running  1         1.5.1    53s  2021-12-10 09:27.17
-     dapr-placement-server  dapr-system  True     Running  1         1.5.1    52s  2021-12-10 09:27.18
+     dapr-sentry            dapr-system  True     Running  1         {{% dapr-latest-version long="true" %}}   53s  2026-12-22 09:27.17
+     dapr-operator          dapr-system  True     Running  1         {{% dapr-latest-version long="true" %}}   53s  2026-12-22 09:27.17
+     dapr-sidecar-injector  dapr-system  True     Running  1         {{% dapr-latest-version long="true" %}}   53s  2026-12-22 09:27.17
+     dapr-placement-server  dapr-system  True     Running  1         {{% dapr-latest-version long="true" %}}   52s  2026-12-22 09:27.18
+     dapr-scheduler-server  dapr-system  True     Running  3         {{% dapr-latest-version long="true" %}}   52s  2026-12-22 09:27.18
    ```
 
 ## Install metrics-server on the Kind Kubernetes Cluster
@@ -115,24 +116,14 @@ If you are using Docker Desktop, verify that you have [the recommended settings]
 1. Add insecure TLS parameter to the components.yaml file
 
    ```yaml
-   metadata:
-      labels:
-        k8s-app: metrics-server
-    spec:
-      containers:
-      - args:
-        - --cert-dir=/tmp
-        - --secure-port=4443
-        - --kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname
-        - --kubelet-use-node-status-port
-        - --kubelet-insecure-tls   <==== Add this
-        - --metric-resolution=15s
-        image: k8s.gcr.io/metrics-server/metrics-server:v0.6.2
-        imagePullPolicy: IfNotPresent
-        livenessProbe:
-          failureThreshold: 3
-          httpGet:
-            path: /livez
+       containers:
+       - args:
+         - --cert-dir=/tmp
+         - --secure-port=10250
+         - --kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname
+         - --kubelet-use-node-status-port
+         - --kubelet-insecure-tls   # Add this line
+         - --metric-resolution=15s
    ```
 
 1. Apply modified manifest

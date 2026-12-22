@@ -102,6 +102,8 @@ For simplicity you can use Helm to create an automatically generated self-signed
 1. **Install the OpenTelemetry Operator**:
 
    ```bash
+   helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
+   helm repo update
    helm install opentelemetry-operator open-telemetry/opentelemetry-operator -n opentelemetry-operator-system --create-namespace \
     --set "manager.collectorImage.repository=ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-k8s" \
     --set admissionWebhooks.certManager.enabled=false \
@@ -149,8 +151,9 @@ For simplicity you can use Helm to create an automatically generated self-signed
          jaeger_storage_exporter:
            trace_storage: memstore
    ```
-   Apply it with:
+   Create the namespace and apply the file:
    ```bash
+   kubectl create namespace observability
    kubectl apply -f jaeger-inmemory.yaml -n observability
    ```
 
@@ -175,8 +178,9 @@ Create a Dapr configuration file to enable tracing and export the sidecar traces
          protocol: grpc
    ```
 
-2. Apply the configuration:
+2. Apply the configuration. If the namespace does not exist, create it first:
    ```bash
+   kubectl create namespace order-system
    kubectl apply -f tracing.yaml -n order-system
    ```
 
@@ -196,7 +200,7 @@ Apply the `tracing` Dapr configuration by adding a `dapr.io/config` annotation t
         ...
         annotations:
           dapr.io/enabled: "true"
-          dapr.io/app-id: "MyApp"
+          dapr.io/app-id: "myapp"
           dapr.io/app-port: "8080"
           dapr.io/config: "tracing"
   ```

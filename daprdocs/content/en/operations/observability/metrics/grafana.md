@@ -38,8 +38,6 @@ The `grafana-workflow-dashboard.json` template shows workflow and activity execu
 The `grafana-scheduler-dashboard.json` template shows Scheduler health, job lifecycle and trigger latency, connected sidecars, trigger concurrency, and the embedded etcd:
 
 <img src="/images/grafana-scheduler-dashboard.png" alt="Screenshot of the scheduler dashboard" width=1200>
-
-Some etcd panels require the Scheduler to be started with `--etcd-metrics=extensive`. The default `basic` level does not expose the underlying histograms.
 {{% /tab %}}
 
 {{< /tabpane >}}
@@ -55,21 +53,21 @@ Some etcd panels require the Scheduler to be started with `--etcd-metrics=extens
 1. Add the Grafana Helm repo:
 
    ```bash
-   helm repo add grafana https://grafana.github.io/helm-charts
+   helm repo add grafana-community https://grafana-community.github.io/helm-charts
    helm repo update
    ```
 
 1. Install the chart:
 
    ```bash
-   helm install grafana grafana/grafana -n dapr-monitoring
+   helm install grafana grafana-community/grafana -n dapr-monitoring
    ```
 
    {{% alert title="Note" color="primary" %}}
    If you are Minikube user or want to disable persistent volume for development purpose, you can disable it by using the following command instead:
 
    ```bash
-   helm install grafana grafana/grafana -n dapr-monitoring --set persistence.enabled=false
+   helm install grafana grafana-community/grafana -n dapr-monitoring --set persistence.enabled=false
    ```
    {{% /alert %}}
 
@@ -89,7 +87,7 @@ Some etcd panels require the Scheduler to be started with `--etcd-metrics=extens
 
    NAME                                                READY   STATUS       RESTARTS   AGE
    dapr-prom-kube-state-metrics-9849d6cc6-t94p8        1/1     Running      0          4m58s
-   dapr-prom-prometheus-alertmanager-749cc46f6-9b5t8   2/2     Running      0          4m58s
+   dapr-prom-alertmanager-0                            2/2     Running      0          4m58s
    dapr-prom-prometheus-node-exporter-5jh8p            1/1     Running      0          4m58s
    dapr-prom-prometheus-node-exporter-88gbg            1/1     Running      0          4m58s
    dapr-prom-prometheus-node-exporter-bjp9f            1/1     Running      0          4m58s
@@ -118,7 +116,7 @@ First you need to connect Prometheus as a data source to Grafana.
    - Username = `admin`
    - Password = Password from above
 
-1. Select `Configuration` and `Data Sources`
+1. Select **Connections** > **Data sources**
 
    <img src="/images/grafana-datasources.png" alt="Screenshot of the Grafana add Data Source menu" width=200>
 
@@ -138,7 +136,7 @@ First you need to connect Prometheus as a data source to Grafana.
 
    NAME                                 TYPE        CLUSTER-IP        EXTERNAL-IP   PORT(S)             AGE
    dapr-prom-kube-state-metrics         ClusterIP   10.0.174.177      <none>        8080/TCP            7d9h
-   dapr-prom-prometheus-alertmanager    ClusterIP   10.0.255.199      <none>        80/TCP              7d9h
+   dapr-prom-alertmanager               ClusterIP   10.0.255.199      <none>        9093/TCP            7d9h
    dapr-prom-prometheus-node-exporter   ClusterIP   None              <none>        9100/TCP            7d9h
    dapr-prom-prometheus-pushgateway     ClusterIP   10.0.190.59       <none>        9091/TCP            7d9h
    dapr-prom-prometheus-server          ClusterIP   10.0.172.191      <none>        80/TCP              7d9h
@@ -156,8 +154,6 @@ First you need to connect Prometheus as a data source to Grafana.
    - Name: `Dapr`
    - HTTP URL: `http://dapr-prom-prometheus-server.dapr-monitoring`
    - Default: On
-   - Skip TLS Verify: On 
-     - Necessary in order to save and test the configuration
 
    <img src="/images/grafana-prometheus-dapr-server-url.png" alt="Screenshot of the Prometheus Data Source configuration" width=600>
 
@@ -165,9 +161,15 @@ First you need to connect Prometheus as a data source to Grafana.
 
 ## Import dashboards in Grafana
 
-1. In the upper left corner of the Grafana home screen, click the "+" option, then "Import".
+1. In the upper right corner of the Grafana home screen, click the "+" option, then "Import dashboard".
 
-   You can now import [Grafana dashboard templates](https://github.com/dapr/dapr/tree/master/grafana) from [release assets](https://github.com/dapr/dapr/releases) for your Dapr version:
+   You can now import [Grafana dashboard templates](https://github.com/dapr/dapr/tree/master/grafana) from [release assets](https://github.com/dapr/dapr/releases) for your Dapr version.
+
+   Before you import `grafana-sidecar-dashboard.json` or `grafana-actor-dashboard.json`, replace the metric `dapr_runtime_component_loaded` in the file. The drop-down lists of these dashboards use this metric, but the sidecar does not record it. Without this change, the lists are empty and most panels show "No data":
+
+   ```bash
+   sed -i.bak 's/dapr_runtime_component_loaded/dapr_runtime_component_init_total/g' grafana-sidecar-dashboard.json grafana-actor-dashboard.json
+   ```
 
    <img src="/images/grafana-uploadjson.png" alt="Screenshot of the Grafana dashboard upload option" width=700>
 

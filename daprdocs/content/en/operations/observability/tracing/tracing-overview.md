@@ -158,8 +158,7 @@ import 	otelbaggage "go.opentelemetry.io/otel/baggage"
 // Set baggage in context (values remain unencoded)
 baggage, err = otelbaggage.Parse("userId=cassie,serverNode=DF%2028")
 ...
-ctx := otelbaggage.ContextWithBaggage(t.Context(), baggage)
-)
+ctx := otelbaggage.ContextWithBaggage(context.Background(), baggage)
 
 // Pass this context to any Dapr API call
 client.InvokeMethodWithContent(ctx, "serviceB", ...)

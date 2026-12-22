@@ -26,7 +26,7 @@ For more information, refer to the Kubernetes documentation on [CPU and Memory r
 
 ### Helm
 
-When installing Dapr using Helm, no default limit/request values are set. Each component has a `resources` option (for example, `dapr_dashboard.resources`), which you can use to tune the Dapr control plane to fit your environment.
+When installing Dapr using Helm, no default limit/request values are set. Each component has a `resources` option (for example, `dapr_operator.resources`), which you can use to tune the Dapr control plane to fit your environment.
 
 For example, to set the starting requests for the Scheduler:
 
@@ -109,18 +109,18 @@ You can use the `dapr.io/sidecar-svc-annotations` annotation to add these requir
 When deploying Dapr in a production-ready configuration, it's best to deploy with a high availability (HA) configuration of the control plane. This creates three replicas of each control plane pod in the `dapr-system` namespace, allowing the Dapr control plane to retain three running instances and survive individual node failures and other outages.
 
 For a new Dapr deployment, HA mode can be set with both: 
-- The [Dapr CLI]({{% ref "kubernetes-deploy.md#install-in-highly-available-mode" %}}), and
+- The [Dapr CLI]({{% ref "kubernetes-deploy.md#install-in-high-availability-mode" %}}), and
 - [Helm charts]({{% ref "kubernetes-deploy.md#add-and-install-dapr-helm-chart" %}})
 
 For an existing Dapr deployment, [you can enable HA mode in a few extra steps]({{% ref "#enable-high-availability-in-an-existing-dapr-deployment" %}}).
 
 ### Individual service HA Helm configuration
 
-You can configure HA mode via Helm across all services by setting the `global.ha.enabled` flag to `true`. By default, `--set global.ha.enabled=true` is fully respected and cannot be overridden, making it impossible to simultaneously have either the placement or scheduler service as a single instance. 
+You can configure HA mode via Helm across all services by setting the `global.ha.enabled` flag to `true`. With `global.ha.enabled=true`, you cannot run the Placement service as a single instance.
 
-> **Note:** HA for scheduler and placement services is not the default setting. 
+> **Note:** The Scheduler service always runs three instances, with or without HA mode. The Placement service runs one instance by default.
 
-To scale scheduler and placement to three instances independently of the `global.ha.enabled` flag, set `global.ha.enabled` to `false` and `dapr_scheduler.ha` and `dapr_placement.ha` to `true`. For example:
+To scale only the Placement service to three instances, set `global.ha.enabled` to `false` and `dapr_placement.ha` to `true`. For example:
 
    ```bash
    helm upgrade --install dapr dapr/dapr \
@@ -128,12 +128,11 @@ To scale scheduler and placement to three instances independently of the `global
     --namespace dapr-system \
     --create-namespace \
     --set global.ha.enabled=false \
-    --set dapr_scheduler.ha=true \
     --set dapr_placement.ha=true \
     --wait
    ```
 
-> **Note:** When actor placement is served by the Scheduler service (`global.scheduler.placement.enabled=true`), the Placement service is not deployed and `dapr_placement.ha` has no effect. The Scheduler replica count then determines placement availability.
+> **Note:** When actor placement is served by the Scheduler service (`global.scheduler.placement.enabled=true`), the Placement service is not deployed and `dapr_placement.ha` has no effect. The three Scheduler instances then determine placement availability.
 
 ### Spreading Placement and Scheduler replicas
 
@@ -253,7 +252,7 @@ The Dapr Helm chart automatically deploys with affinity for nodes with the label
 
 ## Upgrade Dapr with Helm
 
-Dapr supports zero-downtime upgrades in the following steps.
+Dapr supports zero-downtime upgrades in the following steps. While the Placement and Scheduler services restart, actor calls, reminders and workflows pause. They continue when the services are ready again.
 
 ### Upgrade the CLI (recommended)
 
@@ -264,7 +263,7 @@ Upgrading the CLI is optional, but recommended.
 
 ### Upgrade the control plane
 
-[Upgrade Dapr on a Kubernetes cluster]({{% ref "kubernetes-upgrade.md#helm" %}}).
+[Upgrade Dapr on a Kubernetes cluster]({{% ref "kubernetes-upgrade.md#upgrade-using-helm" %}}).
 
 ### Update the data plane (sidecars)
 
@@ -302,8 +301,10 @@ Enabling HA mode for an existing Dapr deployment requires two steps:
 1. Issue the upgrade command.
 
    ```bash
-   helm upgrade dapr ./charts/dapr -n dapr-system --set global.ha.enabled=true
+   helm upgrade dapr dapr/dapr --version=<Dapr chart version> -n dapr-system --reuse-values --set global.ha.enabled=true --wait
    ```
+
+   Use the chart version that is already installed (`helm list -n dapr-system`). Without `--reuse-values`, Helm resets all your other values to the chart defaults. If you use a values file, set `global.ha.enabled` in the file and pass it with `--values` instead.
 
 ## Recommended security configuration
 

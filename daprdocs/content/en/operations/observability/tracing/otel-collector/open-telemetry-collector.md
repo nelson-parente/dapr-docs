@@ -25,7 +25,7 @@ Dapr can also write traces using the Zipkin protocol. Prior to supporting the OT
 1. Check out the [`open-telemetry-collector-generic.yaml`](/docs/open-telemetry-collector/open-telemetry-collector-generic.yaml). 
 
 1. Replace the `<your-exporter-here>` section with the correct settings for your trace exporter. 
-   - Refer to the OTEL Collector links in the [prerequisites section]({{% ref "#prerequisites.md" %}}) to determine the correct settings.
+   - Refer to the OTEL Collector links in the [prerequisites section]({{% ref "#prerequisites" %}}) to determine the correct settings.
 
 1. Apply the configuration with:
 
@@ -61,7 +61,7 @@ spec:
       ...
       annotations:
         dapr.io/enabled: "true"
-        dapr.io/app-id: "MyApp"
+        dapr.io/app-id: "myapp"
         dapr.io/app-port: "8080"
         dapr.io/config: "appconfig"
 ```
