@@ -157,7 +157,7 @@ SDK extensions mainly work as utilities for receiving pub/sub events, programati
   </div>
 </div>
 
-Learn more about [the Dapr Python SDK extensions](https://github.com/dapr/python-sdk/tree/master/ext).
+Learn more about [the Dapr Python SDK extensions](https://github.com/dapr/python-sdk/tree/main/dapr/ext).
 
 ## Try it out
 

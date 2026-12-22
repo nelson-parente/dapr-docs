@@ -52,6 +52,9 @@ async def main():
 
     # Call method on client
     resp = await proxy.GetMyData()
+    print(resp)
+
+asyncio.run(main())
 ```
 
 ## Sample
@@ -67,6 +70,7 @@ The Dapr Python SDK provides the ability to create mock actors to unit test your
 
 
 ```
+from dapr.actor import Actor
 from dapr.actor.runtime.mock_actor import create_mock_actor
 
 class MyActor(Actor, MyActorInterface):
@@ -77,7 +81,7 @@ class MyActor(Actor, MyActorInterface):
 mock_actor = create_mock_actor(MyActor, "id")
 
 await mock_actor.save_state(5)
-assert mockactor._state_manager._mock_state['mystate'] == 5 #True
+assert mock_actor._state_manager._mock_state['mystate'] == 5 #True
 ```
 Mock actors are created by passing your actor class and an actor ID (a string) to the create_mock_actor function. This function returns an instance of the actor with many internal methods overridden. Instead of interacting with Dapr for tasks like saving state or managing timers, the mock actor uses in-memory state to simulate these behaviors.
 
@@ -85,18 +89,18 @@ This state can be accessed through the following variables:
 
 **IMPORTANT NOTE: Due to type hinting issues as discussed further down, these variables will not be visible to type hinters/linters/etc, who will think they are invalid variables. You will need to use them with #type: ignore in order to satisfy any such systems.**
 
-- **_state_manager._mock_state()**  
-A `[str, object]` dict where all the actor state is stored. Any variable saved via `_state_manager.save_state(key, value)`, or any other statemanager method is stored in the dict as that key, value pair. Any value loaded via `try_get_state` or any other statemanager method is taken from this dict.
+- **_state_manager._mock_state**  
+A `[str, object]` dict where all the actor state is stored. Any variable saved via `_state_manager.set_state(key, value)`, or any other statemanager method is stored in the dict as that key, value pair. Any value loaded via `try_get_state` or any other statemanager method is taken from this dict.
 
-- **_state_manager._mock_timers()**  
+- **_state_manager._mock_timers**  
 A `[str, ActorTimerData]` dict which holds the active actor timers. Any actor method which would add or remove a timer adds or pops the appropriate `ActorTimerData` object from this dict.
 
-- **_state_manager._mock_reminders()**  
+- **_state_manager._mock_reminders**  
 A [str, ActorReminderData] dict which holds the active actor reminders. Any actor method which would add or remove a timer adds or pops the appropriate ActorReminderData object from this dict.
 
 **Note: The timers and reminders will never actually trigger. The dictionaries exist only so methods that should add or remove timers/reminders can be tested. If you need to test the callbacks they should activate, you should call them directly with the appropriate values:**
 ```
-result = await mock_actor.recieve_reminder(name, state, due_time, period, _ttl)
+result = await mock_actor.receive_reminder(name, state, due_time, period, _ttl)
 # Test the result directly or test for side effects (like changing state) by querying `_state_manager._mock_state`
 ```
 
@@ -115,7 +119,7 @@ The `__init__`, `register_timer`, `unregister_timer`, `register_reminder`, `unre
 ```
 *Mock actors work fine with this, but if you have added any extra logic into `__init__`, it will be overwritten. It is worth noting that the correct way to apply logic on initialization is via `_on_activate` (which can also be safely used with mock actors) instead of `__init__`.*
 
-*If you have an actor which does override default Dapr actor methods, you can create a custom subclass of the MockActor class (from MockActor.py) which implements whatever custom logic you have along with interacting with `_mock_state`, `_mock_timers`, and `_mock_reminders` as normal, and then applying that custom class as a mixin via a `create_mock_actor` function you define yourself.*
+*If you have an actor which does override default Dapr actor methods, you can create a custom subclass of the MockActor class (from `mock_actor.py`) which implements whatever custom logic you have along with interacting with `_mock_state`, `_mock_timers`, and `_mock_reminders` as normal, and then applying that custom class as a mixin via a `create_mock_actor` function you define yourself.*
 
 The actor `_runtime_ctx` variable is set to None. All the normal actor methods have been overwritten such as to not call it, but if your code itself interacts directly with `_runtime_ctx`, tests may fail.
 

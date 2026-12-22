@@ -103,6 +103,9 @@ You can fine-tune more retry parameters by creating a `dapr.clients.retry.RetryP
 passing it to the DaprClient constructor:
 
 ```python
+from grpc import StatusCode
+
+from dapr.clients import DaprClient
 from dapr.clients.retry import RetryPolicy
 
 retry = RetryPolicy(
@@ -120,11 +123,16 @@ with DaprClient(retry_policy=retry) as d:
 
 or for actors:
 ```python
+from dapr.actor import ActorId, ActorProxy, ActorProxyFactory
+from dapr.clients.retry import RetryPolicy
+
 factory = ActorProxyFactory(retry_policy=RetryPolicy(max_attempts=3))
 proxy = ActorProxy.create('DemoActor', ActorId('1'), DemoActorInterface, factory)
 ```
 
-**Timeout** can be set for all calls through the environment variable `DAPR_API_TIMEOUT_SECONDS`. By default, no timeout is set, so calls wait without a time limit.
+**Timeout** can be set for gRPC calls through the environment variable `DAPR_API_TIMEOUT_SECONDS`. By default, no timeout is set, so gRPC calls wait without a time limit.
+
+This variable does not apply to calls that use HTTP: actor method calls, and service invocation with the default protocol. These calls time out after 60 seconds. To change this limit, set the environment variable `DAPR_HTTP_TIMEOUT_SECONDS`.
 
 > Note: `DAPR_API_TIMEOUT_SECONDS` does not apply to the workflow client methods `wait_for_workflow_start` and `wait_for_workflow_completion`. Without their own `timeout_in_seconds` argument, they wait with no time limit. Pass `timeout_in_seconds` to limit the wait. See [Dapr Workflow extension]({{% ref python-workflow-ext %}}).
 
@@ -141,17 +149,26 @@ It's important to note that the transition to using `DaprGrpcError` for all gRPC
 Example of handling `DaprGrpcError` exceptions when using the Dapr python-SDK:
 
 ```python
+from dapr.clients.exceptions import DaprGrpcError
+
 try:
     d.save_state(store_name=storeName, key=key, value=value)
 except DaprGrpcError as err:
     print(f'Status code: {err.code()}')
-    print(f"Message: {err.message()}")
+    print(f"Message: {err.details()}")
     print(f"Error code: {err.error_code()}")
-    print(f"Error info(reason): {err.error_info.reason}")
-    print(f"Resource info (resource type): {err.resource_info.resource_type}")
-    print(f"Resource info (resource name): {err.resource_info.resource_name}")
-    print(f"Bad request (field): {err.bad_request.field_violations[0].field}")
-    print(f"Bad request (description): {err.bad_request.field_violations[0].description}")
+
+    # Each detail is a dict, or None when the error does not include that detail
+    details = err.status_details()
+    if details.error_info:
+        print(f"Error info(reason): {details.error_info['reason']}")
+    if details.resource_info:
+        print(f"Resource info (resource type): {details.resource_info['resource_type']}")
+        print(f"Resource info (resource name): {details.resource_info['resource_name']}")
+    if details.bad_request:
+        violation = details.bad_request['field_violations'][0]
+        print(f"Bad request (field): {violation['field']}")
+        print(f"Bad request (description): {violation['description']}")
 ```
 
 
@@ -206,28 +223,28 @@ with DaprClient() as d:
 ### Query application state (Alpha)
 
 ```python
-    from dapr import DaprClient
+from dapr.clients import DaprClient
 
-    query = '''
-    {
-        "filter": {
-            "EQ": { "state": "CA" }
-        },
-        "sort": [
-            {
-                "key": "person.id",
-                "order": "DESC"
-            }
-        ]
-    }
-    '''
+query = '''
+{
+    "filter": {
+        "EQ": { "state": "CA" }
+    },
+    "sort": [
+        {
+            "key": "person.id",
+            "order": "DESC"
+        }
+    ]
+}
+'''
 
-    with DaprClient() as d:
-        resp = d.query_state(
-            store_name='state_store',
-            query=query,
-            states_metadata={"metakey": "metavalue"},  # optional
-        )
+with DaprClient() as d:
+    resp = d.query_state(
+        store_name='state_store',
+        query=query,
+        states_metadata={"metakey": "metavalue"},  # optional
+    )
 ```
 
 - For a full list of state store query options visit [How-To: Query state]({{% ref howto-state-query-api.md %}}).
@@ -241,7 +258,7 @@ with DaprClient() as d:
 from dapr.clients import DaprClient
 
 with DaprClient() as d:
-    resp = d.publish_event(pubsub_name='pubsub', topic_name='TOPIC_A', data='{"message":"Hello World"}')
+    resp = d.publish_event(pubsub_name='pubsub', topic_name='TOPIC_A', data='{"id": 1, "message": "Hello World"}', data_content_type='application/json')
 ```
 
 
@@ -341,6 +358,8 @@ def mytopic_important(event: SubscriptionMessage) -> None:
     data = event.data()
     print(f'Received: id={data["id"]}, message="{data ["message"]}"' 
           f' content_type="{event.data_content_type()}"',flush=True)
+
+app.run(50051)
 ```
 
 Annotate the event parameter with `SubscriptionMessage`, the same type that streaming subscriptions deliver. `data()` returns the payload parsed by content type, for example a `dict` for JSON. Handlers that are not annotated, or that are annotated with `cloudevents.sdk.event.v1.Event`, receive the deprecated CloudEvents-based event, and `subscribe()` emits a `DeprecationWarning`. See [Python gRPC extension]({{% ref "python-grpc.md#subscribe-to-a-topic" %}}) for the deprecation timeline.
@@ -351,7 +370,7 @@ Annotate the event parameter with `SubscriptionMessage`, the same type that stre
 #### Streaming message subscription
 
 You can create a streaming subscription to a PubSub topic using either the `subscribe`
-or `subscribe_handler` methods.
+or `subscribe_with_handler` methods.
 
 The `subscribe` method returns an iterable `Subscription` object, which allows you to pull messages from the
 stream by using a `for` loop (ex. `for message in subscription`) or by 
@@ -549,31 +568,29 @@ with DaprClient() as d:
 #### Subscribe to configuration
 
 ```python
-import asyncio
 from time import sleep
 from dapr.clients import DaprClient
+from dapr.clients.grpc._response import ConfigurationResponse
 
-async def executeConfiguration():
+# The client calls this function for each update, in a background thread.
+def handler(id: str, resp: ConfigurationResponse):
+    for key, item in resp.items.items():
+        print(f"Subscribe key={key} value={item.value} version={item.version}", flush=True)
+
+def executeConfiguration():
     with DaprClient() as d:
         storeName = 'configurationstore'
 
         key = 'orderId'
 
-        # Wait for sidecar to be up within 20 seconds.
-        d.wait(20)
-
         # Subscribe to configuration by key.
-        configuration = await d.subscribe_configuration(store_name=storeName, keys=[key], config_metadata={})
-        while True:
-            if configuration != None:
-                items = configuration.get_items()
-                for key, item in items:
-                    print(f"Subscribe key={key} value={item.value} version={item.version}", flush=True)
-            else:
-                print("Nothing yet")
-        sleep(5)
+        subscription_id = d.subscribe_configuration(store_name=storeName, keys=[key], handler=handler, config_metadata={})
 
-asyncio.run(executeConfiguration())
+        # Receive updates for 60 seconds, then unsubscribe.
+        sleep(60)
+        d.unsubscribe_configuration(store_name=storeName, id=subscription_id)
+
+executeConfiguration()
 ```
 
 - Learn more about managing configurations via the [How-To: Manage configuration]({{% ref howto-manage-configuration.md %}}) guide.
@@ -605,6 +622,8 @@ def main():
         unlock_result = dapr.unlock(store_name, resource_id, client_id)
         print('We already released the lock so unlocking will not work.')
         print('We tried to unlock it anyway and got back [%s]' % unlock_result.status)
+
+main()
 ```
 
 - Learn more about using a distributed lock: [How-To: Use a lock]({{% ref howto-use-distributed-lock.md %}}).
@@ -614,6 +633,7 @@ def main():
 
 ```python
 from dapr.clients import DaprClient
+from dapr.clients.grpc._crypto import DecryptOptions, EncryptOptions
 
 message = 'The secret is "passw0rd"'
 
@@ -639,6 +659,8 @@ def main():
         decrypt_bytes = resp.read()
 
         print(decrypt_bytes.decode())  # The secret is "passw0rd"
+
+main()
 ```
 
 - For a full list of state operations visit [How-To: Use the cryptography APIs]({{% ref howto-cryptography.md %}}).

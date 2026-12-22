@@ -23,12 +23,12 @@ In the Python example project, the `simple.py` file contains the setup of the ap
 - [Dapr CLI]({{% ref install-dapr-cli.md %}}) installed
 - Initialized [Dapr environment]({{% ref install-dapr-selfhost.md %}})
 - [Python 3.10+](https://www.python.org/downloads/) installed
-- [Dapr Python package]({{% ref "python#installation" %}}) and the [workflow extension]({{% ref "python-workflow/_index.md" %}}) installed
+- [Dapr Python package]({{% ref "python#installation" %}}) and the [workflow extension]({{% ref python-workflow-ext %}}) installed
 - Verify you're using the latest proto bindings
 
 ## Set up the environment
 
-Start by cloning the [Python SDK repo].
+Start by cloning the [Python SDK repo](https://github.com/dapr/python-sdk).
 
 ```bash
 git clone https://github.com/dapr/python-sdk.git
@@ -43,7 +43,7 @@ cd examples/workflow
 Run the following command to install the requirements for running this workflow sample with the Dapr Python SDK.
 
 ```bash
-pip3 install -r workflow/requirements.txt
+pip3 install -r requirements.txt
 ```
 
 ## Run the application locally
@@ -51,7 +51,7 @@ pip3 install -r workflow/requirements.txt
 To run the Dapr application, you need to start the Python program and a Dapr sidecar. In the terminal, run:
 
 ```bash
-dapr run --app-id wf-simple-example --dapr-grpc-port 50001 --resources-path components -- python3 simple.py
+dapr run --app-id wf-simple-example --dapr-grpc-port 50001 -- python3 simple.py
 ```
 
 > **Note:** Since Python3.exe is not defined in Windows, you may need to use `python simple.py` instead of `python3 simple.py`.
@@ -74,11 +74,11 @@ dapr run --app-id wf-simple-example --dapr-grpc-port 50001 --resources-path comp
 - "== APP == Appending 3 to child_orchestrator_string!"
 - "== APP == Appending c to child_orchestrator_string!"
 - "== APP == Appending c to child_orchestrator_string!"
-- "== APP == Get response from hello_world_wf after pause call: Suspended"
-- "== APP == Get response from hello_world_wf after resume call: Running"
+- "== APP == Get response from hello_world_wf after pause call: SUSPENDED"
+- "== APP == Get response from hello_world_wf after resume call: RUNNING"
 - "== APP == New counter value is: 111!"
 - "== APP == New counter value is: 1111!"
-- "== APP == Workflow completed! Result: "Completed"
+- "== APP == Workflow completed! Result: Completed"
 ```
 
 ## What happened?
@@ -191,7 +191,12 @@ For a runnable version, see the [workflow management example](https://github.com
 
 ## Large workflow payloads
 
-By default, the workflow gRPC channel receives messages of up to 4 MiB, the gRPC default, so a larger message, for example a large workflow input or output, fails with `RESOURCE_EXHAUSTED`. To raise the limit for sending and receiving, pass `max_grpc_message_length` in bytes to `WorkflowRuntime`, `DaprWorkflowClient` and the async `DaprWorkflowClient`, or set the `DAPR_GRPC_MAX_INBOUND_MESSAGE_SIZE_BYTES` environment variable. The argument takes precedence over the environment variable.
+By default, the Dapr sidecar and the workflow clients receive messages of up to 4 MiB, so a larger message, for example a large workflow input or output, fails with `RESOURCE_EXHAUSTED`. To use larger payloads, raise both limits:
+
+- For the sidecar, set `--max-body-size` or the `dapr.io/max-body-size` annotation. See the [arguments and annotations reference]({{% ref arguments-annotations-overview.md %}}).
+- For the SDK, pass `max_grpc_message_length` in bytes to `DaprWorkflowClient` and the async `DaprWorkflowClient`, or set the `DAPR_GRPC_MAX_INBOUND_MESSAGE_SIZE_BYTES` environment variable. The argument takes precedence over the environment variable.
+
+`WorkflowRuntime` has no receive limit by default. It also accepts `max_grpc_message_length`, which then limits the messages that it sends and receives.
 
 ```python
 wfr = wf.WorkflowRuntime(max_grpc_message_length=16 * 1024 * 1024)

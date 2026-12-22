@@ -40,7 +40,7 @@ The `App` object can be used to create a server.
 
 ### Listen for service invocation requests
 
-The `InvokeMethodReqest` and `InvokeMethodResponse` objects can be used to handle incoming requests.
+The `InvokeMethodRequest` and `InvokeMethodResponse` objects can be used to handle incoming requests.
 
 A simple service that will listen and respond to requests will look like:
 
@@ -59,7 +59,7 @@ def mymethod(request: InvokeMethodRequest) -> InvokeMethodResponse:
 app.run(50051)
 ```
 
-A full sample can be found [here](https://github.com/dapr/python-sdk/tree/v1.0.0rc2/examples/invoke-simple).
+A full sample can be found [here](https://github.com/dapr/python-sdk/tree/main/examples/invoke-simple).
 
 ### Subscribe to a topic
 
@@ -99,7 +99,7 @@ def mytopic_wildcard(event: SubscriptionMessage) -> None:
 app.run(50051)
 ```
 
-A full sample can be found [here](https://github.com/dapr/python-sdk/blob/v1.0.0rc2/examples/pubsub-simple/subscriber.py).
+A full sample can be found [here](https://github.com/dapr/python-sdk/blob/main/examples/pubsub-simple/subscriber.py).
 
 {{% alert title="Deprecated" color="warning" %}}
 Handlers that are not annotated, or that are annotated with `cloudevents.sdk.event.v1.Event`, receive the CloudEvents-based event, and `subscribe()` emits a `DeprecationWarning` when it registers them. Annotate them with `SubscriptionMessage` before the type is removed:

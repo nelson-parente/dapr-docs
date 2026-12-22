@@ -1,3 +1,4 @@
+---
 title: "Conversation API (Python) – Recommended Usage"
 linkTitle: "Conversation"
 weight: 11000
@@ -287,7 +288,7 @@ This section summarizes helper utilities available in dapr.clients.grpc.conversa
 
 - ConversationToolsFunction.from_function(func: Callable, register: bool = True) -> ConversationToolsFunction
   - Derives a JSON schema from a typed Python function (annotations + optional docstring) and optionally registers a tool.
-  - Typical usage: `spec = conversation.ConversationToolsFunction.from_function(my_func)`; then either rely on auto-registration or wrap with `ConversationTools(function=spec)` and call `register_tool(spec.name, tool)` or pass `[tool]` directly to `tools=`.
+  - Typical usage: `spec = conversation.ConversationToolsFunction.from_function(my_func)`; then either rely on auto-registration or wrap with `ConversationTools(function=spec)` and pass `[tool]` directly to `tools=`. Do not call `register_tool(spec.name, tool)` after auto-registration: it raises `ValueError` because the name is already registered.
 
 - ConversationResponseAlpha2.to_assistant_messages() -> list[ConversationMessage]
   - Convenience to transform the response outputs into assistant ConversationMessage objects you can append to history directly (including tool_calls when present).
