@@ -52,12 +52,12 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `mode` | N | Input| The Kinesis stream mode. `shared`- Shared throughput, `extended` - Extended/Enhanced fanout methods. More details are [here](https://docs.aws.amazon.com/streams/latest/dev/building-consumers.html). Defaults to `"shared"` | `"shared"`, `"extended"` |
 | `streamName` | Y | Input/Output | The AWS Kinesis Stream Name | `"stream"` |
 | `consumerName` | Y | Input |  The AWS Kinesis Consumer Name | `"myconsumer"` |
-| `region`             | Y        | Output |  The specific AWS region the AWS Kinesis instance is deployed in | `"us-east-1"`       |
-| `accessKey`          | Y        | Output | The AWS Access Key to access this resource                              | `"key"`             |
-| `secretKey`          | Y        | Output | The AWS Secret Access Key to access this resource                       | `"secretAccessKey"` |
-| `sessionToken`       | N        | Output | The AWS session token to use                                            | `"sessionToken"`    |
+| `region`             | Y        | Input/Output |  The specific AWS region the AWS Kinesis instance is deployed in | `"us-east-1"`       |
+| `accessKey`          | N        | Input/Output | The AWS Access Key to access this resource. Not required if the credentials come from the environment, for example from an IAM role | `"key"`             |
+| `secretKey`          | N        | Input/Output | The AWS Secret Access Key to access this resource. Required if you set `accessKey` | `"secretAccessKey"` |
+| `sessionToken`       | N        | Input/Output | The AWS session token to use                                            | `"sessionToken"`    |
 | `direction`       | N        | Input/Output | The direction of the binding                                            | `"input"`, `"output"`, `"input, output"`    |
-| `endpoint`        | N        | Input | Custom endpoint for Kinesis and DynamoDB (for example to enable AWS LocalStack support) | `"http://localhost:4566"` |
+| `endpoint`        | N        | Input/Output | Custom endpoint for Kinesis and DynamoDB (for example to enable AWS LocalStack support). It must include the protocol (`https://` or `http://`) | `"http://localhost:4566"` |
 
 
 {{% alert title="Important" color="warning" %}}
@@ -71,6 +71,21 @@ This component supports both **input and output** binding interfaces.
 This component supports **output binding** with the following operations:
 
 - `create`
+
+To set the partition key of a record, use the `partitionKey` field in the `metadata` section of the request. If you do not set it, the binding uses a random UUID.
+
+```json
+{
+  "operation": "create",
+  "metadata": {
+    "partitionKey": "my-key"
+  },
+  "data": {
+    "message": "Hi"
+  }
+}
+```
+
 ## Related links
 
 - [Basic schema for a Dapr component]({{% ref component-schema %}})

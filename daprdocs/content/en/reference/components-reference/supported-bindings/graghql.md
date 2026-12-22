@@ -39,7 +39,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 |--------------------|:--------:|------------|-----|---------|
 | `endpoint` | Y | Output | GraphQL endpoint string See [here](#url-format) for more details | `"http://localhost:4000/graphql/graphql"` |
 | `header:[HEADERKEY]` | N | Output | GraphQL header. Specify the header key in the `name`, and the header value in the `value`. | `"no-cache"` (see above) |
-| `variable:[VARIABLEKEY]` | N | Output | GraphQL query variable. Specify the variable name in the `name`, and the variable value in the `value`. | `"123"` (see below) |
+| `variable:[VARIABLEKEY]` | N | Output | GraphQL query variable. Set it only in the request metadata. Dapr ignores it in the component. | `"123"` (see below) |
 
 ### Endpoint and Header format
 
@@ -54,7 +54,7 @@ This component supports **output binding** with the following operations:
 
 ### query
 
-The `query` operation is used for `query` statements, which returns the metadata along with data in a form of an array of row values.
+The `query` operation is used for `query` statements, which returns the `data` object of the GraphQL response as JSON. The response metadata contains `operation`, `start-time`, `end-time` and `duration`.
 
 **Request**
 
@@ -75,8 +75,25 @@ Operation: "query",
 Metadata: map[string]string{ 
   "query": `query HeroNameAndFriends($episode: string!) { hero(episode: $episode) { name } }`,
   "variable:episode": "JEDI",
+},
 }
 ```
+
+### mutation
+
+The `mutation` operation is used for `mutation` statements. Put the statement in the `mutation` key of the request metadata. The statement must start with the keyword `mutation`.
+
+**Request**
+
+```golang
+in := &dapr.InvokeBindingRequest{
+Name:      "example.bindings.graphql",
+Operation: "mutation",
+Metadata: map[string]string{ "mutation": `mutation { deleteUser(id: 1) { id } }`},
+}
+```
+
+You can also set `header:` keys in the request metadata.
 
 ## Related links
 

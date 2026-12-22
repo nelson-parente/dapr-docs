@@ -20,7 +20,7 @@ spec:
   type: bindings.twilio.sms
   version: v1
   metadata:
-  - name: toNumber # required.
+  - name: toNumber # required, here or in the request metadata.
     value: "111-111-1111"
   - name: fromNumber # required.
     value: "222-222-2222"
@@ -37,10 +37,11 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 | Field              | Required | Binding support |  Details | Example |
 |--------------------|:--------:|------------|-----|---------|
-| `toNumber` | Y | Output | The target number to send the sms to | `"111-111-1111"` |
+| `toNumber` | N | Output | The target number to send the sms to. Required here or as `toNumber` in the request metadata. If both are set, Dapr uses the value in the component | `"111-111-1111"` |
 | `fromNumber` | Y | Output | The sender phone number | `"222-222-2222"` |
 | `accountSid` | Y | Output | The Twilio account SID | `"account sid"` |
 | `authToken` | Y | Output | The Twilio auth token | `"auth token"` |
+| `timeout` | N | Output | The timeout for requests to the Twilio API, as a Go duration. Defaults to `"5m"` | `"30s"` |
 
 ## Binding support
 

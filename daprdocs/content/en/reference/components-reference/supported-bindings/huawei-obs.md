@@ -19,6 +19,7 @@ metadata:
 spec:
   type: bindings.huawei.obs
   version: v1
+  metadata:
   - name: bucket
     value: "<your-bucket-name>"
   - name: endpoint
@@ -44,7 +45,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `endpoint` | Y | Output | The specific Huawei OBS endpoint | `"obs.cn-north-4.myhuaweicloud.com"` |
 | `accessKey` | Y | Output | The Huawei Access Key (AK) to access this resource | `"************"` |
 | `secretKey` | Y | Output | The Huawei Secret Key (SK) to access this resource | `"************"` |
-| `region` | N | Output | The specific Huawei region of the bucket | `"cn-north-4"` |
+| `region` | N | Output | The specific Huawei region of the bucket. This field has no effect | `"cn-north-4"` |
 
 ## Binding support
 
@@ -137,7 +138,7 @@ To upload a binary file (for example, _.jpg_, _.zip_), invoke the Huawei OBS bin
 
   {{% tab "Windows" %}}
   ```bash
-  curl -d "{ \"operation\": \"upload\", \"data\": { \"sourceFile\": \".\my-test-file.jpg\" }, \"metadata\": { \"key\": \"my-test-file.jpg\" } }" \
+  curl -d "{ \"operation\": \"upload\", \"data\": { \"sourceFile\": \".\\my-test-file.jpg\" }, \"metadata\": { \"key\": \"my-test-file.jpg\" } }" \
         http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
   ```
   {{% /tab %}}
@@ -237,7 +238,7 @@ The metadata parameters are:
 
 #### Response
 
-An HTTP 204 (No Content) and empty body are returned if successful.
+The response body contains a JSON object with the `statusCode` and the `versionId` that Huawei OBS returned.
 
 
 ### List objects

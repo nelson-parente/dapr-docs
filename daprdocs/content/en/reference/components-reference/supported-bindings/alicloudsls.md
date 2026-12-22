@@ -32,9 +32,9 @@ spec:
 
 | Field         | Required | Binding support  | Details | Example |
 |---------------|----------|---------|---------|---------|
-| `AccessKeyID`    | Y | Output |  Access key ID credential. | 
-| `AccessKeySecret` | Y | Output | Access key credential secret |
-| `Endpoint`   | Y | Output | Alicloud SLS endpoint.  | 
+| `AccessKeyID`    | Y | Output |  Access key ID credential. | `"[accessKey-id]"` |
+| `AccessKeySecret` | Y | Output | Access key credential secret | `"[accessKey-secret]"` |
+| `Endpoint`   | Y | Output | Alicloud SLS endpoint.  | `"[endpoint]"` |
 
 ## Binding support
 
@@ -72,7 +72,7 @@ Note, the value of "project"，"logstore"，"topic" and "source" property should
 {{% tab "Windows" %}}
 
 ```bash
-curl -X POST -H "Content-Type: application/json" -d "{\"metadata\":{\"project\":\"project-name\",\"logstore\":\"logstore-name\",\"topic\":\"topic-name\",\"source\":\"source-name\"},\"data\":{\"log-filed\":\"log info\"}" http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
+curl -X POST -H "Content-Type: application/json" -d "{\"metadata\":{\"project\":\"project-name\",\"logstore\":\"logstore-name\",\"topic\":\"topic-name\",\"source\":\"source-name\"},\"data\":{\"log-filed\":\"log info\"},\"operation\":\"create\"}" http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
 ```
 
 {{% /tab %}}
@@ -80,7 +80,7 @@ curl -X POST -H "Content-Type: application/json" -d "{\"metadata\":{\"project\":
 {{% tab "Linux/MacOS" %}}
 
 ```bash
-curl -X POST -H "Content-Type: application/json" -d '{"metadata":{"project":"project-name","logstore":"logstore-name","topic":"topic-name","source":"source-name"},"data":{"log-filed":"log info"}' http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
+curl -X POST -H "Content-Type: application/json" -d '{"metadata":{"project":"project-name","logstore":"logstore-name","topic":"topic-name","source":"source-name"},"data":{"log-filed":"log info"},"operation":"create"}' http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
 ```
 
 {{% /tab %}}

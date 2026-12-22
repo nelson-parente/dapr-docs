@@ -44,12 +44,14 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 | Field              | Required | Binding support | Details | Example |
 |--------------------|:--------:|--------|---------|---------|
-| `accountName` | Y | Input/Output | The name of the Azure Storage account | `"myexmapleaccount"` |
-| `accountKey` | Y* | Input/Output | The access key of the Azure Storage account. Only required when not using Microsoft Entra ID authentication. | `"access-key"` |
+| `accountName` | Y* | Input/Output | The name of the Azure Storage account. Not required when using `connectionString`. | `"myexmapleaccount"` |
+| `accountKey` | Y* | Input/Output | The access key of the Azure Storage account. Only required when not using Microsoft Entra ID authentication or `connectionString`. | `"access-key"` |
 | `containerName` | Y | Output | The name of the Blob Storage container to write to | `myexamplecontainer` |
+| `connectionString` | N | Output | The connection string of the Azure Storage account. If set, the component does not use `accountName`, `accountKey` and `endpoint`. | `"DefaultEndpointsProtocol=https;AccountName=..."` |
+| `prefix` | N | Output | A prefix that the component adds to the name of each blob, in the form `<prefix>/<blobName>`. The component removes the prefix from the names in the `list` response. | `"my-app"` |
 | `endpoint` | N | Input/Output | Optional custom endpoint URL. This is useful when using the [Azurite emulator](https://github.com/Azure/azurite) or when using custom domains for Azure Storage (although this is not officially supported). The endpoint must be the full base URL, including the protocol (`http://` or `https://`), the IP or FQDN, and optional port. | `"http://127.0.0.1:10000"` |
 | `decodeBase64` | N | Output | Configuration to decode base64 file content before saving to Blob Storage. (In case of saving a file with binary content). Defaults to `false` | `true`, `false` |
-| `getBlobRetryCount` | N | Output | Specifies the maximum number of HTTP GET requests that will be made while reading from a RetryReader Defaults to `10` | `1`, `2` |
+| `getBlobRetryCount` | N | Output | Specifies the maximum number of retries for each request to Azure Blob Storage. Defaults to `3` | `1`, `2` |
 | `publicAccessLevel` | N | Output | Specifies whether data in the container may be accessed publicly and the level of access (only used if the container is created by Dapr). Defaults to `none` | `blob`, `container`, `none` |
 | `disableEntityManagement` | N | Output | Configuration to disable entity management. When set to `true`, the binding skips the attempt to create the specified storage container. This is useful when operating with minimal Azure AD permissions. Defaults to `false` | `true`, `false` |
 
@@ -474,6 +476,7 @@ The metadata parameters are:
   ```bash
   curl -d '{ "operation": "presign", "metadata": { "blobName": "my-test-file.txt", "signTTL": "15m" } }' \
           http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
+  ```
   {{% /tab %}}
 
 {{< /tabpane >}}
@@ -587,6 +590,7 @@ For large files, use streaming mode (with `filePath`) to avoid loading entire bl
   {{% tab "Linux" %}}
   ```bash
   curl -d '{ "operation": "bulkGet", "data": { "prefix": "backups/", "destinationDir": "/tmp/backups", "concurrency": 5 } }' \
+      http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
   ```
   {{% /tab %}}
 

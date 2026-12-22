@@ -70,18 +70,20 @@ curl -X POST http://localhost:3500/v1.0/bindings/myInfluxBinding \
 
 ### Query
 
-In order to query InfluxDB, use a `query` operation along with a `raw` key in the call's metadata, with the query as the value:
+In order to query InfluxDB, use a `query` operation along with a `raw` key in the call's metadata, with a [Flux](https://docs.influxdata.com/flux/v0/) query as the value. SQL and InfluxQL are not supported:
 
-```
+```shell
 curl -X POST http://localhost:3500/v1.0/bindings/myInfluxBinding \
   -H "Content-Type: application/json" \
-  -d "{
-        \"metadata\": {
-          \"raw\": "SELECT * FROM 'sith_lords'"
+  -d '{
+        "metadata": {
+          "raw": "from(bucket: \"mybucket\") |> range(start: -1h)"
         },
-        \"operation\": \"query\"
-      }"
+        "operation": "query"
+      }'
 ```
+
+The response body contains the query result as annotated CSV.
 
 ## Related links
 

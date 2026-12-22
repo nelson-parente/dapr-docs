@@ -36,7 +36,7 @@ spec:
 
 | Field              | Required | Binding support |  Details | Example |
 |--------------------|:--------:|------------|-----|---------|
-| `address` | Y | Input | Address of RethinkDB server | `"27.0.0.1:28015"`, `"rethinkdb.default.svc.cluster.local:28015"` |
+| `address` | Y | Input | Address of RethinkDB server | `"127.0.0.1:28015"`, `"rethinkdb.default.svc.cluster.local:28015"` |
 | `database` | Y | Input | RethinDB database name | `"dapr"` |
 | `direction` | N | Input | Direction of the binding | `"input"` |
 

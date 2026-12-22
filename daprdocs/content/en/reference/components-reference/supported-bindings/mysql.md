@@ -145,7 +145,7 @@ The `params` property is a string containing a JSON-encoded array of parameters.
 {
   "operation": "query",
   "metadata": {
-    "sql": "SELECT * FROM foo WHERE id < $1",
+    "sql": "SELECT * FROM foo WHERE id < ?",
     "params": "[3]"
   }
 }
@@ -175,7 +175,7 @@ or numbers (language specific data type)
 
 ### close
 
-The `close` operation can be used to explicitly close the DB connection and return it to the pool. This operation doesn't have any response.
+The `close` operation closes the component and all its connections to the database. After this operation, all `exec` and `query` operations fail until the Dapr sidecar restarts or reloads the component. This operation doesn't have any response.
 
 **Request**
 

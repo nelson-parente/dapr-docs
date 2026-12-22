@@ -42,14 +42,14 @@ The Dapr cron binding supports following formats:
 |:---------:|-------------------|-----------------------------------------------|
 | 1	        | Second	          | 0 to 59, or *                                 |
 | 2	        | Minute	          | 0 to 59, or *                                 |
-| 3	        | Hour	            | 0 to 23, or * (UTC)                           |
+| 3	        | Hour	            | 0 to 23, or * (time zone of the Dapr sidecar) |
 | 4	        | Day of the month	| 1 to 31, or *                                 |
 | 5	        | Month	            | 1 to 12, or *                                 |
-| 6	        | Day of the week	  | 0 to 7 (where 0 and 7 represent Sunday), or * |
+| 6	        | Day of the week	  | 0 to 6 (where 0 represents Sunday), or *      |
 
 For example:
 
-* `30 * * * * *` - every 30 seconds
+* `*/30 * * * * *` - every 30 seconds
 * `0 */15 * * * *` - every 15 minutes
 * `0 30 3-6,20-23 * * *` - every hour on the half hour in the range 3-6am, 8-11pm
 * `CRON_TZ=America/New_York 0 30 04 * * *` - every day at 4:30am New York time
@@ -59,7 +59,7 @@ For example:
 For ease of use, the Dapr cron binding also supports few shortcuts:
 
 * `@every 15s` where `s` is seconds, `m` minutes, and `h` hours
-* `@daily` or `@hourly` which runs at that period from the time the binding is initialized
+* `@daily`, which runs once a day at midnight, or `@hourly`, which runs once an hour at the beginning of the hour
 
 ## Listen to the cron binding
 

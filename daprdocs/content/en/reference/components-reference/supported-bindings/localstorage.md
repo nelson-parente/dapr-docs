@@ -29,7 +29,7 @@ spec:
 
 | Field              | Required | Binding support | Details | Example |
 |--------------------|:--------:|--------|---------|---------|
-| `rootPath` | Y | Output | The root path anchor to which files can be read / saved | `"/temp/files"` |
+| `rootPath` | Y | Output | The root path anchor to which files can be read / saved. The path cannot be in `/proc`, `/sys`, `/boot` or `/var/run/secrets` | `"/temp/files"` |
 
 ## Binding support
 

@@ -55,7 +55,21 @@ For more information see [commercetools - Creating an API Client](https://docs.c
 
 This component supports **output binding** with the following operations:
 
-- `create`
+- `create`: Run a GraphQL query against the commercetools project
+
+### Request format
+
+```json
+{
+  "operation": "create",
+  "data": {
+    "commercetoolsAPI": "GraphQLQuery",
+    "query": "{ products { total } }"
+  }
+}
+```
+
+Both fields in `data` are required. `GraphQLQuery` is the only supported value for `commercetoolsAPI`.
 
 ## Related links
 

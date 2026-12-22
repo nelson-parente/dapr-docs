@@ -161,7 +161,7 @@ To manually provision a Worker script, you will need to have Node.js installed o
   ```sh
   # Set this to the version of Dapr that you're using
   DAPR_VERSION="release-{{% dapr-latest-version short="true" %}}"
-  curl -LfO "https://raw.githubusercontent.com/dapr/components-contrib/${DAPR_VERSION}/internal/component/cloudflare/workers/code/worker.js"
+  curl -LfO "https://raw.githubusercontent.com/dapr/components-contrib/${DAPR_VERSION}/common/component/cloudflare/workers/code/worker.js"
   ```
 
 5. Deploy the Worker using Wrangler:

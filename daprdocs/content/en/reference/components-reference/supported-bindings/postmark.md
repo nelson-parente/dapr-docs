@@ -19,6 +19,7 @@ metadata:
   name: postmark
 spec:
   type: bindings.postmark
+  version: v1
   metadata:
   - name: accountToken
     value: "YOUR_ACCOUNT_TOKEN" # required, this is your Postmark account token

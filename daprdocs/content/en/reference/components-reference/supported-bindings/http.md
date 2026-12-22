@@ -34,12 +34,12 @@ spec:
     #  value: "/Users/somepath/client.key" # OPTIONAL path to client key or PEM-encoded string
     #- name: MTLSRenegotiation
     #  value: "RenegotiateOnceAsClient" # OPTIONAL one of: RenegotiateNever, RenegotiateOnceAsClient, RenegotiateFreelyAsClient
-    #- name: securityToken # OPTIONAL <token to include as a header on HTTP requests>
+    #- name: securityToken # OPTIONAL <full header value to send on HTTP requests, for example "Bearer mytoken">
     #  secretKeyRef:
     #    name: mysecret
     #    key: "mytoken"
     #- name: securityTokenHeader
-    #  value: "Authorization: Bearer" # OPTIONAL <header name for the security token>
+    #  value: "Authorization" # OPTIONAL <header name for the security token>
     #- name: errorIfNot2XX
     #  value: "false" # OPTIONAL
 ```
@@ -49,14 +49,15 @@ spec:
 | Field              | Required | Binding support | Details | Example |
 |--------------------|:--------:|--------|--------|---------|
 | `url`                | Y | Output | The base URL of the HTTP endpoint to invoke | `http://host:port/path`, `http://myservice:8000/customers` |
-| `maxResponseBodySize`| N | Output | Maximum length of the response to read. A whole number is interpreted as bytes; units such as `Ki, Mi, Gi` (SI) or `k | M | G` (decimal) can be added for convenience. The default value is `100Mi` | "1Gi", "100Mi", "20Ki", "200" (bytes) |
-| `MTLSRootCA`         | N | Output | Path to root CA certificate or PEM-encoded string |
-| `MTLSClientCert`     | N | Output | Path to client certificate or PEM-encoded string  |
-| `MTLSClientKey`      | N | Output | Path client private key or PEM-encoded string |
+| `maxResponseBodySize`| N | Output | Maximum length of the response to read. A whole number is interpreted as bytes; units such as `Ki, Mi, Gi` (SI) or `k, M, G` (decimal) can be added for convenience. The default value is `100Mi` | "1Gi", "100Mi", "20Ki", "200" (bytes) |
+| `responseTimeout`    | N | Output | The maximum time to wait for the response, as a Go duration. By default, the component sets no timeout | `"10s"` |
+| `MTLSRootCA`         | N | Output | Path to root CA certificate or PEM-encoded string | `"/path/to/root.pem"` |
+| `MTLSClientCert`     | N | Output | Path to client certificate or PEM-encoded string  | `"/path/to/client.pem"` |
+| `MTLSClientKey`      | N | Output | Path client private key or PEM-encoded string | `"/path/to/client.key"` |
 | `MTLSRenegotiation`  | N | Output | Type of mTLS renegotiation to be used | `RenegotiateOnceAsClient`
-| `securityToken`      | N | Output | The value of a token to be added to a HTTP request as a header. Used together with `securityTokenHeader` |
-| `securityTokenHeader` | N | Output | The name of the header for `securityToken` on a HTTP request |
-| `errorIfNot2XX`      | N | Output | If a binding error should be thrown when the response is not in the 2xx range. Defaults to `true` |
+| `securityToken`      | N | Output | The full value of the header that is added to the HTTP request, including any prefix such as `Bearer`. Used together with `securityTokenHeader` | `"Bearer mytoken"` |
+| `securityTokenHeader` | N | Output | The name of the header for `securityToken` on a HTTP request | `"Authorization"` |
+| `errorIfNot2XX`      | N | Output | If a binding error should be thrown when the response is not in the 2xx range. Defaults to `true` | `"true"`, `"false"` |
 
 
 The values for **MTLSRootCA**, **MTLSClientCert** and **MTLSClientKey** can be provided in three ways:
@@ -87,7 +88,7 @@ The values for **MTLSRootCA**, **MTLSClientCert** and **MTLSClientKey** can be p
 
 {{% alert title="Note" color="primary" %}}
 Metadata fields **MTLSRootCA**, **MTLSClientCert** and **MTLSClientKey** are used to configure (m)TLS authentication.
-To use mTLS authentication, you must provide all three fields. See [mTLS]({{% ref "#using-mtls-or-enabling-client-tls-authentication-along-with-https" %}}) for more details. You can also provide only **MTLSRootCA**, to enable **HTTPS** connection with a certificate signed by a custom CA. See [HTTPS]({{% ref "#install-the-ssl-certificate-in-the-sidecar" %}}) section for more details.
+To use mTLS authentication, you must provide both **MTLSClientCert** and **MTLSClientKey**. Also provide **MTLSRootCA** if a custom CA signed the server certificate. See [mTLS]({{% ref "#using-mtls-or-enabling-client-tls-authentication-along-with-https" %}}) for more details. You can also provide only **MTLSRootCA**, to enable **HTTPS** connection with a certificate signed by a custom CA. See [HTTPS]({{% ref "#install-the-tls-certificate-in-the-sidecar" %}}) section for more details.
 {{% /alert %}}
 
 
@@ -114,6 +115,7 @@ All of the operations above support the following metadata fields
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | `path`               | N        | The path to append to the base URL. Used for accessing specific URIs.     | `"/1234"`, `"/search?lastName=Jones"`
+| `errorIfNot2XX`      | N        | Overrides the `errorIfNot2XX` component metadata field for this request  | `"false"`
 | Field with a capitalized first letter  | N        | Any fields that have a capital first letter are sent as request headers  | `"Content-Type"`, `"Accept"`
 
 #### Retrieving data
@@ -145,7 +147,7 @@ The response body contains the data returned by the HTTP endpoint.  The `data` f
 |--------------------|:--------:|---------|---------|
 | `statusCode`         | Y        | The [HTTP status code](https://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html) | `200`, `404`, `503` |
 | `status`             | Y        | The status description | `"200 OK"`, `"201 Created"` |
-| Field with a capitalized first letter           | N        | Any fields that have a capital first letter are sent as request headers  | `"Content-Type"` |
+| Field with a capitalized first letter           | N        | The headers of the HTTP response  | `"Content-Type"` |
 
 #### Example
 
@@ -340,21 +342,21 @@ spec:
 {{% tab "Windows" %}}
 ```bash
 curl -d "{ \"operation\": \"get\" }" \
-      https://localhost:<dapr-port>/v1.0/bindings/<binding-name>
+      http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
 ```
 {{% /tab %}}
 
 {{% tab "Linux" %}}
 ```bash
 curl -d '{ "operation": "get" }' \
-      https://localhost:<dapr-port>/v1.0/bindings/<binding-name>
+      http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
 ```
 {{% /tab %}}
 
 {{< /tabpane >}}
 
 {{% alert title="Note" color="primary" %}}
-HTTPS binding support can also be configured using the **MTLSRootCA** metadata option. This will add the specified certificate to the list of trusted certificates for the binding. There's no specific preference for either method. While the **MTLSRootCA** option is easy to use and doesn't require any changes to the sidecar, it accepts only one certificate. If you need to trust multiple certificates, you need to [install them in the sidecar by following the steps above]({{% ref "#install-the-ssl-certificate-in-the-sidecar" %}}).
+HTTPS binding support can also be configured using the **MTLSRootCA** metadata option. This will add the specified certificate to the list of trusted certificates for the binding. There's no specific preference for either method. While the **MTLSRootCA** option is easy to use and doesn't require any changes to the sidecar, it accepts only one certificate. If you need to trust multiple certificates, you need to [install them in the sidecar by following the steps above]({{% ref "#install-the-tls-certificate-in-the-sidecar" %}}).
 {{% /alert %}}
 
 ## Using mTLS or enabling client TLS authentication along with HTTPS

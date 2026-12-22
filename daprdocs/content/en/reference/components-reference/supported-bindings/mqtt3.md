@@ -48,12 +48,12 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 |--------------------|:--------:|---------|---------|---------|
 | `url`    | Y  | Input/Output | Address of the MQTT broker. Can be `secretKeyRef` to use a secret reference. <br> Use the **`tcp://`** URI scheme for non-TLS communication. <br> Use the **`ssl://`** URI scheme for TLS communication. | `"tcp://[username][:password]@host.domain[:port]"`
 | `topic`  | Y | Input/Output | The topic to listen on or send events to. | `"mytopic"` |
-| `consumerID` | Y | Input/Output | The client ID used to connect to the MQTT broker. | `"myMqttClientApp"`
+| `consumerID` | Y | Input/Output | The client ID used to connect to the MQTT broker. The component adds `-producer` to the ID of the output connection and `-consumer` to the ID of the input connection. | `"myMqttClientApp"`
 | `retain` | N  | Input/Output | Defines whether the message is saved by the broker as the last known good value for a specified topic. Defaults to `"false"`.  | `"true"`, `"false"`
 | `cleanSession` | N | Input/Output | Sets the `clean_session` flag in the connection message to the MQTT broker if `"true"`. Defaults to `"false"`.  | `"true"`, `"false"`
-| `caCert` | Required for using TLS | Input/Output | Certificate Authority (CA) certificate in PEM format for verifying server TLS certificates. | See example below
-| `clientCert`  | Required for using TLS | Input/Output | TLS client certificate in PEM format. Must be used with `clientKey`. | See example below
-| `clientKey` | Required for using TLS | Input/Output | TLS client key in PEM format. Must be used with `clientCert`. Can be `secretKeyRef` to use a secret reference. | See example below
+| `caCert` | N | Input/Output | Certificate Authority (CA) certificate in PEM format for verifying server TLS certificates. If you do not set it, the component uses the CA certificates of the system. | See example below
+| `clientCert`  | N | Input/Output | TLS client certificate in PEM format. Required if the broker uses client certificates (mTLS). Must be used with `clientKey`. | See example below
+| `clientKey` | N | Input/Output | TLS client key in PEM format. Required if you set `clientCert`. Must be used with `clientCert`. Can be `secretKeyRef` to use a secret reference. | See example below
 | `backOffMaxRetries` | N | Input | The maximum number of retries to process the message before returning an error. Defaults to `"0"`, which means that no retries will be attempted. `"-1"` can be specified to indicate that messages should be retried indefinitely until they are successfully processed or the application is shutdown. The component will wait 5 seconds between retries. | `"3"`
 | `direction` | N | Input/Output | The direction of the binding | `"input"`, `"output"`, `"input, output"`
 
@@ -153,20 +153,6 @@ You can override the topic in component metadata on a per-request basis:
   "operation": "create",
   "metadata": {
     "topic": "myTopic"
-  },
-  "data": "<h1>Testing Dapr Bindings</h1>This is a test.<br>Bye!"
-}
-```
-
-## Set retain property per-request
-
-You can override the retain property in component metadata on a per-request basis:
-
-```json
-{
-  "operation": "create",
-  "metadata": {
-    "retain": "true"
   },
   "data": "<h1>Testing Dapr Bindings</h1>This is a test.<br>Bye!"
 }

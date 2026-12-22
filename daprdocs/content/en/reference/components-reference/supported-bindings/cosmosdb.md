@@ -41,7 +41,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | Field              | Required | Binding support | Details | Example |
 |--------------------|:--------:|--------|---------|---------|
 | `url` | Y | Output | The Cosmos DB url | `"https://******.documents.azure.com:443/"` |
-| `masterKey` | Y | Output | The Cosmos DB account master key | `"master-key"` |
+| `masterKey` | N | Output | The Cosmos DB account master key. Required unless you use [Microsoft Entra ID authentication](#microsoft-entra-id-authentication) | `"master-key"` |
 | `database` | Y | Output | The name of the Cosmos DB database | `"OrderDb"` |
 | `collection` | Y | Output | The name of the container inside the database.  | `"Orders"` |
 | `partitionKey` | Y | Output | The name of the key to extract from the payload (document to be created) that is used as the partition key. This name must match the partition key specified upon creation of the Cosmos DB container. | `"OrderId"`, `"message"` |
@@ -84,7 +84,7 @@ spec:
 The **output binding** `create` operation requires the following keys to exist in the payload of every document to be created:
 
 - `id`: a unique ID for the document to be created
-- `<partitionKey>`: the name of the partition key specified via the `spec.partitionKey` in the component definition. This must also match the partition key specified upon creation of the Cosmos DB container.
+- `<partitionKey>`: the name of the partition key specified via the `spec.partitionKey` in the component definition. This must also match the partition key specified upon creation of the Cosmos DB container. The value must be a string that is not empty.
 
 ## Setting up Cosmos DB for authenticating with Azure AD
 

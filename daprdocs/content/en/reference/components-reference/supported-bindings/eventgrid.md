@@ -64,11 +64,11 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `azureTenantId` | Y | Input | The Azure tenant ID of the Event Grid resource  | `"tenentID"` |
 | `azureSubscriptionId` | Y | Input | The Azure subscription ID of the Event Grid resource  | `"subscriptionId"` |
 | `azureClientId` | Y | Input | The client ID that should be used by the binding to create or update the Event Grid Event Subscription and to authenticate incoming messages | `"clientId"` |
-| `azureClientSecret` | Y | Input | The client id that should be used by the binding to create or update the Event Grid Event Subscription and to authenticate incoming messages | `"clientSecret"` |
-| `subscriberEndpoint` | Y | Input | The HTTPS endpoint of the webhook Event Grid sends events (formatted as Cloud Events) to. If you're not re-writing URLs on ingress, it should be in the form of: `"https://[YOUR HOSTNAME]/<path>"`<br/>If testing on your local machine, you can use something like [ngrok](https://ngrok.com) to create a public endpoint. | `"https://[YOUR HOSTNAME]/<path>"` |
-| `handshakePort` | Y | Input | The container port that the input binding listens on when receiving events on the webhook | `"9000"` |
+| `azureClientSecret` | Y | Input | The client secret that should be used by the binding to create or update the Event Grid Event Subscription and to authenticate incoming messages | `"clientSecret"` |
+| `subscriberEndpoint` | Y | Input | The HTTPS endpoint of the webhook Event Grid sends events (formatted as Cloud Events) to. If you're not re-writing URLs on ingress, it should be in the form of: `"https://[YOUR HOSTNAME]/<path>"`. If the URL has no path, Dapr adds `/api/events`<br/>If testing on your local machine, you can use something like [ngrok](https://ngrok.com) to create a public endpoint. | `"https://[YOUR HOSTNAME]/<path>"` |
+| `handshakePort` | N | Input | The container port that the input binding listens on when receiving events on the webhook. Defaults to `"8080"` | `"9000"` |
 | `scope` | Y | Input | The identifier of the resource to which the event subscription needs to be created or updated. See the [scope section](#scope) for more details | `"/subscriptions/{subscriptionId}/"` |
-| `eventSubscriptionName` | N | Input | The name of the event subscription. Event subscription names must be between 3 and 64 characters long and should use alphanumeric letters only | `"name"` |
+| `eventSubscriptionName` | N | Input | The name of the event subscription. Event subscription names must be between 3 and 64 characters long and should use alphanumeric letters only. Defaults to the name of the component | `"name"` |
 | `direction` | N | Input/Output | The direction of the binding | `"input"`, `"output"`, `"input, output"` |
 
 ### Scope
@@ -88,7 +88,7 @@ This component supports both **input and output** binding interfaces.
 
 This component supports **output binding** with the following operations:
 
-- `create`: publishes a message on the Event Grid topic
+- `create`: publishes a message on the Event Grid topic. Dapr sends `data` unchanged with the CloudEvents content type, so `data` must be an event in the CloudEvents 1.0 schema.
 
 ## Receiving events
 
@@ -110,7 +110,7 @@ In the following table, you can find the list of Dapr components that can raise 
 The Azure Event Grid binding requires an Microsoft Entra ID application and service principal for two reasons:
 
 - Creating an [event subscription](https://docs.microsoft.com/azure/event-grid/concepts#event-subscriptions) when Dapr is started (and updating it if the Dapr configuration changes)
-- Authenticating messages delivered by Event Hubs to your application.
+- Authenticating messages delivered by Event Grid to your application.
 
 Requirements:
 
@@ -134,7 +134,7 @@ SCOPE="..."
 az provider register --namespace "Microsoft.EventGrid"
 az provider show --namespace "Microsoft.EventGrid" --query "registrationState"
 # Give the SP needed permissions so that it can create event subscriptions to Event Grid
-az role assignment create --assignee "$CLIENT_ID" --role "EventGrid EventSubscription Contributor" --scopes "$SCOPE"
+az role assignment create --assignee "$CLIENT_ID" --role "EventGrid EventSubscription Contributor" --scope "$SCOPE"
 ```
 
 For the second purpose, first download a script:

@@ -44,8 +44,9 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 |--------------------|:--------:|------------|-----|---------|
 | `table` | Y | Output | The DynamoDB table name | `"items"` |
 | `region`             | Y        | Output |  The specific AWS region the AWS DynamoDB instance is deployed in | `"us-east-1"`       |
-| `accessKey`          | Y        | Output | The AWS Access Key to access this resource                              | `"key"`             |
-| `secretKey`          | Y        | Output | The AWS Secret Access Key to access this resource                       | `"secretAccessKey"` |
+| `endpoint`           | N        | Output | The specific AWS endpoint, including the protocol (`https://` or `http://`). Without a protocol all operations fail | `"https://dynamodb.us-east-1.amazonaws.com"` |
+| `accessKey`          | N        | Output | The AWS Access Key to access this resource. Not required if the credentials come from the environment, for example from an IAM role | `"key"`             |
+| `secretKey`          | N        | Output | The AWS Secret Access Key to access this resource. Required if you set `accessKey` | `"secretAccessKey"` |
 | `sessionToken`       | N        | Output | The AWS session token to use                                            | `"sessionToken"`    |
 
 {{% alert title="Important" color="warning" %}}
@@ -58,6 +59,18 @@ When running the Dapr sidecar (daprd) with your application on EKS (AWS Kubernet
 This component supports **output binding** with the following operations:
 
 - `create`
+
+The `data` field must be a JSON object. The binding stores the object as one item in the table. It must contain the key attributes of the table.
+
+```json
+{
+  "operation": "create",
+  "data": {
+    "id": "order-1",
+    "status": "pending"
+  }
+}
+```
 
 ## Related links
 

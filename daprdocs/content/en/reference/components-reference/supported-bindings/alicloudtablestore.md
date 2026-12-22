@@ -30,8 +30,6 @@ spec:
     value: "[instance]"
   - name: tableName
     value: "[table]"
-  - name: endpoint
-    value: "[endpoint]"
 ```
 
 {{% alert title="Warning" color="warning" %}}
@@ -42,17 +40,20 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 | Field         | Required | Binding support  | Details | Example |
 |---------------|----------|---------|---------|---------|
-| `endpoint`    | Y | Output | Alicloud Tablestore endpoint. | https://tablestore-cn-hangzhou.aliyuncs.com
-| `accessKeyID` | Y | Output | Access key ID credential. |
-| `accessKey`   | Y | Output | Access key credential. |
-| `instanceName`      | Y | Output | Name of the instance. |
-| `tableName`      | Y | Output | Name of the table. |
+| `endpoint`    | Y | Output | Alicloud Tablestore endpoint. | `"https://tablestore-cn-hangzhou.aliyuncs.com"` |
+| `accessKeyID` | Y | Output | Access key ID credential. | `"[key-id]"` |
+| `accessKey`   | Y | Output | Access key credential. | `"[access-key]"` |
+| `instanceName`      | Y | Output | Name of the instance. | `"[instance]"` |
+| `tableName`      | Y | Output | Name of the table. To use a different table for one request, set `tableName` in the request metadata. | `"[table]"` |
 
 ## Binding support
 
 This component supports **output binding** with the following operations:
 
 - `create`: [Create object](#create-object)
+- `delete`: [Delete object](#delete-object)
+- `list`: [List objects](#list-objects)
+- `get`: [Get object](#get-object)
 
 ### Create object
 
@@ -61,7 +62,10 @@ To perform a create object operation, invoke the binding with a `POST` method an
 ```json
 {
   "operation": "create",
-  "data": "YOUR_CONTENT",
+  "data": {
+    "pk1": "data1",
+    "name": "value"
+  },
   "metadata": {
     "primaryKeys": "pk1"
   }
@@ -99,15 +103,15 @@ To perform a list objects operation, invoke the binding with a `POST` method and
 
 ```json
 {
-  "operation": "delete",
+  "operation": "list",
   "metadata": {
     "primaryKeys": "pk1",
     "columnToGet": "name,age,date"
   },
-  "data": {
-    "pk1": "data1",
-    "pk2": "data2"
-  }
+  "data": [
+    { "pk1": "data1" },
+    { "pk1": "data2" }
+  ]
 } 
 ```
 
@@ -121,9 +125,10 @@ To perform a get object operation, invoke the binding with a `POST` method and t
 
 ```json
 {
-  "operation": "delete",
+  "operation": "get",
   "metadata": {
-    "primaryKeys": "pk1"
+    "primaryKeys": "pk1",
+    "columnToGet": "name,age,date"
   },
   "data": {
     "pk1": "data1"

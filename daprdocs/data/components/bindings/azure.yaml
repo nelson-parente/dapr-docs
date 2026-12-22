@@ -18,9 +18,9 @@
   link: openai
   state: Alpha
   version: v1
-  since: "1.11"
+  since: "1.12"
   features:
-    input: true
+    input: false
     output: true
 - component: Azure SignalR
   link: signalr

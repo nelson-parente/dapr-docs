@@ -41,7 +41,7 @@ spec:
       value: "3"
     - name: instanceId
       value: "my-instance"
-````
+```
 
 {{% alert title="Warning" color="warning" %}}
 The above example uses secrets as plain strings.
@@ -52,12 +52,12 @@ It is recommended to use a secret store for the secrets as described [here]({{% 
 
 | Field                | Required | Binding support | Details                                                               | Example                        |
 | -------------------- | :------: | --------------- | --------------------------------------------------------------------- | ------------------------------ |
-| `topics`             |     Y    | Input/Output    | Comma-separated list of topics for publishing or subscribing.         | `"topic1,topic2"`              |
-| `nameServer`         |     N    | Input/Output    | Address of the RocketMQ name server.                                  | `"localhost:9876"`             |
+| `topics`             |     Y    | Input/Output    | Comma-separated list of topics for publishing or subscribing. A topic can have a tag expression: `topic\|\|expression`. | `"topic1,topic2"`              |
+| `nameServer`         |     N    | Input/Output    | Address of the RocketMQ name server. Required for the `tcp` protocol. | `"localhost:9876"`             |
 | `endpoint`           |     N    | Input/Output    | RocketMQ endpoint (for `http` protocol).                              | `"http://localhost:8080"`      |
-| `accessProto`        |     N    | Input/Output    | SDK protocol for connecting to RocketMQ.                              | `"tcp"`, `"tcp-cgo"`, `"http"` |
+| `accessProto`        |     Y    | Input/Output    | SDK protocol for connecting to RocketMQ. `tcp-cgo` works only in a custom build of Dapr with the `rocket_cgo` build tag. | `"tcp"`, `"tcp-cgo"`, `"http"` |
 | `consumerGroup`      |     N    | Input/Output    | Consumer group name for RocketMQ subscribers.                         | `"my-consumer-group"`          |
-| `consumerBatchSize`  |     N    | Input           | Batch size for consuming messages.                                    | `"10"`                         |
+| `consumerBatchSize`  |     N    | Input           | Batch size for consuming messages (for `http` and `tcp-cgo` protocols). | `"10"`                         |
 | `consumerThreadNums` |     N    | Input           | Number of consumer threads (for `tcp-cgo` protocol).                  | `"4"`                          |
 | `instanceId`         |     N    | Input/Output    | RocketMQ namespace instance ID.                                       | `"my-instance"`                |
 | `nameServerDomain`   |     N    | Input/Output    | Domain name for the RocketMQ name server.                             | `"rocketmq.example.com"`       |
@@ -91,7 +91,6 @@ This component supports both **input and output** binding interfaces.
 This component supports **output binding** with the following operations:
 
 * `create`: publishes a new message
-* `read`: consumes messages from RocketMQ topics
 
 ## Set topic per-request
 
@@ -101,11 +100,13 @@ You can override the topic in component metadata on a per-request basis:
 {
   "operation": "create",
   "metadata": {
-    "topics": "dynamicTopic"
+    "rocketmq-topic": "dynamicTopic"
   },
   "data": "This is a test message for RocketMQ!"
 }
 ```
+
+Without `rocketmq-topic`, Dapr sends the message to all topics in the component. You can also set `rocketmq-tag` and `rocketmq-key` in the request metadata. Dapr uses `rocketmq-tag` only together with `rocketmq-topic`.
 
 ## Retry behavior
 

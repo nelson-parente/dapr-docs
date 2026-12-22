@@ -44,9 +44,11 @@ spec:
 
 ## Spec metadata fields
 
+Set at least one of `hostPublicKey`, `knownHostsFile` and `insecureIgnoreHostKey`. If none of them is set, the component does not start.
+
 | Field              | Required | Binding support |  Details | Example |
 |--------------------|:--------:|------------|-----|---------|
-| `rootPath` | Y | Output | Root path for default working directory | `"/path"` |
+| `rootPath` | N | Output | Root path for default working directory. Required if a request has no `fileName`. You can also set `rootPath` in the request metadata, which replaces this value | `"/path"` |
 | `address`             | Y        | Output |  Address of SFTP server | `"localhost:22"` |
 | `username`           | Y        | Output | Username for authentication | `"username"` |
 | `password`          | N        | Output | Password for username/password authentication | `"password"` |
@@ -73,12 +75,14 @@ To perform a create file operation, invoke the SFTP binding with a `POST` method
 ```json
 {
   "operation": "create",
-  "data": "<YOUR_BASE_64_CONTENT>",
+  "data": "<YOUR_CONTENT>",
   "metadata": {
-    "fileName": "<filename>",
+    "fileName": "<filename>"
   }
 }
 ```
+
+Dapr writes `data` to the file unchanged and does not decode Base64. Through the HTTP API, a string value is written as a JSON string, with its quotation marks. To write binary content, use the gRPC API.
 
 #### Example
 
@@ -86,13 +90,13 @@ To perform a create file operation, invoke the SFTP binding with a `POST` method
 
   {{% tab "Windows" %}}
   ```bash
-  curl -d "{ \"operation\": \"create\", \"data\": \"YOUR_BASE_64_CONTENT\", \"metadata\": { \"fileName\": \"my-test-file.jpg\" } }" http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
+  curl -d "{ \"operation\": \"create\", \"data\": \"YOUR_CONTENT\", \"metadata\": { \"fileName\": \"my-test-file.jpg\" } }" http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
   ```
   {{% /tab %}}
 
   {{% tab "Linux" %}}
   ```bash
-  curl -d '{ "operation": "create", "data": "YOUR_BASE_64_CONTENT", "metadata": { "fileName": "my-test-file.jpg" } }' \
+  curl -d '{ "operation": "create", "data": "YOUR_CONTENT", "metadata": { "fileName": "my-test-file.jpg" } }' \
         http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
   ```
   {{% /tab %}}
@@ -188,7 +192,16 @@ If you only want to list the files beneath a particular directory below the `roo
 
 #### Response
 
-The response is a JSON array of file names.
+The response is a JSON array with one object for each file or directory:
+
+```json
+[
+  {
+    "fileName": "my-test-file.jpg",
+    "isDirectory": false
+  }
+]
+```
 
 ### Delete file
 

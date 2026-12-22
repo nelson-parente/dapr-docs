@@ -47,7 +47,7 @@ This component supports **output binding** with the following operations:
 - `create`
 - `get`
 
-## Specifying a partition key
+## Example requests
 
 Example: Follow the instructions [here](https://developers.dingtalk.com/document/app/custom-robot-access) on setting the data of payload
 
