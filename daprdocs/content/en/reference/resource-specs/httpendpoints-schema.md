@@ -30,19 +30,22 @@ spec:
     secretKeyRef:
       name: <REPLACE-WITH-SECRET-NAME>
       key: <REPLACE-WITH-SECRET-KEY>
-  clientTLS:
+  - name: <REPLACE-WITH-A-HEADER-NAME>
+    envRef: <REPLACE-WITH-ENV-VAR-NAME>
+  clientTLS: # Optional
     rootCA:
       secretKeyRef:
         name: <REPLACE-WITH-SECRET-NAME>
         key: <REPLACE-WITH-SECRET-KEY>
-    certificate:
+    certificate: # Requires privateKey
       secretKeyRef:
         name: <REPLACE-WITH-SECRET-NAME>
         key: <REPLACE-WITH-SECRET-KEY>
-    privateKey:
+    privateKey: # Requires certificate
       secretKeyRef:
         name: <REPLACE-WITH-SECRET-NAME>
         key: <REPLACE-WITH-SECRET-KEY>
+    renegotiation: <REPLACE-WITH-RENEGOTIATION> # Never, OnceAsClient, or FreelyAsClient
 scopes: # Optional
   - <REPLACE-WITH-SCOPED-APPIDS>
 auth: # Optional
@@ -54,8 +57,12 @@ auth: # Optional
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | baseUrl            | Y        | Base URL of the non-Dapr endpoint | `"https://api.github.com"`, `"http://api.github.com"`
-| headers            | N        | HTTP request headers for service invocation | `name: "Accept-Language" value: "en-US"` <br/> `name: "Authorization" secretKeyRef.name: "my-secret" secretKeyRef.key: "myGithubToken" `
-| clientTLS          | N        | Enables TLS authentication to an endpoint with any standard combination of root certificate, client certificate and private key
+| headers            | N        | HTTP request headers for service invocation. Supports `value`, `secretKeyRef`, and `envRef`. | `name: "Accept-Language" value: "en-US"` <br/> `name: "Authorization" secretKeyRef.name: "my-secret" secretKeyRef.key: "myGithubToken" `
+| clientTLS          | N        | Enables TLS authentication to an endpoint. Set `rootCA`, or `certificate` and `privateKey`, or all three. Other combinations are not valid. |
+| clientTLS.rootCA, clientTLS.certificate, clientTLS.privateKey | N | PEM documents. Each supports `value` and `secretKeyRef`. | `secretKeyRef.name: "dapr-tls-client" secretKeyRef.key: "ca.crt"`
+| clientTLS.renegotiation | N   | TLS renegotiation that the endpoint can request: `Never`, `OnceAsClient`, or `FreelyAsClient`. Default is `Never`. Use it only together with `rootCA` or `privateKey`. | `OnceAsClient`
+| scopes             | N        | The applications that can use the endpoint, specified by their app IDs | `order-processor`, `checkout`
+| auth.secretStore   | N        | The secret store that resolves each `secretKeyRef` in `headers` and `clientTLS`. In Kubernetes, the default is the Kubernetes secret store. In self-hosted mode there is no default, so set this field if you use `secretKeyRef`. | `my-secret-store`
 
 ## Related links
 

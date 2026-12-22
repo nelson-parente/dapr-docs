@@ -32,6 +32,12 @@ spec:
   metadata:
   - name: <REPLACE-WITH-METADATA-NAME>
     value: <REPLACE-WITH-METADATA-VALUE>
+  - name: <REPLACE-WITH-METADATA-NAME>
+    secretKeyRef:
+      name: <REPLACE-WITH-SECRET-NAME>
+      key: <REPLACE-WITH-SECRET-KEY>
+  - name: <REPLACE-WITH-METADATA-NAME>
+    envRef: <REPLACE-WITH-ENV-VAR-NAME>
 scopes:
   - <REPLACE-WITH-APPID>
   - <REPLACE-WITH-APPID>
@@ -53,8 +59,11 @@ scopes:
 | spec.version       | Y        | The version of the component | `v1`
 | spec.initTimeout   | N        | The timeout duration for the initialization of the component. Default is 5s  | `5m`, `1h`, `20s`
 | spec.ignoreErrors  | N        | Tells the Dapr sidecar to continue initialization if the component fails to load. Default is false  | `false`
-| **spec.metadata**  | -        | **A key/value pair of component specific configuration. See your component definition for fields**|
+| **spec.metadata**  | -        | **A key/value pair of component specific configuration. See your component definition for fields**<br>In Kubernetes, this list is required. If the component needs no metadata, set it to `[]`. |
 | spec.metadata.name | Y        | The name of the component-specific property and its value | `- name: secretsFile` <br>   `value: secrets.json`
+| spec.metadata.value | N       | The value of the property, in plain text | `secrets.json`
+| spec.metadata.secretKeyRef | N | The `name` of a secret and the `key` in that secret that hold the value | See [How-to: Reference secrets in components]({{% ref component-secrets %}})
+| spec.metadata.envRef | N      | The name of an environment variable of the Dapr sidecar that holds the value. Dapr uses it only if `value` is not set | `MY_ENV_VAR`
 
 ### Templated metadata values
 

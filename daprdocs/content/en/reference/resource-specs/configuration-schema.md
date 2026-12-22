@@ -22,19 +22,25 @@ spec:
       - name: <REPLACE-WITH-API>
         version: <VERSION>
         protocol: <HTTP-OR-GRPC>
+    denied:
+      - name: <REPLACE-WITH-API>
+        version: <VERSION>
+        protocol: <HTTP-OR-GRPC>
   tracing:
-    samplingRate: <REPLACE-WITH-INTEGER>
+    samplingRate: "<REPLACE-WITH-RATE>" # A string from "0" to "1"
     stdout: true
+    zipkin:
+      endpointAddress: <REPLACE-WITH-ZIPKIN-URL>
     otel:
       endpointAddress: <REPLACE-WITH-ENDPOINT-ADDRESS>
       isSecure: <TRUE-OR-FALSE>
       protocol: <HTTP-OR-GRPC>
-      headers:
+      headers: # Kubernetes format. See the note below for self-hosted mode
         - name: <HEADER-NAME>
           value: <HEADER-VALUE>
         - name: <HEADER-NAME>
           secretKeyRef:
-            name: <SECRET-STORE-NAME>
+            name: <KUBERNETES-SECRET-NAME>
             key: <SECRET-KEY>
       timeout: <DURATION>
   metrics:
@@ -76,7 +82,10 @@ spec:
     scopes:
       - storeName: <NAME-OF-SCOPED-STORE>
         defaultAccess: <ALLOW-OR-DENY>
-        deniedSecrets: <REPLACE-WITH-DENIED-SECRET>
+        allowedSecrets:
+          - <REPLACE-WITH-ALLOWED-SECRET>
+        deniedSecrets:
+          - <REPLACE-WITH-DENIED-SECRET>
   components:
     deny:
       - <COMPONENT-TO-DENY>
@@ -95,7 +104,39 @@ spec:
           - name: <OPERATION-NAME>
             httpVerb: ['POST', 'GET']
             action: <ALLOW-OR-DENY>
+  logging:
+    apiLogging:
+      enabled: <TRUE-OR-FALSE>
+      obfuscateURLs: <TRUE-OR-FALSE>
+      omitHealthChecks: <TRUE-OR-FALSE>
+  wasm:
+    strictSandbox: <TRUE-OR-FALSE>
+  workflow:
+    maxConcurrentWorkflowInvocations: <REPLACE-WITH-INTEGER>
+    maxConcurrentActivityInvocations: <REPLACE-WITH-INTEGER>
+    globalMaxConcurrentWorkflowInvocations: <REPLACE-WITH-INTEGER>
+    globalMaxConcurrentActivityInvocations: <REPLACE-WITH-INTEGER>
+    workflowConcurrencyLimits:
+      - name: <WORKFLOW-NAME>
+        maxConcurrent: <REPLACE-WITH-INTEGER>
+    activityConcurrencyLimits:
+      - name: <ACTIVITY-NAME>
+        maxConcurrent: <REPLACE-WITH-INTEGER>
+    stateRetentionPolicy:
+      anyTerminal: <DURATION>
+      completed: <DURATION>
+      failed: <DURATION>
+      terminated: <DURATION>
 ```
+
+{{% alert title="Note" color="primary" %}}
+The format of `tracing.otel.headers` is different in self-hosted mode. There, each entry must be a `name=value` string, and `secretKeyRef` is not available. The Dapr sidecar does not start if an entry has the `name` and `value` fields.
+
+```yaml
+      headers:
+        - <HEADER-NAME>=<HEADER-VALUE>
+```
+{{% /alert %}}
 
 ### Spec fields
 
@@ -112,6 +153,8 @@ spec:
 | nameResolution     | N        | Name resolution configuration spec for the service invocation building block. | [Learn more about the `nameResolution` configuration per components.]({{% ref supported-name-resolution.md %}}) |
 | secrets            | N        | Limit the secrets to which your Dapr application has access.  | [Learn more about the `secrets` configuration.]({{% ref secret-scope.md %}}) |
 | tracing            | N        | Turns on tracing for an application. | [Learn more about the `tracing` configuration.]({{% ref "configuration-overview.md#tracing" %}}) |
+| wasm               | N        | Security settings for all Wasm components. If `strictSandbox` is `true`, all Wasm components run in strict sandbox mode, and the component metadata cannot turn it off. Default is `false`. | `strictSandbox: true` |
+| workflow           | N        | Concurrency limits and state retention for workflows. | [Learn more about the `workflow` configuration.]({{% ref "configuration-overview.md#workflow" %}})<br>[Learn more about `stateRetentionPolicy`.]({{% ref workflow-history-retention-policy.md %}}) |
 
 
 ## Control plane format
@@ -123,19 +166,21 @@ apiVersion: dapr.io/v1alpha1
 kind: Configuration
 metadata:
   name: daprsystem
-  namespace: default
+  namespace: dapr-system # The namespace where Dapr is installed
 spec:
   mtls:
     enabled: true
     allowedClockSkew: 15m
     workloadCertTTL: 24h
+    controlPlaneTrustDomain: cluster.local # Required
+    sentryAddress: dapr-sentry.dapr-system.svc.cluster.local:443 # Required
 ```
 
 ### Spec fields
 
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
-| mtls               | N        | Defines the mTLS configuration | `allowedClockSkew: 15m`<br>`workloadCertTTL:24h`<br>[Learn more about the `mtls` configuration.]({{% ref "configuration-overview.md#mtls-mutual-tls" %}}) |
+| mtls               | N        | Defines the mTLS configuration. In Kubernetes, `enabled`, `controlPlaneTrustDomain`, and `sentryAddress` are required. `allowedClockSkew`, `workloadCertTTL`, and `tokenValidators` are optional. | `allowedClockSkew: 15m`<br>`workloadCertTTL:24h`<br>[Learn more about the `mtls` configuration.]({{% ref "configuration-overview.md#mtls-mutual-tls" %}}) |
 
 
 ## Related links

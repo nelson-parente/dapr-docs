@@ -38,6 +38,7 @@ spec:
     circuitBreakers:
       circuitBreakerName: # Replace with any unique name
         maxRequests: <REPLACE-WITH-VALUE>
+        interval: <REPLACE-WITH-VALUE>
         timeout: <REPLACE-WITH-VALUE> 
         trip: <REPLACE-WITH-CONSECUTIVE-FAILURE-VALUE>
 targets: # Required
@@ -46,14 +47,20 @@ targets: # Required
         timeout: <REPLACE-WITH-TIMEOUT-NAME>
         retry: <REPLACE-WITH-RETRY-NAME>
         circuitBreaker: <REPLACE-WITH-CIRCUIT-BREAKER-NAME>
+        circuitBreakerCacheSize: <REPLACE-WITH-VALUE> # Default is 100
     actors:
       myActorType: 
         timeout: <REPLACE-WITH-TIMEOUT-NAME>
         retry: <REPLACE-WITH-RETRY-NAME>
         circuitBreaker: <REPLACE-WITH-CIRCUIT-BREAKER-NAME>
-        circuitBreakerCacheSize: <REPLACE-WITH-VALUE>
+        circuitBreakerScope: <REPLACE-WITH-SCOPE> # type, id, or both. Required with circuitBreaker
+        circuitBreakerCacheSize: <REPLACE-WITH-VALUE> # Default is 5000
     components:
       componentName: # Replace with your component name
+        inbound:
+          timeout: <REPLACE-WITH-TIMEOUT-NAME>
+          retry: <REPLACE-WITH-RETRY-NAME>
+          circuitBreaker: <REPLACE-WITH-CIRCUIT-BREAKER-NAME>
         outbound:
           timeout: <REPLACE-WITH-TIMEOUT-NAME>
           retry: <REPLACE-WITH-RETRY-NAME>

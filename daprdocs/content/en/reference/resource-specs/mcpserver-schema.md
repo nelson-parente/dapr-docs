@@ -12,6 +12,10 @@ The `MCPServer` is a Dapr resource that declares a connection to an MCP (Model C
 Any MCPServer resource can be restricted to a particular [namespace]({{% ref isolation-concept.md %}}) and restricted access through scopes to any particular set of applications.
 {{% /alert %}}
 
+{{% alert title="Note" color="primary" %}}
+Do not use a dot (`.`) in `metadata.name`. Dapr uses the dot as a separator in the workflow names, so all the workflows of an MCPServer such as `my.server` fail. For the same reason, you cannot call a tool that has a dot in its name.
+{{% /alert %}}
+
 ## Format
 
 Exactly one of `streamableHTTP`, `sse`, or `stdio` must be set under `endpoint`.
@@ -28,8 +32,8 @@ spec:
   endpoint:
     streamableHTTP:
       url: <REPLACE-WITH-URL> # Required. The endpoint URL of the MCP server.
-      protocolVersion: <REPLACE-WITH-VERSION> # Optional. MCP spec version (e.g. "2025-06-18").
-      timeout: <REPLACE-WITH-TIMEOUT> # Optional. Per-call deadline (e.g. "30s").
+      protocolVersion: <REPLACE-WITH-VERSION> # Optional. Dapr does not use this field.
+      timeout: <REPLACE-WITH-TIMEOUT> # Optional. Per-call deadline. Default is "30s".
       headers: # Optional
         - name: <REPLACE-WITH-HEADER-NAME>
           value: <REPLACE-WITH-HEADER-VALUE>
@@ -45,10 +49,10 @@ spec:
           audience: <REPLACE-WITH-AUDIENCE>
           scopes:
             - <REPLACE-WITH-SCOPE>
-          secretKeyRef:
+          secretKeyRef: # Required for oauth2.
             name: <REPLACE-WITH-SECRET-NAME>
             key: <REPLACE-WITH-SECRET-KEY>
-        spiffe:
+        spiffe: # Do not use together with oauth2.
           jwt:
             header: <REPLACE-WITH-HEADER-NAME>
             headerValuePrefix: <REPLACE-WITH-PREFIX>
@@ -123,9 +127,7 @@ spec:
         - name: <REPLACE-WITH-ENV-NAME>
           value: <REPLACE-WITH-ENV-VALUE>
         - name: <REPLACE-WITH-ENV-NAME>
-          secretKeyRef:
-            name: <REPLACE-WITH-SECRET-NAME>
-            key: <REPLACE-WITH-SECRET-KEY>
+          envRef: <REPLACE-WITH-DAPRD-ENV-NAME>
 ```
 
 ## Spec fields
@@ -134,7 +136,7 @@ spec:
 
 | Field | Required | Details | Example |
 |-------|:--------:|---------|---------|
-| ignoreErrors | N | When `true`, daprd keeps running if this MCPServer fails validation or secret resolution. When `false` (default), such failures cause daprd to exit gracefully. | `true` |
+| ignoreErrors | N | When `true`, daprd keeps running if this MCPServer fails validation, connection, authentication, or tool discovery. When `false` (default), such failures cause daprd to exit gracefully. | `true` |
 | endpoint | Y | The transport and target of the MCP server. See [Endpoint](#endpoint) below. | |
 | middleware | N | Optional workflow hooks invoked around tool and list operations. See [Middleware fields](#middleware-fields) below. | |
 | catalog | N | Informational governance metadata. See [Catalog fields](#catalog-fields) below. | |
@@ -153,23 +155,23 @@ spec:
 
 | Field | Required | Details | Example |
 |-------|:--------:|---------|---------|
-| url | Y | The endpoint URL of the MCP server. | `"https://mcp.example.com/"` |
-| protocolVersion | N | MCP spec version in date format. When unset, the SDK negotiates automatically. | `"2025-06-18"` |
-| timeout | N | Per-call deadline for MCP requests. | `"30s"` |
-| headers | N | HTTP headers injected on all outbound requests. Supports `value`, `secretKeyRef`, and `envRef`. | `name: "Authorization"` `secretKeyRef.name: "my-secret"` `secretKeyRef.key: "token"` |
+| url | Y | The endpoint URL of the MCP server. It must start with `http://` or `https://`. | `"https://mcp.example.com/"` |
+| protocolVersion | N | MCP spec version in date format. Dapr accepts this field but does not use it. The SDK always negotiates the version automatically. | `"2025-06-18"` |
+| timeout | N | Per-call deadline for MCP requests, and the deadline to connect and discover tools. Default is `30s`. The MCP server must also send the HTTP response headers in less than 5 seconds. You cannot change that limit. | `"30s"` |
+| headers | N | HTTP headers injected on all outbound requests. Supports `value`, `secretKeyRef`, and `envRef`. If a secret is missing from the Dapr secret store component, daprd logs the problem and sends the header with an empty value. | `name: "Authorization"` `secretKeyRef.name: "my-secret"` `secretKeyRef.key: "token"` |
 | auth | N | Authentication configuration. See auth fields below. | |
 
 ### Auth fields
 
 | Field | Required | Details | Example |
 |-------|:--------:|---------|---------|
-| auth.secretStore | N | Dapr secret store for resolving `secretKeyRef` entries in headers. Defaults to `"kubernetes"`. | `"my-secret-store"` |
+| auth.secretStore | N | Dapr secret store for resolving the `secretKeyRef` entries in `headers` and `auth.oauth2`. In Kubernetes, defaults to `"kubernetes"`. In self-hosted mode, set this field if you use `secretKeyRef`. | `"my-secret-store"` |
 | auth.oauth2.issuer | Y (if oauth2) | Token endpoint of the authorization server. | `"https://auth.example.com/token"` |
 | auth.oauth2.clientID | N | OAuth2 client identifier sent to the token endpoint. Required by RFC 6749 for standard `client_credentials` flow; may be left empty for non-standard flows. | `"my-client-id"` |
 | auth.oauth2.audience | N | Audience claim for the token request. | `"mcp://payments"` |
 | auth.oauth2.scopes | N | Scopes requested in the token. | `["read", "write"]` |
-| auth.oauth2.secretKeyRef | N | Reference to the client secret in the secret store. | `name: "oauth-secret"` `key: "clientSecret"` |
-| auth.spiffe.jwt.header | Y (if spiffe) | HTTP header name to inject the JWT into. | `"Authorization"` |
+| auth.oauth2.secretKeyRef | Y (if oauth2) | Reference to the client secret in the secret store. The MCPServer fails to load without it. | `name: "oauth-secret"` `key: "clientSecret"` |
+| auth.spiffe.jwt.header | Y (if spiffe) | HTTP header name to inject the JWT into. SPIFFE authentication requires mTLS. Dapr ignores `spiffe` if `oauth2` is also set. | `"Authorization"` |
 | auth.spiffe.jwt.headerValuePrefix | N | String prepended to the JWT value. | `"Bearer "` |
 | auth.spiffe.jwt.audience | Y (if spiffe) | Intended audience for the JWT. | `"mcp://payments"` |
 
@@ -177,9 +179,9 @@ spec:
 
 | Field | Required | Details | Example |
 |-------|:--------:|---------|---------|
-| stdio.command | Y | The executable to run. | `"npx"` |
+| stdio.command | Y | The executable to run. A relative path must not point outside the working directory of daprd. | `"npx"` |
 | stdio.args | N | Command-line arguments. | `["-y", "@modelcontextprotocol/server-filesystem"]` |
-| stdio.env | N | Environment variables for the subprocess. Supports `value`, `secretKeyRef`, and `envRef`. | `name: "API_KEY"` `value: "secret"` |
+| stdio.env | N | Environment variables for the subprocess. Use `value` or `envRef`. Do not use `secretKeyRef`: the stdio transport has no `secretStore` field, so daprd cannot resolve the secret and sets an empty value. | `name: "API_KEY"` `value: "secret"` |
 
 ### Middleware fields
 
@@ -188,7 +190,7 @@ Middleware hooks are executed in array order. Error behavior differs by hook typ
 - `beforeCallTool` errors abort the chain; the workflow completes with `CallToolResult{isError: true}` so the caller can self-correct.
 - `beforeListTools` errors abort the chain and the error is returned.
 - `afterCallTool` errors **fail the workflow** — these hooks can act as authorization gates that block the response.
-- `afterListTools` errors are logged but do not affect the result.
+- `afterListTools` errors **fail the workflow**, so the caller does not get the tool list.
 
 | Field | Required | Details | Example |
 |-------|:--------:|---------|---------|
