@@ -98,7 +98,7 @@ The code inside the `process_batch` function is executed every 10 seconds (defin
 def process_batch():
 ```
 
-The `batch-sdk` service uses the PostgreSQL output binding defined in the [`binding-postgresql.yaml`]({{% ref "#componentbinding-postgresyaml-component-file" %}}) component to insert the `OrderId`, `Customer`, and `Price` records into the `orders` table. 
+The `batch-sdk` service uses the PostgreSQL output binding defined in the [`binding-postgres.yaml`]({{% ref "#componentbinding-postgresyaml-component-file" %}}) component to insert the `OrderId`, `Customer`, and `Price` records into the `orders` table. 
 
 ```python
 with DaprClient() as d:
@@ -146,7 +146,7 @@ Run the following to start the interactive *psql* CLI:
 docker exec -i -t postgres psql --username postgres  -p 5432 -h localhost --no-password
 ```
 
-At the `admin=#` prompt, change to the `orders` table:
+At the `postgres=#` prompt, change to the `orders` table:
 
 ```bash
 \c orders;
@@ -173,7 +173,7 @@ The output should look like this:
 When you execute the `dapr run` command and specify the component path, the Dapr sidecar:
 
 - Initiates the Cron [binding building block]({{% ref bindings %}})
-- Calls the binding endpoint (`batch`) every 10 seconds
+- Calls the binding endpoint (`cron`) every 10 seconds
 
 The Cron `binding-cron.yaml` file included for this Quickstart contains the following:
 
@@ -195,16 +195,16 @@ spec:
 
 **Note:** The `metadata` section of `binding-cron.yaml` contains a [Cron expression]({{% ref cron %}}) that specifies how often the binding is invoked.
 
-#### `component\binding-postgresql.yaml` component file
+#### `component\binding-postgres.yaml` component file
 
 When you execute the `dapr run` command and specify the component path, the Dapr sidecar:
 
 - Initiates the PostgreSQL [binding building block]({{% ref postgresql %}})
-- Connects to PostgreSQL using the settings specified in the `binding-postgresql.yaml` file
+- Connects to PostgreSQL using the settings specified in the `binding-postgres.yaml` file
 
-With the `binding-postgresql.yaml` component, you can easily swap out the backend database [binding]({{% ref supported-bindings %}}) without making code changes.
+With the `binding-postgres.yaml` component, you can easily swap out the backend database [binding]({{% ref supported-bindings %}}) without making code changes.
 
-The PostgreSQL `binding-postgresql.yaml` file included for this Quickstart contains the following:
+The PostgreSQL `binding-postgres.yaml` file included for this Quickstart contains the following:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -308,11 +308,11 @@ async function start() {
 }
 ```
 
-The `batch-sdk` service uses the PostgreSQL output binding defined in the [`binding-postgresql.yaml`]({{% ref "##componentsbinding-postgresyaml-component-file" %}}) component to insert the `OrderId`, `Customer`, and `Price` records into the `orders` table. 
+The `batch-sdk` service uses the PostgreSQL output binding defined in the [`binding-postgres.yaml`]({{% ref "#componentbinding-postgresyaml-component-file" %}}) component to insert the `OrderId`, `Customer`, and `Price` records into the `orders` table. 
 
 ```javascript
 async function processBatch(){
-    const loc = '../../orders.json';
+    const loc = '../../../orders.json';
     fs.readFile(loc, 'utf8', (err, data) => {
         const orders = JSON.parse(data).orders;
         orders.forEach(order => {
@@ -352,7 +352,7 @@ Run the following to start the interactive Postgres CLI:
 docker exec -i -t postgres psql --username postgres  -p 5432 -h localhost --no-password
 ```
 
-At the `admin=#` prompt, change to the `orders` table:
+At the `postgres=#` prompt, change to the `orders` table:
 
 ```bash
 \c orders;
@@ -379,7 +379,7 @@ The output should look like this:
 When you execute the `dapr run` command and specify the component path, the Dapr sidecar:
 
 - Initiates the Cron [binding building block]({{% ref bindings %}})
-- Calls the binding endpoint (`batch`) every 10 seconds
+- Calls the binding endpoint (`cron`) every 10 seconds
 
 The Cron `binding-cron.yaml` file included for this Quickstart contains the following:
 
@@ -401,16 +401,16 @@ spec:
 
 **Note:** The `metadata` section of `binding-cron.yaml` contains a [Cron expression]({{% ref cron %}}) that specifies how often the binding is invoked.
 
-#### `component\binding-postgresql.yaml` component file
+#### `component\binding-postgres.yaml` component file
 
 When you execute the `dapr run` command and specify the component path, the Dapr sidecar:
 
 - Initiates the PostgreSQL [binding building block]({{% ref postgresql %}})
-- Connects to PostgreSQL using the settings specified in the `binding-postgresql.yaml` file
+- Connects to PostgreSQL using the settings specified in the `binding-postgres.yaml` file
 
-With the `binding-postgresql.yaml` component, you can easily swap out the backend database [binding]({{% ref supported-bindings %}}) without making code changes.
+With the `binding-postgres.yaml` component, you can easily swap out the backend database [binding]({{% ref supported-bindings %}}) without making code changes.
 
-The PostgreSQL `binding-postgresql.yaml` file included for this Quickstart contains the following:
+The PostgreSQL `binding-postgres.yaml` file included for this Quickstart contains the following:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -446,10 +446,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [.NET 6](https://dotnet.microsoft.com/download/dotnet/6.0), [.NET 8](https://dotnet.microsoft.com/download/dotnet/8.0) or [.NET 9](https://dotnet.microsoft.com/download/dotnet/9.0) installed
-
-**NOTE:** .NET 6 is the minimally supported version of .NET for the Dapr .NET SDK packages in this release. Only .NET 8 and .NET 9
-will be supported in Dapr v1.16 and later releases.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) installed. The sample targets `net10.0`, so earlier SDKs cannot build it.
 
 ### Step 1: Set up the environment
 
@@ -517,7 +514,7 @@ app.MapPost("/" + cronBindingName, async () => {
 });
 ```
 
-The `batch-sdk` service uses the PostgreSQL output binding defined in the [`binding-postgresql.yaml`]({{% ref "#componentbinding-postgresyaml-component-file" %}}) component to insert the `OrderId`, `Customer`, and `Price` records into the `orders` table. 
+The `batch-sdk` service uses the PostgreSQL output binding defined in the [`binding-postgres.yaml`]({{% ref "#componentbinding-postgresyaml-component-file" %}}) component to insert the `OrderId`, `Customer`, and `Price` records into the `orders` table. 
 
 ```csharp
 // ...
@@ -563,7 +560,7 @@ Run the following to start the interactive Postgres CLI:
 docker exec -i -t postgres psql --username postgres  -p 5432 -h localhost --no-password
 ```
 
-At the `admin=#` prompt, change to the `orders` table:
+At the `postgres=#` prompt, change to the `orders` table:
 
 ```bash
 \c orders;
@@ -590,7 +587,7 @@ The output should look like this:
 When you execute the `dapr run` command and specify the component path, the Dapr sidecar:
 
 - Initiates the Cron [binding building block]({{% ref bindings %}})
-- Calls the binding endpoint (`batch`) every 10 seconds
+- Calls the binding endpoint (`cron`) every 10 seconds
 
 The Cron `binding-cron.yaml` file included for this Quickstart contains the following:
 
@@ -612,16 +609,16 @@ spec:
 
 **Note:** The `metadata` section of `binding-cron.yaml` contains a [Cron expression]({{% ref cron %}}) that specifies how often the binding is invoked.
 
-#### `component\binding-postgresql.yaml` component file
+#### `component\binding-postgres.yaml` component file
 
 When you execute the `dapr run` command and specify the component path, the Dapr sidecar:
 
 - Initiates the PostgreSQL [binding building block]({{% ref postgresql %}})
-- Connects to PostgreSQL using the settings specified in the `binding-postgresql.yaml` file
+- Connects to PostgreSQL using the settings specified in the `binding-postgres.yaml` file
 
-With the `binding-postgresql.yaml` component, you can easily swap out the backend database [binding]({{% ref supported-bindings %}}) without making code changes.
+With the `binding-postgres.yaml` component, you can easily swap out the backend database [binding]({{% ref supported-bindings %}}) without making code changes.
 
-The PostgreSQL `binding-postgresql.yaml` file included for this Quickstart contains the following:
+The PostgreSQL `binding-postgres.yaml` file included for this Quickstart contains the following:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -726,7 +723,7 @@ The code inside the `process_batch` function is executed every 10 seconds (defin
 public ResponseEntity<String> processBatch() throws IOException, Exception
 ```
 
-The `batch-sdk` service uses the PostgreSQL output binding defined in the [`binding-postgresql.yaml`]({{% ref "#componentbinding-postgresyaml-component-file" %}}) component to insert the `OrderId`, `Customer`, and `Price` records into the `orders` table. 
+The `batch-sdk` service uses the PostgreSQL output binding defined in the [`binding-postgres.yaml`]({{% ref "#componentbinding-postgresyaml-component-file" %}}) component to insert the `OrderId`, `Customer`, and `Price` records into the `orders` table. 
 
 ```java
 try (DaprClient client = new DaprClientBuilder().build()) {
@@ -777,7 +774,7 @@ Run the following to start the interactive Postgres CLI:
 docker exec -i -t postgres psql --username postgres  -p 5432 -h localhost --no-password
 ```
 
-At the `admin=#` prompt, change to the `orders` table:
+At the `postgres=#` prompt, change to the `orders` table:
 
 ```bash
 \c orders;
@@ -804,7 +801,7 @@ The output should look like this:
 When you execute the `dapr run` command and specify the component path, the Dapr sidecar:
 
 - Initiates the Cron [binding building block]({{% ref bindings %}})
-- Calls the binding endpoint (`batch`) every 10 seconds
+- Calls the binding endpoint (`cron`) every 10 seconds
 
 The Cron `binding-cron.yaml` file included for this Quickstart contains the following:
 
@@ -826,16 +823,16 @@ spec:
 
 **Note:** The `metadata` section of `binding-cron.yaml` contains a [Cron expression]({{% ref cron %}}) that specifies how often the binding is invoked.
 
-#### `component\binding-postgresql.yaml` component file
+#### `component\binding-postgres.yaml` component file
 
 When you execute the `dapr run` command and specify the component path, the Dapr sidecar:
 
 - Initiates the PostgreSQL [binding building block]({{% ref postgresql %}})
-- Connects to PostgreSQL using the settings specified in the `binding-postgresql.yaml` file
+- Connects to PostgreSQL using the settings specified in the `binding-postgres.yaml` file
 
-With the `binding-postgresql.yaml` component, you can easily swap out the backend database [binding]({{% ref supported-bindings %}}) without making code changes.
+With the `binding-postgres.yaml` component, you can easily swap out the backend database [binding]({{% ref supported-bindings %}}) without making code changes.
 
-The PostgreSQL `binding-postgresql.yaml` file included for this Quickstart contains the following:
+The PostgreSQL `binding-postgres.yaml` file included for this Quickstart contains the following:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -937,7 +934,7 @@ The code inside the `process_batch` function is executed every 10 seconds (defin
 r.HandleFunc("/"+cronBindingName, processBatch).Methods("POST")
 ```
 
-The `batch-sdk` service uses the PostgreSQL output binding defined in the [`binding-postgresql.yaml`]({{% ref "#componentbinding-postgresyaml-component-file" %}}) component to insert the `OrderId`, `Customer`, and `Price` records into the `orders` table.
+The `batch-sdk` service uses the PostgreSQL output binding defined in the [`binding-postgres.yaml`]({{% ref "#componentbinding-postgresyaml-component-file" %}}) component to insert the `OrderId`, `Customer`, and `Price` records into the `orders` table.
 
 ```go
 func sqlOutput(order Order) (err error) {
@@ -993,7 +990,7 @@ Run the following to start the interactive Postgres CLI:
 docker exec -i -t postgres psql --username postgres  -p 5432 -h localhost --no-password
 ```
 
-At the `admin=#` prompt, change to the `orders` table:
+At the `postgres=#` prompt, change to the `orders` table:
 
 ```bash
 \c orders;
@@ -1020,7 +1017,7 @@ The output should look like this:
 When you execute the `dapr run` command and specify the component path, the Dapr sidecar:
 
 - Initiates the Cron [binding building block]({{% ref bindings %}})
-- Calls the binding endpoint (`batch`) every 10 seconds
+- Calls the binding endpoint (`cron`) every 10 seconds
 
 The Cron `binding-cron.yaml` file included for this Quickstart contains the following:
 
@@ -1042,16 +1039,16 @@ spec:
 
 **Note:** The `metadata` section of `binding-cron.yaml` contains a [Cron expression]({{% ref cron %}}) that specifies how often the binding is invoked.
 
-#### `component\binding-postgresql.yaml` component file
+#### `component\binding-postgres.yaml` component file
 
 When you execute the `dapr run` command and specify the component path, the Dapr sidecar:
 
 - Initiates the PostgreSQL [binding building block]({{% ref postgresql %}})
-- Connects to PostgreSQL using the settings specified in the `binding-postgresql.yaml` file
+- Connects to PostgreSQL using the settings specified in the `binding-postgres.yaml` file
 
-With the `binding-postgresql.yaml` component, you can easily swap out the backend database [binding]({{% ref supported-bindings %}}) without making code changes.
+With the `binding-postgres.yaml` component, you can easily swap out the backend database [binding]({{% ref supported-bindings %}}) without making code changes.
 
-The PostgreSQL `binding-postgresql.yaml` file included for this Quickstart contains the following:
+The PostgreSQL `binding-postgres.yaml` file included for this Quickstart contains the following:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1

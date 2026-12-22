@@ -73,8 +73,8 @@ uv run dapr run -f .
 **Expected output**
 
 ```
-== APP - conversation == Input sent: What is dapr?
-== APP - conversation == Output response: What is dapr?
+== APP - conversation-sdk == Input sent: What is dapr?
+== APP - conversation-sdk == Output response: What is dapr?
 ```
 
 ### What happened?
@@ -90,7 +90,7 @@ version: 1
 common:
   resourcesPath: ../../components/
 apps:
-  - appID: conversation
+  - appID: conversation-sdk
     appDirPath: ./conversation/
     command: ["uv", "run", "python", "app.py"]
 ```
@@ -187,16 +187,19 @@ dapr run -f .
 
 ```
 == APP - conversation == Conversation input sent: What is dapr?
+== APP - conversation == Usage: prompt_tokens=3 completion_tokens=3 total_tokens=6
 == APP - conversation == Output response: What is dapr?
 == APP - conversation == Tool calling input sent: What is the weather like in San Francisco in celsius?
-== APP - conversation == Output message: { outputs: [ { choices: [Array] } ] }
+== APP - conversation == Usage: prompt_tokens=10 completion_tokens=10 total_tokens=20
 == APP - conversation == Output message: What is the weather like in San Francisco in celsius?
-== APP - conversation == Tool calls detected: [{"id":"0","function":{"name":"get_weather","arguments":"location,unit"}}]
+== APP - conversation == Tool calls detected:
+== APP - conversation ==   Function: get_weather
+== APP - conversation ==   Arguments: location,unit
 ```
 
 ### What happened?
 
-Running `dapr run -f .` in this Quickstart started [conversation.go]({{% ref "#programcs-conversation-app" %}}).
+Running `dapr run -f .` in this Quickstart started [index.js]({{% ref "#indexjs-conversation-app" %}}).
 
 #### `dapr.yaml` Multi-App Run template file
 
@@ -376,10 +379,11 @@ try {
 For this example, you will need:
 
 - [Dapr CLI and initialized environment](https://docs.dapr.io/getting-started).
-- [.NET 8 SDK+ installed](https://dotnet.microsoft.com/download).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) installed. The sample targets `net10.0`, so earlier SDKs cannot build it.
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
 
 ### Step 2: Set up the environment
 
@@ -587,6 +591,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
 
 ### Step 2: Set up the environment
 
@@ -619,8 +624,17 @@ dapr run -f .
 **Expected output**
 
 ```
-== APP - conversation == Input: What is Dapr?
-== APP - conversation == Output response: What is Dapr?
+== APP - conversation == === Simple Conversation ===
+== APP - conversation == Conversation input sent: What is dapr?
+== APP - conversation == Output response: What is dapr?
+== APP - conversation ==
+== APP - conversation == === Tool Calling ===
+== APP - conversation == Tool calling input sent: What is the weather like in San Francisco in celsius?
+== APP - conversation == Output message: What is the weather like in San Francisco in celsius?
+== APP - conversation == Tool calls detected:
+== APP - conversation == Tool call: {"id": "0", "function": {"name": "get_weather", "arguments": location,unit}}
+== APP - conversation == Function name: get_weather
+== APP - conversation == Function arguments: location,unit
 ```
 
 ### What happened?
@@ -762,8 +776,7 @@ common:
   resourcesPath: ../../components/
 apps:
   - appDirPath: ./conversation/
-    appID: conversation
-    daprHTTPPort: 3501
+    appID: conversation-sdk
     command: ["go", "run", "."]
 ```
 
@@ -1054,10 +1067,14 @@ dapr run --app-id conversation --resources-path ../../../components -- npm run s
 
 ```
 == APP == Conversation input sent: What is dapr?
+== APP == Usage: prompt_tokens=3 completion_tokens=3 total_tokens=6
 == APP == Output response: What is dapr?
 == APP == Tool calling input sent: What is the weather like in San Francisco in celsius?
+== APP == Usage: prompt_tokens=10 completion_tokens=10 total_tokens=20
 == APP == Output message: What is the weather like in San Francisco in celsius?
-== APP == Tool calls detected: [{"id":"0","function":{"name":"get_weather","arguments":"location,unit"}}]
+== APP == Tool calls detected:
+== APP ==   Function: get_weather
+== APP ==   Arguments: location,unit
 ```
 
 {{% /tab %}}
@@ -1071,10 +1088,11 @@ dapr run --app-id conversation --resources-path ../../../components -- npm run s
 For this example, you will need:
 
 - [Dapr CLI and initialized environment](https://docs.dapr.io/getting-started).
-- [.NET 8+ SDK installed](https://dotnet.microsoft.com/download).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) installed. The sample targets `net10.0`, so earlier SDKs cannot build it.
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
 
 ### Step 2: Set up the environment
 
@@ -1135,6 +1153,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
 
 ### Step 2: Set up the environment
 
@@ -1167,8 +1186,17 @@ dapr run --app-id conversation --resources-path ../../../components/ -- java -ja
 **Expected output**
 
 ```
-== APP == Input: What is Dapr?
-== APP == Output response: What is Dapr?
+== APP == === Simple Conversation ===
+== APP == Conversation input sent: What is dapr?
+== APP == Output response: What is dapr?
+== APP ==
+== APP == === Tool Calling ===
+== APP == Tool calling input sent: What is the weather like in San Francisco in celsius?
+== APP == Output message: What is the weather like in San Francisco in celsius?
+== APP == Tool calls detected:
+== APP == Tool call: {"id": "0", "function": {"name": "get_weather", "arguments": location,unit}}
+== APP == Function name: get_weather
+== APP == Function arguments: location,unit
 ```
 
 {{% /tab %}}
