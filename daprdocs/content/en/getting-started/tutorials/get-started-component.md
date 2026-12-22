@@ -68,12 +68,6 @@ Rather than writing component YAML by hand, you can use the component builder in
 
 Launch a Dapr sidecar that will listen on port 3500 for a blank application named `myapp`:
 
-
-PowerShell environment:
-```bash
-dapr run --app-id myapp --dapr-http-port 3500 --resources-path ../
-```
-non-PowerShell environment:
 ```bash
 dapr run --app-id myapp --dapr-http-port 3500 --resources-path .
 ```
@@ -81,8 +75,8 @@ dapr run --app-id myapp --dapr-http-port 3500 --resources-path .
 {{% alert title="Tip" color="primary" %}}
 If an error message occurs, stating the `app-id` is already in use, you may need to stop any currently running Dapr sidecars. Stop the sidecar before running the next `dapr run` command by either:
 
-- Pressing Ctrl+C or Command+C.
-- Running the `dapr stop` command in the terminal.
+- Pressing Ctrl+C.
+- Running the `dapr stop --app-id myapp` command in the terminal.
 
 {{% /alert %}}
 

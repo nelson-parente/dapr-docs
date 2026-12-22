@@ -44,10 +44,16 @@ wget -q https://raw.githubusercontent.com/dapr/cli/master/install/install.sh -O 
 
 #### Install without `sudo`
 
-If you do not have access to the `sudo` command or your username is not in the `sudoers` file, you can install Dapr to an alternate directory via the `DAPR_INSTALL_DIR` environment variable. This directory must already exist and be accessible by the current user.
+If you do not have access to the `sudo` command or your username is not in the `sudoers` file, you can install Dapr to an alternate directory via the `DAPR_INSTALL_DIR` environment variable. The script creates the directory if it does not exist. The current user must have write access to it.
 
 ```bash
 wget -q https://raw.githubusercontent.com/dapr/cli/master/install/install.sh -O - | DAPR_INSTALL_DIR="$HOME/dapr" /bin/bash
+```
+
+The script does not change your `PATH`. Add the directory to your `PATH`, for example in your shell profile:
+
+```bash
+export PATH="$PATH:$HOME/dapr"
 ```
 
 ##### Installing a specific CLI version without `sudo`
@@ -170,10 +176,16 @@ arch -arm64 brew install dapr/tap/dapr-cli
 ```
 
 #### Install without `sudo`
-If you do not have access to the `sudo` command or your username is not in the `sudoers` file, you can install Dapr to an alternate directory via the `DAPR_INSTALL_DIR` environment variable. This directory must already exist and be accessible by the current user.
+If you do not have access to the `sudo` command or your username is not in the `sudoers` file, you can install Dapr to an alternate directory via the `DAPR_INSTALL_DIR` environment variable. The script creates the directory if it does not exist. The current user must have write access to it.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dapr/cli/master/install/install.sh | DAPR_INSTALL_DIR="$HOME/dapr" /bin/bash
+```
+
+The script does not change your `PATH`. Add the directory to your `PATH`, for example in your shell profile:
+
+```bash
+export PATH="$PATH:$HOME/dapr"
 ```
 
 ##### Installing a specific CLI version without `sudo`
@@ -224,9 +236,12 @@ dapr -h
 Distributed Application Runtime
 
 Usage:
+  dapr [flags]
   dapr [command]
 
 Available Commands:
+  annotate       Add dapr annotations to a Kubernetes configuration. Supported platforms: Kubernetes
+  build-info     Print build info of Dapr CLI and runtime
   completion     Generates shell completion scripts
   components     List all Dapr components. Supported platforms: Kubernetes
   configurations List all Dapr configurations. Supported platforms: Kubernetes
@@ -235,18 +250,23 @@ Available Commands:
   invoke         Invoke a method on a given Dapr application. Supported platforms: Self-hosted
   list           List all Dapr instances. Supported platforms: Kubernetes and self-hosted
   logs           Get Dapr sidecar logs for an application. Supported platforms: Kubernetes
+  mcpservers     List all Dapr MCPServer resources. Supported platforms: Kubernetes and self-hosted
   mtls           Check if mTLS is enabled. Supported platforms: Kubernetes
   publish        Publish a pub-sub event. Supported platforms: Self-hosted
   run            Run Dapr and (optionally) your application side by side. Supported platforms: Self-hosted
+  scheduler      Scheduler management commands. Use -k to target a Kubernetes Dapr cluster.
   status         Show the health status of Dapr services. Supported platforms: Kubernetes
-  stop           Stop Dapr instances and their associated apps. . Supported platforms: Self-hosted
+  stop           Stop Dapr instances and their associated apps. Supported platforms: Self-hosted
   uninstall      Uninstall Dapr runtime. Supported platforms: Kubernetes and self-hosted
-  upgrade        Upgrades a Dapr control plane installation in a cluster. Supported platforms: Kubernetes
+  upgrade        Upgrades or downgrades a Dapr control plane installation in a cluster. Supported platforms: Kubernetes
   version        Print the Dapr runtime and CLI version
+  workflow       Workflow management commands. Use -k to target a Kubernetes Dapr cluster.
 
 Flags:
-  -h, --help      help for dapr
-  -v, --version   version for dapr
+  -h, --help                  help for dapr
+      --log-as-json           Log output in JSON format
+      --runtime-path string   The path to the dapr runtime installation directory
+  -v, --version               version for dapr
 
 Use "dapr [command] --help" for more information about a command.
 ```
