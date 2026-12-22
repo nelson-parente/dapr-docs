@@ -58,7 +58,7 @@ These traces are captured automatically by the Dapr sidecar and exported to the 
 Each workflow instance managed by the engine is represented as one or more spans.
 There is a single parent span representing the full workflow execution and child spans for the various tasks, including spans for activity task execution and durable timers.
 
-> Workflow activity code currently **does not** have access to the trace context.
+> Workflow activity code can read the trace context in the Java SDK (`getTraceParent()`) and in the Go SDK (`GetTraceContext()`).
 
 ## Workflow actors
 
@@ -170,7 +170,7 @@ An instance whose state was saved but whose start can never be processed (for ex
 
 Dapr Workflows use actors internally to drive the execution of workflows.
 Like any actors, these workflow actors store their state in the configured actor state store.
-This is done by specifying a state store component in your Dapr configuration and then referencing that state store in the `actorStateStore` property of the configuration's `actors` section.
+This is done by setting the `actorStateStore` metadata property of the state store component to `"true"`.
 Read the [state API reference]({{% ref state_api %}}) and the [actors API reference]({{% ref actors_api %}}) to learn more about state stores for actors.
 
 Any state store that supports actors implicitly supports Dapr Workflow.
@@ -179,7 +179,7 @@ As discussed in the [workflow actors]({{% ref "workflow-architecture.md#workflow
 The history log for a workflow is distributed across multiple state store keys so that each "checkpoint" only needs to append the newest entries.
 
 The size of each checkpoint is determined by the number of concurrent actions scheduled by the workflow before it goes into an idle state.
-[Sequential workflows]({{% ref "workflow-overview.md#task-chaining" %}}) will therefore make smaller batch updates to the state store, while [fan-out/fan-in workflows]({{% ref "workflow-overview.md#fan-outfan-in" %}}) will require larger batches.
+[Sequential workflows]({{% ref "workflow-patterns.md#task-chaining" %}}) will therefore make smaller batch updates to the state store, while [fan-out/fan-in workflows]({{% ref "workflow-patterns.md#fan-outfan-in" %}}) will require larger batches.
 The size of the batch is also impacted by the size of inputs and outputs when workflows [invoke activities]({{% ref "workflow-features-concepts.md#workflow-activities" %}}) or [child workflows]({{% ref "workflow-features-concepts.md#child-workflows" %}}).
 
 {{< diagram workflow-state-store-interactions >}}
@@ -293,7 +293,7 @@ To increase scheduling throughput, consider adding a start time of "now" when sc
 An example of scheduling a workflow with a start time of "now" in the Go SDK is shown below:
 
 ```go
-client.ScheduleNewWorkflow(ctx, "MyCoolWorkflow", workflow.WithStartTime(time.Now()))
+client.ScheduleWorkflow(ctx, "MyCoolWorkflow", workflow.WithStartTime(time.Now()))
 ```
 
 This tip speeds up how quickly the client's scheduling call returns. To increase the throughput of the turns themselves, see the [workflow fast path]({{% ref "workflow-fast-path.md" %}}).

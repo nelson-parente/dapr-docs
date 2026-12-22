@@ -37,7 +37,7 @@ Workflow activities are:
 - Used for calling other (Dapr) services, interacting with state stores, and pub/sub brokers.
 - Used for calling external third party services.
 
-[Learn more about workflow activities.]({{% ref "workflow-features-concepts.md##workflow-activities" %}})
+[Learn more about workflow activities.]({{% ref "workflow-features-concepts.md#workflow-activities" %}})
 
 ### Child workflows
 
@@ -88,7 +88,7 @@ Workflow history propagation enables a current workflow to look back over the se
 
 A parent workflow can opt to share its execution history with child workflows and activities — useful for chain-of-custody verification, fraud detection, audit, and AI-agent context that must flow across hops.
 
-For details, read [workflow history propagation ]({{% ref "workflow-history-propagation.md" %}} to understand how to apply this to a workflow, child workflow and activities.
+For details, read [workflow history propagation]({{% ref "workflow-history-propagation.md" %}}) to understand how to apply this to a workflow, child workflow and activities.
 
 
 [Learn more about workflow history propagation.]({{< ref workflow-history-propagation.md >}})
@@ -196,7 +196,7 @@ During local development, you can use the [Dapr Dev Dashboard]({{% ref dapr-dev-
 
 - **State stores:** You can only use state stores which support workflows, as [described here]({{% ref supported-state-stores %}}).
 - Azure Cosmos DB has [payload and workflow complexity limitations]({{% ref "setup-azure-cosmosdb.md#workflow-limitations" %}}).
-- AWS DynamoDB has [workflow complexity limitations]({{% ref "setup-azure-cosmosdb.md#workflow-limitations" %}}).
+- AWS DynamoDB has [workflow complexity limitations]({{% ref "setup-dynamodb.md#workflow-limitations" %}}).
 
 ## Workflow security
 

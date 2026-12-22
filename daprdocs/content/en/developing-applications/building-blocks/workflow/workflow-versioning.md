@@ -94,18 +94,23 @@ public sealed class MyWorkflow : Workflow<string, object?>
 ```go
 import "github.com/dapr/durabletask-go/workflow"
 
-func Workflow(ctx *workflow.WorkflowContext) error {
+func Workflow(ctx *workflow.WorkflowContext) (any, error) {
+  var input string
+  if err := ctx.GetInput(&input); err != nil {
+    return nil, err
+  }
   // ...
   if ctx.IsPatched("use-sms") {
-    if err := ctx.CallActivity("SendSMS", ctx.GetInput()).Await(); err != nil {
-      return err
+    if err := ctx.CallActivity("SendSMS", workflow.WithActivityInput(input)).Await(nil); err != nil {
+      return nil, err
     }
   } else {
-    if err := ctx.CallActivity("SendEmail", ctx.GetInput()).Await(); err != nil {
-      return err
+    if err := ctx.CallActivity("SendEmail", workflow.WithActivityInput(input)).Await(nil); err != nil {
+      return nil, err
     }
   }
   // ...
+  return nil, nil
 }
 
 ```
@@ -170,7 +175,7 @@ The following is what the `dapr workflow history` command would look like when a
 PLAY  TYPE                 NAME      TIMESTAMP    ELAPSED    STATUS   DETAILS        ROUTER     EXECUTION ID  ATTRS
 0     ExecutionStarted     workflow  <TIMESTAMP>  Age:15.8h  RUNNING  workflowStart  workflows  <EXEC_ID>     input=2026-01-22T14:44:02.728101
 1     OrchestratorStarted            <TIMESTAMP>  25.3ms     RUNNING  replay                                  versionName=workflow_v1
-1     ExecutionStalled               <TIMESTAMP>  8.9m       STALLED                                          reason=VERSION_NAME_MISMATCH;description=Version not available: workflow_v1
+1     ExecutionStalled               <TIMESTAMP>  8.9m       STALLED                                          reason=VERSION_NOT_AVAILABLE;description=Version not available: workflow_v1
 ```
 
 #### Patching best practices
@@ -242,14 +247,14 @@ Given the following workflow definitions:
 ```go
 import "github.com/dapr/durabletask-go/workflow"
 
-func WorkflowV1(ctx *workflow.WorkflowContext) error {
+func WorkflowV1(ctx *workflow.WorkflowContext) (any, error) {
   // ...
-  return nil
+  return nil, nil
 }
 
-func WorkflowV2(ctx *workflow.WorkflowContext) error {
+func WorkflowV2(ctx *workflow.WorkflowContext) (any, error) {
   // ...
-  return nil
+  return nil, nil
 }
 ```
 
@@ -273,12 +278,12 @@ import "github.com/dapr/durabletask-go/workflow"
 
 registry := workflow.NewRegistry()
 // This is the previous workflow version, so `isLatest` is false
-registry.AddVersionedWorkflow("Workflow", "WorkflowV1", false, WorkflowV1)
+registry.AddVersionedWorkflowN("Workflow", "WorkflowV1", false, WorkflowV1)
 // This is the latest workflow version, so `isLatest` is true
-registry.AddVersionedWorkflow("Workflow", "WorkflowV2", true, WorkflowV2)
+registry.AddVersionedWorkflowN("Workflow", "WorkflowV2", true, WorkflowV2)
 ```
 
-**Note**: The boolean argument to `AddVersionedOrchestrator` and `AddVersionedOrchestratorN` indicates whether the workflow is the latest version.
+**Note**: The boolean argument to `AddVersionedWorkflow` and `AddVersionedWorkflowN` indicates whether the workflow is the latest version.
 
 {{% /tab %}}
 

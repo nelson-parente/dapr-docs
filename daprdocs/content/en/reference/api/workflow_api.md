@@ -8,7 +8,7 @@ weight: 1600
 
 Dapr provides users with the ability to interact with workflows through its built-in workflow engine, which is implemented using Dapr Actors.
 
-To interact with the workflow engine, see [how to author]{{% ref howto-author-workflow.md %}} and [manage workflows]({{% ref howto-manage-workflow.md %}}).
+To interact with the workflow engine, see [how to author]({{% ref howto-author-workflow.md %}}) and [manage workflows]({{% ref howto-manage-workflow.md %}}).
 
 
 # HTTP API reference (Deprecated)
@@ -90,6 +90,7 @@ Code | Description
 ---- | -----------
 `202`  | Accepted
 `400`  | Request was malformed
+`404`  | The workflow instance does not exist. The error code is `ERR_INSTANCE_ID_NOT_FOUND`
 `500`  | Request formatted correctly, error in dapr code
 
 ### Response content
@@ -212,6 +213,7 @@ Code | Description
 ---- | -----------
 `202`  | Accepted
 `400`  | Request was malformed
+`404`  | The workflow instance does not exist. The error code is `ERR_INSTANCE_ID_NOT_FOUND`
 `500`  | Error in Dapr code
 
 ### Response content
@@ -240,6 +242,7 @@ Code | Description
 ---- | -----------
 `200`  | OK
 `400`  | Request was malformed
+`404`  | The workflow instance does not exist. The error code is `ERR_INSTANCE_ID_NOT_FOUND`
 `500`  | Error in Dapr code
 
 ### Response content
@@ -253,15 +256,15 @@ The API call will provide a JSON response similar to this:
   "lastUpdatedAt": "2023-01-12T21:31:13Z",
   "properties": {
     "property1": "value1",
-    "property2": "value2",
+    "property2": "value2"
   },
-  "runtimeStatus": "RUNNING",
+  "runtimeStatus": "RUNNING"
  }
 ```
 
 Parameter | Description
 --------- | -----------
-`runtimeStatus` | The status of the workflow instance. Values include: `"RUNNING"`, `"COMPLETED"`, `"CONTINUED_AS_NEW"`, `"FAILED"`, `"CANCELED"`, `"TERMINATED"`, `"PENDING"`, `"SUSPENDED"`  
+`runtimeStatus` | The status of the workflow instance. Values include: `"RUNNING"`, `"COMPLETED"`, `"CONTINUED_AS_NEW"`, `"FAILED"`, `"CANCELED"`, `"TERMINATED"`, `"PENDING"`, `"SUSPENDED"`, `"UNKNOWN"`. The API returns `"UNKNOWN"` for a stalled workflow instance.
 
 The `properties` map does not include `dapr.workflow.output` when `runtimeStatus` is `"FAILED"`. A failed workflow has no successful output. Instead, the `properties` map carries the failure in these keys:
 

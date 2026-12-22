@@ -228,10 +228,10 @@ Because workflow retry policies are configured in code, the exact developer expe
 
 | Parameter | Description |
 | --- | --- |
-| **Maximum number of attempts** | The maximum number of times to execute the activity or child workflow. If set to 0, no attempts will be made. |
+| **Maximum number of attempts** | The maximum number of times to execute the activity or child workflow. This number includes the first attempt, so set it to 1 or more. |
 | **First retry interval** | The amount of time to wait before the first retry. |
 | **Backoff coefficient** | The coefficient used to determine the rate of increase of back-off. For example a coefficient of 2 doubles the wait of each subsequent retry. |
-| **Maximum retry interval** | The maximum amount of time to wait before each subsequent retry. If set to 0, no retries will happen. |
+| **Maximum retry interval** | The maximum amount of time to wait before each subsequent retry. This value does not turn off retries. To turn off retries, set the maximum number of attempts to 1. |
 | **Retry timeout** | The global timeout for retries, regardless of any configured max number of attempts.  No further attempts are made executing activities after this timeout expires.
 
 Each retry of a child workflow is a separate instance with its own instance ID. From Dapr 1.19, the `ChildWorkflowInstanceCreated` event of a retry attempt in the parent's history records the instance ID of the first attempt (`retryParentInstanceInfo`). Tooling that reads a parent's history can group the attempts of one call by that ID, without walking the retry timers between them.
@@ -240,7 +240,7 @@ Each retry of a child workflow is a separate instance with its own instance ID. 
 
 Sometimes workflows will need to wait for events that are raised by external systems. For example, an approval workflow may require a human to explicitly approve an order request within an order processing workflow if the total cost exceeds some threshold. Another example is a trivia game orchestration workflow that pauses while waiting for all participants to submit their answers to trivia questions. These mid-execution inputs are referred to as _external events_.
 
-External events have a _name_ and a _payload_ and are delivered to a single workflow instance. Workflows can create "_wait for external event_" tasks that subscribe to external events and _await_ those tasks to block execution until the event is received. The workflow can then read the payload of these events and make decisions about which next steps to take. External events can be processed serially or in parallel. External events can be raised by other workflows or by workflow code.
+External events have a _name_ and a _payload_ and are delivered to a single workflow instance. Workflows can create "_wait for external event_" tasks that subscribe to external events and _await_ those tasks to block execution until the event is received. The workflow can then read the payload of these events and make decisions about which next steps to take. External events can be processed serially or in parallel. Workflow code can't raise an external event on another workflow directly. To raise an event from a workflow, call an activity that raises the event with the workflow client.
 
 Workflows can also wait for multiple external event signals of the same name, in which case they are dispatched to the corresponding workflow tasks in a first-in, first-out (FIFO) manner. If a workflow receives an external event signal but has not yet created a "wait for external event" task, the event will be saved into the workflow's history and consumed immediately after the workflow requests the event.
 
@@ -356,7 +356,7 @@ const randomString = getRandomString();
 
 ```go
 // DON'T DO THIS!
-const currentTime = time.Now()
+currentTime := time.Now()
 ```
 
 {{% /tab %}}
@@ -373,7 +373,7 @@ Do this:
 // Do this!!
 DateTime currentTime = context.CurrentUtcDateTime;
 Guid newIdentifier = context.NewGuid();
-string randomString = await context.CallActivityAsync<string>(nameof("GetRandomString")); //Use "nameof" to prevent specifying an activity name that does not exist in your application
+string randomString = await context.CallActivityAsync<string>(nameof(GetRandomString)); //Use "nameof" to prevent specifying an activity name that does not exist in your application
 ```
 
 {{% /tab %}}
@@ -383,7 +383,7 @@ string randomString = await context.CallActivityAsync<string>(nameof("GetRandomS
 ```java
 // Do this!!
 Instant currentTime = context.getCurrentInstant();
-Guid newIdentifier = context.newGuid();
+UUID newIdentifier = context.newUuid();
 String randomString = context.callActivity(GetRandomString.class.getName(), String.class).await();
 ```
 
@@ -402,7 +402,7 @@ const randomString = yield context.callActivity(getRandomString);
 {{% tab "Go" %}}
 
 ```go
-const currentTime = ctx.CurrentUTCDateTime()
+currentTime := ctx.CurrentTimeUTC()
 ```
 
 {{% /tab %}}
@@ -480,7 +480,7 @@ Do this:
 ```csharp
 // Do this!!
 string configuration = workflowInput.Configuration; // imaginary workflow input argument
-string data = await context.CallActivityAsync<string>(nameof("MakeHttpCall"), "https://example.com/api/data");
+string data = await context.CallActivityAsync<string>(nameof(MakeHttpCall), "https://example.com/api/data");
 ```
 
 {{% /tab %}}
@@ -490,7 +490,7 @@ string data = await context.CallActivityAsync<string>(nameof("MakeHttpCall"), "h
 ```java
 // Do this!!
 String configuration = ctx.getInput(InputType.class).getConfiguration(); // imaginary workflow input argument
-String data = ctx.callActivity(MakeHttpCall.class, "https://example.com/api/data", String.class).await();
+String data = ctx.callActivity(MakeHttpCall.class.getName(), "https://example.com/api/data", String.class).await();
 ```
 
 {{% /tab %}}
@@ -510,7 +510,7 @@ const data = yield ctx.callActivity(makeHttpCall, "https://example.com/api/data"
 
 ```go
 // Do this!!
-err := ctx.CallActivity(MakeHttpCallActivity, workflow.ActivityInput("https://example.com/api/data")).Await(&output)
+err := ctx.CallActivity(MakeHttpCallActivity, workflow.WithActivityInput("https://example.com/api/data")).Await(&output)
 
 ```
 
@@ -534,7 +534,7 @@ For example, instead of this:
 ```csharp
 // DON'T DO THIS!
 Task t = Task.Run(() => context.CallActivityAsync("DoSomething"));
-await context.CreateTimer(5000).ConfigureAwait(false);
+await context.CreateTimer(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
 ```
 {{% /tab %}}
 
@@ -580,8 +580,8 @@ Do this:
 
 ```csharp
 // Do this!!
-Task t = context.CallActivityAsync(nameof("DoSomething"));
-await context.CreateTimer(5000).ConfigureAwait(true);
+Task t = context.CallActivityAsync(nameof(DoSomething));
+await context.CreateTimer(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
 ```
 
 {{% /tab %}}

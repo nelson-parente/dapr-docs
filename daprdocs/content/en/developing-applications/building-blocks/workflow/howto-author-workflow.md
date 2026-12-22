@@ -28,7 +28,7 @@ The Dapr sidecar doesn’t load any workflow definitions. Rather, the sidecar si
 
 ## Write the workflow activities
 
-[Workflow activities]({{% ref "workflow-features-concepts.md#workflow-activites" %}}) are the basic unit of work in a workflow and are the tasks that get orchestrated in the business process.
+[Workflow activities]({{% ref "workflow-features-concepts.md#workflow-activities" %}}) are the basic unit of work in a workflow and are the tasks that get orchestrated in the business process.
 
 {{< tabpane text=true >}}
 
@@ -224,7 +224,7 @@ func BusinessWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 		return nil, err
 	}
 	var output string
-	if err := ctx.CallActivity(BusinessActivity, workflow.ActivityInput(input)).Await(&output); err != nil {
+	if err := ctx.CallActivity(BusinessActivity, workflow.WithActivityInput(input)).Await(&output); err != nil {
 		return nil, err
 	}
 	if err := ctx.WaitForExternalEvent("businessEvent", time.Minute*60).Await(&output); err != nil {
@@ -472,7 +472,7 @@ func BusinessWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 		return nil, err
 	}
 	var output string
-	if err := ctx.CallActivity(BusinessActivity, workflow.ActivityInput(input)).Await(&output); err != nil {
+	if err := ctx.CallActivity(BusinessActivity, workflow.WithActivityInput(input)).Await(&output); err != nil {
 		return nil, err
 	}
 	if err := ctx.WaitForExternalEvent("businessEvent", time.Minute*60).Await(&output); err != nil {
@@ -684,7 +684,7 @@ if __name__ == '__main__':
 
 - A builder with extensions called:
   - `WorkflowRuntime`: Allows you to register workflows and workflow activities
-  - `DaprWorkflowContext`: Allows you to [create workflows]({{% ref "#write-the-workflow" %}})
+  - `WorkflowContext`: Allows you to [create workflows]({{% ref "#write-the-workflow" %}})
   - `WorkflowActivityContext`: Allows you to [create workflow activities]({{% ref "#write-the-workflow-activities" %}})
 - API calls. The following example is a simple project consuming the workflow APIs:
 
@@ -842,16 +842,16 @@ app.Run();
 
 - A Java package called `io.dapr.workflows.client` to receive the Java SDK client capabilities.
 - An import of `io.dapr.workflows.Workflow`
-- The `DemoWorkflow` class which extends `Workflow`
+- The `DemoWorkflow` class which implements `Workflow`
 - Creating the workflow with input and output.
 - API calls. In the example below, these calls start and call the workflow activities.
  
 ```java
 package io.dapr.examples.workflows;
 
-import com.microsoft.durabletask.CompositeTaskFailedException;
-import com.microsoft.durabletask.Task;
-import com.microsoft.durabletask.TaskCanceledException;
+import io.dapr.durabletask.CompositeTaskFailedException;
+import io.dapr.durabletask.Task;
+import io.dapr.durabletask.TaskCanceledException;
 import io.dapr.workflows.Workflow;
 import io.dapr.workflows.WorkflowStub;
 
@@ -862,7 +862,7 @@ import java.util.List;
 /**
  * Implementation of the DemoWorkflow for the server side.
  */
-public class DemoWorkflow extends Workflow {
+public class DemoWorkflow implements Workflow {
   @Override
   public WorkflowStub create() {
     return ctx -> {
@@ -1231,7 +1231,7 @@ dapr workflow list --app-id workflow-app -o wide
 
 #### Raise the waiting external event
 ```bash
-dapr workflow raise-event --app-id workflow-app test-run/businessEvent
+dapr workflow raise-event --app-id workflow-app test-run/continue
 ```
 
 #### Check completed workflows
@@ -1251,7 +1251,7 @@ dapr workflow history --app-id workflow-app test-run
 #### Run the workflow application
 
 ```bash
-dapr run --app-id workflow-app dotnet run
+dapr run --app-id workflow-app --dapr-http-port 3500 dotnet run
 ```
 Make sure the application is running:
 
@@ -1260,8 +1260,11 @@ dapr list
 ```
 
 #### Run the workflow
+
+The Dapr CLI sends the value of `--input` to the workflow as a JSON string, not as a JSON object. This workflow expects an `OrderPayload` object, so start it with the [workflow API]({{% ref workflow_api.md %}}):
+
 ```bash
-dapr workflow run OrderProcessingWorkflow --app-id workflow-app  --instance-id test-run --input '{"name": "Paperclips", "totalCost": 99.95}'
+curl -X POST "http://localhost:3500/v1.0/workflows/dapr/OrderProcessingWorkflow/start?instanceID=test-run" -d '{"name": "Paperclips", "totalCost": 99.95}'
 ```
 
 #### Check the workflow status
@@ -1271,7 +1274,7 @@ dapr workflow list --app-id workflow-app -o wide
 
 #### Raise the waiting external event
 ```bash
-dapr workflow raise-event --app-id workflow-app test-run/incoming-purchase-order --input '{"name": "Paperclips", "totalCost": 99.95}'
+curl -X POST "http://localhost:3500/v1.0/workflows/dapr/test-run/raiseEvent/incoming-purchase-order" -d '{"name": "Paperclips", "totalCost": 99.95}'
 ```
 
 #### Check completed workflows
@@ -1302,7 +1305,7 @@ dapr list
 
 #### Run the workflow
 ```bash
-dapr workflow run DemoWorkflow --app-id workflow-app  --instance-id test-run --input "input data"
+dapr workflow run io.dapr.examples.workflows.DemoWorkflow --app-id workflow-app  --instance-id test-run --input "input data"
 ```
 
 #### Check the workflow status

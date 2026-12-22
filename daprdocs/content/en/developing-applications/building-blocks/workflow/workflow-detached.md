@@ -122,7 +122,7 @@ When scheduling a detached workflow, you can set the following options to contro
 
 | Option | Description |
 | --- | --- |
-| **Instance ID** | The instance ID of the detached workflow. When omitted, a deterministic ID of the form `<caller-instance-id>-<n>` is generated. |
+| **Instance ID** | The instance ID of the detached workflow. When omitted, the SDK generates a deterministic ID. The Go SDK uses the form `<caller-instance-id>-<n>`, and the .NET SDK uses a GUID. |
 | **Input** | The input passed to the detached workflow. |
 | **Start time** | Defers the start of the detached workflow until the given time. |
 | **App ID** | Schedules the detached workflow on a different application by target app ID, subject to the [multi-application workflow]({{% ref workflow-multi-app.md %}}) rules. |

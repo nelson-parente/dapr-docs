@@ -72,7 +72,7 @@ Like other API building blocks and resources in Dapr, workflows are scoped to a 
 This means that all app IDs involved in a multi-application workflow must be in the same namespace.
 Cross-namespace workflows are not supported: any workflow or activity call from a caller in a different namespace than the target is always denied.
 Similarly, all app IDs must use the same workflow (or actor) state store.
-Finally, the target app ID must have the activity or child workflow defined and registered, otherwise the parent workflow retries indefinitely.
+Finally, the target app ID must have the activity or child workflow defined and registered, otherwise the call returns an error.
 {{% /alert %}}
 
 {{% alert title="Note" color="primary" %}}
@@ -83,17 +83,17 @@ v1.17.0.
 {{% alert title="Important Limitations" color="warning" %}}
 **SDKs supporting multi-application workflows** - Multi-application workflows are used via the SDKs.
 Currently the following are supported:
-- **Java** (**only** activity calls)
+- **Java** (**both** activity and child workflow calls)
 - **Go** (**both** activity and child workflow calls)
 - **Python** (**both** activity and child workflow calls)
 - **.NET** (**both** activity and child workflow calls, requires .NET SDK v1.17.0+)
-- JavaScript SDK support is planned for a future release
+- **JavaScript** (**both** activity and child workflow calls, requires JavaScript SDK v3.19.0+)
 {{% /alert %}}
 
 ## Error handling
 
 When calling multi-application activities or child workflows:
-- If the target application does not exist, the call will be retried using the provided retry policy.
+- If the target application does not exist or is not available, the Dapr runtime retries the call until the target application is available. The provided retry policy does not limit these retries.
 - If the target application exists but doesn't contain the specified activity or workflow, the call will return an error.
 - Standard workflow retry policies apply to multi-application calls.
 
@@ -320,19 +320,7 @@ The async client in `dapr.ext.workflow.aio` takes the same argument. [See the Py
 
 <!--dotnet-->
 
-Scheduling takes the target through `StartWorkflowOptions`; the other operations take a `targetAppId` argument.
-
-```csharp
-var options = new StartWorkflowOptionsBuilder().WithTargetAppId("app2").Build();
-var instanceId = await client.ScheduleNewWorkflowAsync("OrderWF", input: null, options: options);
-
-var state = await client.GetWorkflowStateAsync(instanceId, "app2");
-await client.RaiseEventAsync(instanceId, "approval", "approved", "app2");
-await client.SuspendWorkflowAsync(instanceId, null, "app2");
-await client.ResumeWorkflowAsync(instanceId, null, "app2");
-await client.TerminateWorkflowAsync(instanceId, null, "app2");
-await client.PurgeInstanceAsync(instanceId, "app2");
-```
+The .NET SDK does not support cross-application client operations. Use the `appID` query parameter of the [workflow API]({{% ref workflow_api.md %}}).
 
 {{% /tab %}}
 
@@ -380,7 +368,7 @@ err = client.PurgeWorkflowState(ctx, instanceID, workflow.WithPurgeAppID("app2")
 {{% alert title="SDK availability" color="warning" %}}
 Client-level cross-application operations require Dapr runtime v1.19 or later, and the SDK support shipping alongside it. The arguments and options shown above are not present in earlier SDK releases: check that your SDK version includes them before using these snippets.
 
-The JavaScript SDK does not support cross-application client operations.
+The .NET and JavaScript SDKs do not support cross-application client operations.
 {{% /alert %}}
 
 The target application's [workflow access policy]({{% ref workflow-access-policy.md %}}) governs whether each operation is permitted, per operation and per workflow name, using the rules defined in the [WorkflowAccessPolicy spec]({{% ref workflow-access-policy-schema.md %}}). Cross-namespace targeting is not supported.

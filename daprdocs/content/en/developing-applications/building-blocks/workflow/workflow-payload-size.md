@@ -34,7 +34,7 @@ integration are alpha and subject to change. Cross-app use requires compatible, 
 with access to the same referenced objects; other Dapr language SDKs do not presently support data references.
 Offloading does not raise dispatch limits or remove the size of other history events.
 
-The same pre-check applies to activity dispatches; an oversized activity request stalls only that activity, not the parent workflow.
+The same pre-check applies to activity dispatches; an oversized activity request stalls the workflow that scheduled the activity.
 
 ## Metrics
 
@@ -63,7 +63,7 @@ A practical baseline using Prometheus:
 # Any workflow whose 99th-percentile dispatch is within 5% of the stall threshold.
 histogram_quantile(0.99,
   sum by (le, app_id, workflow_name) (
-    rate(runtime_workflow_payload_size_ratio_bucket[5m])
+    rate(dapr_runtime_workflow_payload_size_ratio_bucket[5m])
   )
 ) > 0.9
 ```
@@ -71,9 +71,9 @@ histogram_quantile(0.99,
 ```promql
 # Any activity that has already stalled at least once in the last 5 minutes.
 sum by (app_id, workflow_name, activity_name) (
-  increase(runtime_workflow_activity_payload_size_ratio_bucket{le="+Inf"}[5m])
+  increase(dapr_runtime_workflow_activity_payload_size_ratio_bucket{le="+Inf"}[5m])
   -
-  increase(runtime_workflow_activity_payload_size_ratio_bucket{le="0.95"}[5m])
+  increase(dapr_runtime_workflow_activity_payload_size_ratio_bucket{le="0.95"}[5m])
 ) > 0
 ```
 

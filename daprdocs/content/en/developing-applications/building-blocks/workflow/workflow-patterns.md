@@ -180,9 +180,9 @@ try
     var result1 = await context.CallActivityAsync<string>("Step1", wfInput, retryOptions);
     var result2 = await context.CallActivityAsync<byte[]>("Step2", result1, retryOptions);
     var result3 = await context.CallActivityAsync<long[]>("Step3", result2, retryOptions);
-    return string.Join(", ", result4);
+    return string.Join(", ", result3);
 }
-catch (TaskFailedException) // Task failures are surfaced as TaskFailedException
+catch (WorkflowTaskFailedException) // Task failures are surfaced as WorkflowTaskFailedException
 {
     // Retries expired - apply custom compensation logic
     await context.CallActivityAsync<long[]>("MyCompensation", options: retryOptions);
@@ -197,7 +197,7 @@ catch (TaskFailedException) // Task failures are surfaced as TaskFailedException
 {{% tab "Java" %}}
 
 ```java
-public class ChainWorkflow extends Workflow {
+public class ChainWorkflow implements Workflow {
     @Override
     public WorkflowStub create() {
         return ctx -> {
@@ -212,7 +212,7 @@ public class ChainWorkflow extends Workflow {
     }
 }
 
-    class Step1 implements WorkflowActivity {
+    public class Step1 implements WorkflowActivity {
 
         @Override
         public Object run(WorkflowActivityContext ctx) {
@@ -223,7 +223,7 @@ public class ChainWorkflow extends Workflow {
         }
     }
 
-    class Step2 implements WorkflowActivity {
+    public class Step2 implements WorkflowActivity {
 
         @Override
         public Object run(WorkflowActivityContext ctx) {
@@ -234,7 +234,7 @@ public class ChainWorkflow extends Workflow {
         }
     }
 
-    class Step3 implements WorkflowActivity {
+    public class Step3 implements WorkflowActivity {
 
         @Override
         public Object run(WorkflowActivityContext ctx) {
@@ -257,15 +257,15 @@ func TaskChainWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 		return "", err
 	}
 	var result1 int
-	if err := ctx.CallActivity(Step1, workflow.ActivityInput(input)).Await(&result1); err != nil {
+	if err := ctx.CallActivity(Step1, workflow.WithActivityInput(input)).Await(&result1); err != nil {
 		return nil, err
 	}
 	var result2 int
-	if err := ctx.CallActivity(Step2, workflow.ActivityInput(input)).Await(&result2); err != nil {
+	if err := ctx.CallActivity(Step2, workflow.WithActivityInput(input)).Await(&result2); err != nil {
 		return nil, err
 	}
 	var result3 int
-	if err := ctx.CallActivity(Step3, workflow.ActivityInput(input)).Await(&result3); err != nil {
+	if err := ctx.CallActivity(Step3, workflow.WithActivityInput(input)).Await(&result3); err != nil {
 		return nil, err
 	}
 	return []int{result1, result2, result3}, nil
@@ -275,7 +275,7 @@ func Step1(ctx workflow.ActivityContext) (any, error) {
 	if err := ctx.GetInput(&input); err != nil {
 		return "", err
 	}
-	fmt.Printf("Step 1: Received input: %s", input)
+	fmt.Printf("Step 1: Received input: %d", input)
 	return input + 1, nil
 }
 func Step2(ctx workflow.ActivityContext) (any, error) {
@@ -283,7 +283,7 @@ func Step2(ctx workflow.ActivityContext) (any, error) {
 	if err := ctx.GetInput(&input); err != nil {
 		return "", err
 	}
-	fmt.Printf("Step 2: Received input: %s", input)
+	fmt.Printf("Step 2: Received input: %d", input)
 	return input * 2, nil
 }
 func Step3(ctx workflow.ActivityContext) (any, error) {
@@ -291,7 +291,7 @@ func Step3(ctx workflow.ActivityContext) (any, error) {
 	if err := ctx.GetInput(&input); err != nil {
 		return "", err
 	}
-	fmt.Printf("Step 3: Received input: %s", input)
+	fmt.Printf("Step 3: Received input: %d", input)
 	return int(math.Pow(float64(input), 2)), nil
 }
 ```
@@ -511,7 +511,7 @@ await context.CallActivityAsync("PostResults", sum);
 {{% tab "Java" %}}
 
 ```java
-public class FaninoutWorkflow extends Workflow {
+public class FaninoutWorkflow implements Workflow {
     @Override
     public WorkflowStub create() {
         return ctx -> {
@@ -542,12 +542,12 @@ func BatchProcessingWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 		return 0, err
 	}
 	var workBatch []int
-	if err := ctx.CallActivity(GetWorkBatch, workflow.ActivityInput(input)).Await(&workBatch); err != nil {
+	if err := ctx.CallActivity(GetWorkBatch, workflow.WithActivityInput(input)).Await(&workBatch); err != nil {
 		return 0, err
 	}
-	parallelTasks := workflow.NewTaskSlice(len(workBatch))
+	parallelTasks := make([]workflow.Task, len(workBatch))
 	for i, workItem := range workBatch {
-		parallelTasks[i] = ctx.CallActivity(ProcessWorkItem, workflow.ActivityInput(workItem))
+		parallelTasks[i] = ctx.CallActivity(ProcessWorkItem, workflow.WithActivityInput(workItem))
 	}
 	var outputs int
 	for _, task := range parallelTasks {
@@ -559,7 +559,7 @@ func BatchProcessingWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 			return 0, err
 		}
 	}
-	if err := ctx.CallActivity(ProcessResults, workflow.ActivityInput(outputs)).Await(nil); err != nil {
+	if err := ctx.CallActivity(ProcessResults, workflow.WithActivityInput(outputs)).Await(nil); err != nil {
 		return 0, err
 	}
 	return 0, nil
@@ -700,7 +700,7 @@ The previous command will result in the following response JSON:
 {"instanceID":"12345678"}
 ```
 
-The HTTP client can then construct the status query URL using the workflow instance ID and poll it repeatedly until it sees the "COMPLETE", "FAILURE", or "TERMINATED" status in the payload.
+The HTTP client can then construct the status query URL using the workflow instance ID and poll it repeatedly until it sees the "COMPLETED", "FAILED", or "TERMINATED" status in the payload.
 
 ```bash
 curl http://localhost:3500/v1.0/workflows/dapr/12345678
@@ -831,10 +831,10 @@ const statusMonitorWorkflow: TWorkflow = async function* (ctx: WorkflowContext):
     }
 
     // Put the workflow to sleep until the determined time
-    ctx.createTimer(duration);
+    yield ctx.createTimer(duration);
 
     // Restart from the beginning with the updated state
-    ctx.continueAsNew();
+    ctx.continueAsNew(null);
   };
 ```
 
@@ -883,7 +883,7 @@ public override async Task<object> RunAsync(WorkflowContext context, MyEntitySta
 {{% tab "Java" %}}
 
 ```java
-public class MonitorWorkflow extends Workflow {
+public class MonitorWorkflow implements Workflow {
 
   @Override
   public WorkflowStub create() {
@@ -906,15 +906,11 @@ public class MonitorWorkflow extends Workflow {
       }
 
       // Put the workflow to sleep until the determined time
-      try {
-        ctx.createTimer(nextSleepInterval);
-      } catch (InterruptedException e) {
-        throw new RuntimeException(e);
-      }
+      ctx.createTimer(nextSleepInterval).await();
 
       // Restart from the beginning with the updated state
-      ctx.continueAsNew();
-    }
+      ctx.continueAsNew(null);
+    };
   }
 }
 ```
@@ -935,31 +931,31 @@ func StatusMonitorWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 		return "", err
 	}
 	var status string
-	if err := ctx.CallActivity(CheckStatus, workflow.ActivityInput(job)).Await(&status); err != nil {
+	if err := ctx.CallActivity(CheckStatus, workflow.WithActivityInput(job)).Await(&status); err != nil {
 		return "", err
 	}
 	if status == "healthy" {
 		job.IsHealthy = true
-		sleepInterval = time.Minutes * 60
+		sleepInterval = time.Minute * 60
 	} else {
 		if job.IsHealthy {
 			job.IsHealthy = false
-			err := ctx.CallActivity(SendAlert, workflow.ActivityInput(fmt.Sprintf("Job '%s' is unhealthy!", job.JobID))).Await(nil)
+			err := ctx.CallActivity(SendAlert, workflow.WithActivityInput(fmt.Sprintf("Job '%s' is unhealthy!", job.JobID))).Await(nil)
 			if err != nil {
 				return "", err
 			}
 		}
-		sleepInterval = time.Minutes * 5
+		sleepInterval = time.Minute * 5
 	}
 	if err := ctx.CreateTimer(sleepInterval).Await(nil); err != nil {
 		return "", err
 	}
-	ctx.ContinueAsNew(job, false)
+	ctx.ContinueAsNew(job)
 	return "", nil
 }
 func CheckStatus(ctx workflow.ActivityContext) (any, error) {
 	statuses := []string{"healthy", "unhealthy"}
-	return statuses[rand.Intn(1)], nil
+	return statuses[rand.Intn(len(statuses))], nil
 }
 func SendAlert(ctx workflow.ActivityContext) (any, error) {
 	var message string
@@ -1248,7 +1244,7 @@ public override async Task<OrderResult> RunAsync(WorkflowContext context, OrderP
 {{% tab "Java" %}}
 
 ```java
-public class ExternalSystemInteractionWorkflow extends Workflow {
+public class ExternalSystemInteractionWorkflow implements Workflow {
     @Override
     public WorkflowStub create() {
         return ctx -> {
@@ -1264,10 +1260,12 @@ public class ExternalSystemInteractionWorkflow extends Workflow {
                     if (!approved) {
                         // The order was rejected, end the workflow here
                         ctx.complete("Process reject");
+                        return;
                     }
                 } catch (TaskCanceledException e) {
                     // An approval timeout results in automatic order cancellation
                     ctx.complete("Process cancel");
+                    return;
                 }
             }
             // Final business logic (e.g. shipping confirmation)
@@ -1346,15 +1344,14 @@ The code that delivers the event to resume the workflow execution is external to
 {{% tab "Python" %}}
 
 ```python
-from dapr.clients import DaprClient
+from dapr.ext.workflow import DaprWorkflowClient
 from dataclasses import asdict
 
-with DaprClient() as d:
-    d.raise_workflow_event(
-        instance_id=instance_id,
-        workflow_component="dapr",
-        event_name="approval_received",
-        event_data=asdict(Approval("Jane Doe")))
+wf_client = DaprWorkflowClient()
+wf_client.raise_workflow_event(
+    instance_id=instance_id,
+    event_name="approval_received",
+    data=asdict(Approval("Jane Doe")))
 ```
 
 {{% /tab %}}
@@ -1362,11 +1359,10 @@ with DaprClient() as d:
 {{% tab "JavaScript" %}}
 
 ```javascript
-import { DaprClient } from "@dapr/dapr";
+import { DaprWorkflowClient } from "@dapr/dapr";
 
-  public async raiseEvent(workflowInstanceId: string, eventName: string, eventPayload?: any) {
-    this._innerClient.raiseOrchestrationEvent(workflowInstanceId, eventName, eventPayload);
-  }
+const workflowClient = new DaprWorkflowClient();
+await workflowClient.raiseEvent(workflowInstanceId, "approval_received", { approver: "Jane Doe" });
 ```
 
 {{% /tab %}}
@@ -1375,11 +1371,10 @@ import { DaprClient } from "@dapr/dapr";
 
 ```csharp
 // Raise the workflow event to the waiting workflow
-await daprClient.RaiseWorkflowEventAsync(
+await daprWorkflowClient.RaiseEventAsync(
     instanceId: orderId,
-    workflowComponent: "dapr",
     eventName: "ManagerApproval",
-    eventData: ApprovalResult.Approved);
+    eventPayload: ApprovalResult.Approved);
 ```
 
 {{% /tab %}}
@@ -1397,18 +1392,13 @@ client.raiseEvent(restartingInstanceId, "RestartEvent", "RestartEventPayload");
 
 ```go
 func raiseEvent() {
-  daprClient, err := client.NewClient()
+  wclient, err := client.NewWorkflowClient()
   if err != nil {
     log.Fatalf("failed to initialize the client")
   }
-  err = daprClient.RaiseEventWorkflow(context.Background(), &client.RaiseEventWorkflowRequest{
-    InstanceID: "instance_id",
-    WorkflowComponent: "dapr",
-    EventName: "approval_received",
-    EventData: Approval{
-      Approver: "Jane Doe",
-    },
-  })
+  err = wclient.RaiseEvent(context.Background(), "instance_id", "approval_received", workflow.WithEventPayload(Approval{
+    Approver: "Jane Doe",
+  }))
   if err != nil {
     log.Fatalf("failed to raise event on workflow")
   }
@@ -1528,6 +1518,7 @@ public class PaymentProcessingWorkflow implements Workflow {
                     }
                 }
                 ctx.complete("Order processing failed, compensation applied");
+                return;
             }
 
 			// Step 4: Send confirmation
@@ -1539,8 +1530,8 @@ public class PaymentProcessingWorkflow implements Workflow {
     }
 }
 
-// Example activities
-class ReserveInventoryActivity implements WorkflowActivity {
+// Example activities. Declare each activity as a public class in its own file.
+public class ReserveInventoryActivity implements WorkflowActivity {
     @Override
     public Object run(WorkflowActivityContext ctx) {
         String orderId = ctx.getInput(String.class);
@@ -1551,7 +1542,7 @@ class ReserveInventoryActivity implements WorkflowActivity {
     }
 }
 
-class ReleaseInventoryActivity implements WorkflowActivity {
+public class ReleaseInventoryActivity implements WorkflowActivity {
     @Override
     public Object run(WorkflowActivityContext ctx) {
         String reservationId = ctx.getInput(String.class);
@@ -1561,7 +1552,7 @@ class ReleaseInventoryActivity implements WorkflowActivity {
     }
 }
 
-class ProcessPaymentActivity implements WorkflowActivity {
+public class ProcessPaymentActivity implements WorkflowActivity {
     @Override
     public Object run(WorkflowActivityContext ctx) {
         String orderId = ctx.getInput(String.class);
@@ -1572,7 +1563,7 @@ class ProcessPaymentActivity implements WorkflowActivity {
     }
 }
 
-class RefundPaymentActivity implements WorkflowActivity {
+public class RefundPaymentActivity implements WorkflowActivity {
     @Override
     public Object run(WorkflowActivityContext ctx) {
         String paymentId = ctx.getInput(String.class);
@@ -1582,7 +1573,7 @@ class RefundPaymentActivity implements WorkflowActivity {
     }
 }
 
-class ShipOrderActivity implements WorkflowActivity {
+public class ShipOrderActivity implements WorkflowActivity {
     @Override
     public Object run(WorkflowActivityContext ctx) {
         String orderId = ctx.getInput(String.class);
@@ -1593,7 +1584,7 @@ class ShipOrderActivity implements WorkflowActivity {
     }
 }
 
-class CancelShipmentActivity implements WorkflowActivity {
+public class CancelShipmentActivity implements WorkflowActivity {
     @Override
     public Object run(WorkflowActivityContext ctx) {
         String shipmentId = ctx.getInput(String.class);
@@ -1603,7 +1594,7 @@ class CancelShipmentActivity implements WorkflowActivity {
     }
 }
 
-class SendConfirmationActivity implements WorkflowActivity {
+public class SendConfirmationActivity implements WorkflowActivity {
     @Override
     public Object run(WorkflowActivityContext ctx) {
         String orderId = ctx.getInput(String.class);

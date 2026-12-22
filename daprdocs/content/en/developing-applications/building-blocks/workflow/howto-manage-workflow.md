@@ -46,6 +46,8 @@ dapr workflow run OrderProcessingWorkflow \
   --start-time "2024-12-25T10:00:00Z"
 ```
 
+The CLI sends the value of `--input` to the workflow as a JSON string, not as a JSON object. If your workflow expects an object as input, parse the string in the workflow, or start the workflow with an SDK or the [workflow API]({{% ref workflow_api.md %}}). The same applies to the `--input` value of `dapr workflow raise-event`.
+
 #### List Workflow Instances
 
 ```bash
@@ -274,30 +276,30 @@ Manage your workflow within your code. In the workflow example from the [Author 
 - **resume_workflow**: Resumes a paused workflow instance
 - **raise_workflow_event**: Raise an event on a workflow
 - **purge_workflow**: Removes all metadata related to a specific workflow instance
-- **wait_for_workflow_completion**: Complete a particular instance of a workflow
+- **wait_for_workflow_completion**: Waits for a particular instance of a workflow to complete
 
 ```python
-from dapr.ext.workflow import WorkflowRuntime, DaprWorkflowContext, WorkflowActivityContext
-from dapr.clients import DaprClient
+from dapr.ext.workflow import DaprWorkflowClient
 
 # Sane parameters
-instanceId = "exampleInstanceID"
-workflowComponent = "dapr"
-workflowName = "hello_world_wf"
-eventName = "event1"
-eventData = "eventData"
+instance_id = "exampleInstanceID"
+input_data = 1
+event_name = "event1"
+event_data = "eventData"
+
+wf_client = DaprWorkflowClient()
 
 # Start the workflow
 wf_client.schedule_new_workflow(
-        workflow=hello_world_wf, input=input_data, instance_id=instance_id
-    )
+    workflow=hello_world_wf, input=input_data, instance_id=instance_id
+)
 
 # Get info on the workflow
 wf_client.get_workflow_state(instance_id=instance_id)
 
 # Pause the workflow
 wf_client.pause_workflow(instance_id=instance_id)
-    metadata = wf_client.get_workflow_state(instance_id=instance_id)
+metadata = wf_client.get_workflow_state(instance_id=instance_id)
 
 # Resume the workflow
 wf_client.resume_workflow(instance_id=instance_id)
@@ -305,11 +307,11 @@ wf_client.resume_workflow(instance_id=instance_id)
 # Raise an event on the workflow.
 wf_client.raise_workflow_event(instance_id=instance_id, event_name=event_name, data=event_data)
 
-# Purge the workflow
-wf_client.purge_workflow(instance_id=instance_id)
-
 # Wait for workflow completion
 wf_client.wait_for_workflow_completion(instance_id, timeout_in_seconds=30)
+
+# Purge the workflow
+wf_client.purge_workflow(instance_id=instance_id)
 ```
 
 #### Target another application
@@ -401,13 +403,13 @@ Manage your workflow within your code. In the `OrderProcessingWorkflow` example 
 ```csharp
 string orderId = "exampleOrderId";
 OrderPayload input = new OrderPayload("Paperclips", 99.95);
-Dictionary<string, string> workflowOptions; // This is an optional parameter
+DateTime startTime = DateTime.UtcNow; // This is an optional parameter
 
 // Start the workflow using the orderId as our workflow ID. This returns a string containing the instance ID for the particular workflow instance, whether we provide it ourselves or not.
-await daprWorkflowClient.ScheduleNewWorkflowAsync(nameof(OrderProcessingWorkflow), orderId, input, workflowOptions);
+await daprWorkflowClient.ScheduleNewWorkflowAsync(nameof(OrderProcessingWorkflow), orderId, input, startTime);
 
 // Get information on the workflow. This response contains information such as the status of the workflow, when it started, and more!
-WorkflowState currentState = await daprWorkflowClient.GetWorkflowStateAsync(orderId, orderId);
+WorkflowState currentState = await daprWorkflowClient.GetWorkflowStateAsync(orderId);
 
 // Terminate the workflow
 await daprWorkflowClient.TerminateWorkflowAsync(orderId);
@@ -427,11 +429,7 @@ await daprWorkflowClient.PurgeInstanceAsync(orderId);
 
 #### Target another application
 
-Pass `targetAppId` to act on a workflow owned by another application. The target's [workflow access policy]({{% ref workflow-access-policy.md %}}) decides whether the call is allowed:
-
-```csharp
-await client.TerminateWorkflowAsync(instanceId, null, "app2");
-```
+The .NET SDK does not support cross-application client operations. To act on a workflow owned by another application, use the `appID` query parameter of the [workflow API]({{% ref workflow_api.md %}}).
 
 {{% /tab %}}
 
@@ -441,19 +439,21 @@ await client.TerminateWorkflowAsync(instanceId, null, "app2");
 Manage your workflow within your code. [In the workflow example from the Java SDK](https://github.com/dapr/java-sdk/blob/master/examples/src/main/java/io/dapr/examples/workflows/), the workflow is registered in the code using the following APIs:
 
 - **scheduleNewWorkflow**: Starts a new workflow instance
-- **getInstanceState**: Get information on the status of the workflow
-- **waitForInstanceStart**: Pauses or suspends a workflow instance that can later be resumed
+- **getWorkflowState**: Get information on the status of the workflow
+- **waitForWorkflowStart**: Waits for the workflow instance to start
 - **raiseEvent**: Raises events/tasks for the running workflow instance
-- **waitForInstanceCompletion**: Waits for the workflow to complete its tasks
-- **purgeInstance**: Removes all metadata related to a specific workflow instance
+- **waitForWorkflowCompletion**: Waits for the workflow to complete its tasks
+- **purgeWorkflow**: Removes all metadata related to a specific workflow instance
 - **terminateWorkflow**: Terminates the workflow
-- **purgeInstance**: Removes all metadata related to a specific workflow
 
 ```java
 package io.dapr.examples.workflows;
 
 import io.dapr.workflows.client.DaprWorkflowClient;
-import io.dapr.workflows.client.WorkflowInstanceStatus;
+import io.dapr.workflows.client.WorkflowState;
+
+import java.time.Duration;
+import java.util.concurrent.TimeoutException;
 
 // ...
 public class DemoWorkflowClient {
@@ -467,12 +467,14 @@ public class DemoWorkflowClient {
       String instanceId = client.scheduleNewWorkflow(DemoWorkflow.class, "input data");
       
       // Get status information on the workflow
-      WorkflowInstanceStatus workflowMetadata = client.getInstanceState(instanceId, true);
+      WorkflowState workflowMetadata = client.getWorkflowState(instanceId, true);
 
-      // Wait or pause for the workflow instance start
+      // Wait for the workflow instance to start
       try {
-        WorkflowInstanceStatus waitForInstanceStartResult =
-            client.waitForInstanceStart(instanceId, Duration.ofSeconds(60), true);
+        WorkflowState waitForWorkflowStartResult =
+            client.waitForWorkflowStart(instanceId, Duration.ofSeconds(60), true);
+      } catch (TimeoutException e) {
+        System.out.println("The workflow did not start in time");
       }
 
       // Raise an event for the workflow; you can raise several events in parallel
@@ -483,15 +485,19 @@ public class DemoWorkflowClient {
 
       // Wait for workflow to complete running through tasks
       try {
-        WorkflowInstanceStatus waitForInstanceCompletionResult =
-            client.waitForInstanceCompletion(instanceId, Duration.ofSeconds(60), true);
-      } 
+        WorkflowState waitForWorkflowCompletionResult =
+            client.waitForWorkflowCompletion(instanceId, Duration.ofSeconds(60), true);
+      } catch (TimeoutException e) {
+        System.out.println("The workflow did not complete in time");
+      }
 
       // Purge the workflow instance, removing all metadata associated with it
-      boolean purgeResult = client.purgeInstance(instanceId);
+      boolean purgeResult = client.purgeWorkflow(instanceId);
 
-      // Terminate the workflow instance
+      // Terminate a workflow instance
+      String instanceToTerminateId = client.scheduleNewWorkflow(DemoWorkflow.class, "input data");
       client.terminateWorkflow(instanceToTerminateId, null);
+    }
 
     System.exit(0);
   }
@@ -513,75 +519,80 @@ client.terminateWorkflow(instanceId, null, "app2");
 
 Manage your workflow within your code. [In the workflow example from the Go SDK](https://github.com/dapr/go-sdk/tree/main/examples/workflow), the workflow is registered in the code using the following APIs:
 
-- **StartWorkflow**: Starts a new workflow instance
-- **GetWorkflow**: Get information on the status of the workflow
-- **PauseWorkflow**: Pauses or suspends a workflow instance that can later be resumed
-- **RaiseEventWorkflow**: Raises events/tasks for the running workflow instance
-- **ResumeWorkflow**: Waits for the workflow to complete its tasks
-- **PurgeWorkflow**: Removes all metadata related to a specific workflow instance
+- **ScheduleWorkflow**: Starts a new workflow instance
+- **FetchWorkflowMetadata**: Get information on the status of the workflow
+- **SuspendWorkflow**: Pauses or suspends a workflow instance that can later be resumed
+- **ResumeWorkflow**: Resumes a paused workflow instance
+- **RaiseEvent**: Raises events/tasks for the running workflow instance
+- **WaitForWorkflowCompletion**: Waits for the workflow to complete its tasks
 - **TerminateWorkflow**: Terminates the workflow
+- **PurgeWorkflowState**: Removes all metadata related to a specific workflow instance
 
 ```go
-// Start workflow
-type StartWorkflowRequest struct {
-	InstanceID        string // Optional instance identifier
-	WorkflowComponent string
-	WorkflowName      string
-	Options           map[string]string // Optional metadata
-	Input             any               // Optional input
-	SendRawInput      bool              // Set to True in order to disable serialization on the input
-}
+package main
 
-type StartWorkflowResponse struct {
-	InstanceID string
-}
+import (
+	"context"
+	"log"
 
-// Get the workflow status
-type GetWorkflowRequest struct {
-	InstanceID        string
-	WorkflowComponent string
-}
+	"github.com/dapr/durabletask-go/workflow"
+	"github.com/dapr/go-sdk/client"
+)
 
-type GetWorkflowResponse struct {
-	InstanceID    string
-	WorkflowName  string
-	CreatedAt     time.Time
-	LastUpdatedAt time.Time
-	RuntimeStatus string
-	Properties    map[string]string
-}
+func main() {
+	ctx := context.Background()
 
-// Purge workflow
-type PurgeWorkflowRequest struct {
-	InstanceID        string
-	WorkflowComponent string
-}
+	wclient, err := client.NewWorkflowClient()
+	if err != nil {
+		log.Fatal(err)
+	}
 
-// Terminate workflow
-type TerminateWorkflowRequest struct {
-	InstanceID        string
-	WorkflowComponent string
-}
+	// Start workflow
+	instanceID, err := wclient.ScheduleWorkflow(ctx, "BusinessWorkflow", workflow.WithInput(1))
+	if err != nil {
+		log.Fatal(err)
+	}
 
-// Pause workflow
-type PauseWorkflowRequest struct {
-	InstanceID        string
-	WorkflowComponent string
-}
+	// Get the workflow status
+	metadata, err := wclient.FetchWorkflowMetadata(ctx, instanceID)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("workflow status: %s", metadata.String())
 
-// Resume workflow
-type ResumeWorkflowRequest struct {
-	InstanceID        string
-	WorkflowComponent string
-}
+	// Pause workflow
+	if err := wclient.SuspendWorkflow(ctx, instanceID, "reason"); err != nil {
+		log.Fatal(err)
+	}
 
-// Raise an event for the running workflow
-type RaiseEventWorkflowRequest struct {
-	InstanceID        string
-	WorkflowComponent string
-	EventName         string
-	EventData         any
-	SendRawData       bool // Set to True in order to disable serialization on the data
+	// Resume workflow
+	if err := wclient.ResumeWorkflow(ctx, instanceID, "reason"); err != nil {
+		log.Fatal(err)
+	}
+
+	// Raise an event for the running workflow
+	if err := wclient.RaiseEvent(ctx, instanceID, "businessEvent", workflow.WithEventPayload("testData")); err != nil {
+		log.Fatal(err)
+	}
+
+	// Wait for the workflow to complete
+	if _, err := wclient.WaitForWorkflowCompletion(ctx, instanceID); err != nil {
+		log.Fatal(err)
+	}
+
+	// Purge workflow
+	if err := wclient.PurgeWorkflowState(ctx, instanceID); err != nil {
+		log.Fatal(err)
+	}
+
+	// Terminate workflow
+	instanceID, err = wclient.ScheduleWorkflow(ctx, "BusinessWorkflow", workflow.WithInput(1))
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := wclient.TerminateWorkflow(ctx, instanceID); err != nil {
+		log.Fatal(err)
+	}
 }
 ```
 
@@ -632,7 +643,7 @@ For workflow components that support subscribing to external events, such as the
 curl -X POST "http://localhost:3500/v1.0/workflows/<workflowComponentName>/<instanceID>/raiseEvent/<eventName>"
 ```
 
-> An `eventName` can be any function. 
+> An `eventName` can be any name. It must match the name of the event that the workflow waits for.
 
 ### Pause or resume a workflow
 

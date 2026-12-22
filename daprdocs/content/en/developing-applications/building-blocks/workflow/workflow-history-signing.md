@@ -18,7 +18,7 @@ Workflow history signing trusts your Dapr **root CA**. The default Dapr-generate
 self-signed root is valid for **one year**. If that root expires, or if you
 rotate to a new root with a different private key, **every signed workflow
 issued under the old root stops verifying** and fails to load with error type
-`SignatureVerificationFailed`. There is no re-sign path.
+`DAPR_WORKFLOW_HISTORY_TAMPERED`. There is no re-sign path.
 
 Before turning the feature on, decide which of the following you will commit to:
 
@@ -86,7 +86,7 @@ entry is appended and subsequent signatures reference the new index.
 
 History signing requires [mTLS]({{% ref "mtls.md" %}}) to be enabled. mTLS provides the SPIFFE
 X.509 identity that is used as the signing key. Without mTLS, there is no
-identity material available and signing is silently disabled.
+identity material available. If the feature flag is enabled without mTLS, the sidecar does not start.
 
 In a standard Dapr deployment with the [Sentry service]({{% ref "security-concept.md" %}}), mTLS is enabled by default.
 
@@ -119,8 +119,9 @@ Both conditions must be true for signing to occur:
 | mTLS is enabled | Sentry service is running and the sidecar has a valid SVID |
 | `WorkflowHistorySigning` is enabled | Feature flag is explicitly set to `true` |
 
-If mTLS is disabled (no Sentry), the signer is `nil` regardless of the feature
-flag, and signing does not occur.
+If the feature flag is enabled and mTLS is disabled (no Sentry), the sidecar
+exits at startup with the error `WorkflowHistorySigning feature flag is enabled
+but mTLS is not configured`.
 
 {{% alert title="Important" color="warning" %}}
 **Signing is a one-way commitment.** Once a workflow is created with signing
@@ -245,7 +246,7 @@ By default Dapr generates a self-signed root CA that is valid for **one year**.
 If that root expires (or is replaced with a CA built from a different private
 key), any workflow whose signature chain trusts the old root **stops being
 verifiable**. Signed long-running workflows that outlive a CA rotation will
-fail to load and surface as `FAILED` with `SignatureVerificationFailed`.
+fail to load and surface as `FAILED` with `DAPR_WORKFLOW_HISTORY_TAMPERED`.
 
 To keep long-running signed workflows healthy across CA renewals, do **one**
 of the following:
@@ -640,7 +641,7 @@ references its specific certificate. All certificates chain to the same CA.
 
 **CA rotation** (completely new root CA): verification fails for workflows
 whose signing certificates were issued by the old CA. The workflow is
-reported as FAILED with `SignatureVerificationFailed`. This is intentional:
+reported as FAILED with `DAPR_WORKFLOW_HISTORY_TAMPERED`. This is intentional:
 the trust root has changed and previously signed data cannot be verified
 against the new trust anchors. See [long-running workflows and root CA
 expiry](#long-running-workflows-and-root-ca-expiry) for the operational
