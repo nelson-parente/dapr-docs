@@ -25,7 +25,7 @@ spec:
       selfRegister: true
 ```
 
-If Consul service registration is managed externally from Dapr you need to ensure that the Dapr-to-Dapr internal gRPC port is added to the service metadata under `DAPR_PORT` (this key is configurable) and that the Consul service Id matches the Dapr app Id. You can then omit `selfRegister` from the config above.
+If Consul service registration is managed externally from Dapr you need to ensure that the Dapr-to-Dapr internal gRPC port is added to the service metadata under `DAPR_PORT` (this key is configurable) and that the Consul service name matches the Dapr app Id. You can then omit `selfRegister` from the config above.
 
 ## Behaviour
 
@@ -40,7 +40,7 @@ The configuration spec is fixed to v1.3.0 of the Consul API
 
 | Field        | Required | Type | Details  | Examples |
 |--------------|:--------:|-----:|:---------|----------|
-| Client       | N        | [*api.Config](https://pkg.go.dev/github.com/hashicorp/consul/api@v1.3.0#Config) | Configures client connection to the Consul agent. If blank it will use the sdk defaults, which in this case is just an address of `127.0.0.1:8500` | `10.0.4.4:8500`
+| Client       | N        | [*api.Config](https://pkg.go.dev/github.com/hashicorp/consul/api@v1.3.0#Config) | Configures client connection to the Consul agent. If blank it will use the sdk defaults, which in this case is just an address of `127.0.0.1:8500`. Supported keys: `address`, `scheme`, `datacenter`, `httpAuth` (`username`, `password`), `waitTime`, `token`, `tokenFile` and `tlsConfig` (`address`, `caFile`, `caPath`, `certFile`, `keyFile`, `insecureSkipVerify`). Set `waitTime` as an integer number of nanoseconds. | `address: "10.0.4.4:8500"`
 | QueryOptions | N        | [*api.QueryOptions](https://pkg.go.dev/github.com/hashicorp/consul/api@v1.3.0#QueryOptions) | Configures query used for resolving healthy services, if blank it will default to `UseCache:true` | `UseCache: false`, `Datacenter: "myDC"`
 | Checks       | N        | [[]*api.AgentServiceCheck](https://pkg.go.dev/github.com/hashicorp/consul/api@v1.3.0#AgentServiceCheck) | Configures health checks if/when registering. If blank it will default to a single health check on the Dapr sidecar health endpoint | See [sample configs](#sample-configurations)
 | Tags         | N        | `[]string` | Configures any tags to include if/when registering services | `- "dapr"`

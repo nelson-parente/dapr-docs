@@ -30,7 +30,7 @@ spec:
 
 | Field | Details | Example |
 |-------|---------|---------|
-| `maxRequestsPerSecond` | The maximum requests per second by remote IP.<br>The component looks at the `X-Forwarded-For` and `X-Real-IP` headers to determine the caller's IP. | `10`
+| `maxRequestsPerSecond` | The maximum requests per second by remote IP and request path. Must be greater than 0. Defaults to `100`.<br>The component looks at the `X-Forwarded-For` and `X-Real-IP` headers to determine the caller's IP. | `10`|
 
 Once the limit is reached, the requests will fail with HTTP Status code *429: Too Many Requests*.
 

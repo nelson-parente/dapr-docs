@@ -42,9 +42,10 @@ The above example uses secrets as plain strings. It is recommended to use a loca
 | Field              | Required | Details                                                                 | Example             |
 |--------------------|:--------:|-------------------------------------------------------------------------|---------------------|
 | region             | Y        | The specific AWS region the AWS Secrets Manager instance is deployed in | `"us-east-1"`       |
-| accessKey          | Y        | The AWS Access Key to access this resource                              | `"key"`             |
-| secretKey          | Y        | The AWS Secret Access Key to access this resource                       | `"secretAccessKey"` |
+| accessKey          | N | The AWS Access Key to access this resource. If not set, the store uses the [AWS default credentials]({{% ref authenticating-aws.md %}}) | `"key"`             |
+| secretKey          | N | The AWS Secret Access Key to access this resource. Set it together with `accessKey` | `"secretAccessKey"` |
 | sessionToken       | N        | The AWS session token to use                                            | `"sessionToken"`    |
+| endpoint           | N        | A custom endpoint for AWS Secrets Manager. The value must include the scheme. Set it only to use a local AWS emulation or a VPC endpoint | `"http://localhost:4566"` |
 | multipleKeyValuesPerSecret | N | When set to `"true"` allows for multiple key value pairs to be stored in a single secret. Defaults to `"false"` | `"true"` |
 
 {{% alert title="Important" color="warning" %}}

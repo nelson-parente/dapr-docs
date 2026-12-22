@@ -89,7 +89,10 @@ The AWS credentials must have the following permissions:
 | namespaceId     | One of namespaceName or namespaceId | string | ""      | The ID of your AWS CloudMap namespace |
 | region          | N                                   | string | ""      | AWS region. If not provided, will be determined from environment or instance metadata |
 | endpoint        | N                                   | string | ""      | Custom endpoint for AWS CloudMap API. Useful for testing with LocalStack |
-| defaultDaprPort | N                                   | number | 3500    | Default port for Dapr sidecar if not specified in instance attributes |
+| accessKey       | N                                   | string | ""      | AWS access key, if you use explicit credentials |
+| secretKey       | N                                   | string | ""      | AWS secret key, if you use explicit credentials |
+| sessionToken    | N                                   | string | ""      | AWS session token, if you use temporary credentials |
+| defaultDaprPort | N                                   | number | 50002   | Default internal gRPC port of the Dapr sidecar if not specified in instance attributes |
 
 ### Service registration
 
@@ -101,8 +104,8 @@ To use this name resolver, your services must be registered in AWS CloudMap. Whe
    - `AWS_INSTANCE_CNAME`: Hostname of the instance
 
 2. Optional: Dapr sidecar port attribute:
-   - `DAPR_PORT`: The port that the Dapr sidecar is listening on
-   - If not specified, the component will use the `defaultDaprPort` from configuration (defaults to 3500)
+   - `DAPR_PORT`: The internal gRPC port that the Dapr sidecar is listening on (`--dapr-internal-grpc-port`)
+   - If not specified, the component will use the `defaultDaprPort` from configuration (defaults to 50002)
 
 The resolver only returns healthy instances (those with `HEALTHY` status) to ensure reliable service communication.
 

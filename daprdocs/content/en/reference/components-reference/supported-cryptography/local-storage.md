@@ -55,7 +55,7 @@ Let's say you've set `path=/mnt/keys`, which contains the following files:
 - `/mnt/keys/mykey1.pem`
 - `/mnt/keys/mykey2`
 
-When using the component, you can reference the keys as `mykey1.pm` and `mykey2`.
+When using the component, you can reference the keys as `mykey1.pem` and `mykey2`.
 
 ## Related links
 [Cryptography building block]({{% ref cryptography %}})

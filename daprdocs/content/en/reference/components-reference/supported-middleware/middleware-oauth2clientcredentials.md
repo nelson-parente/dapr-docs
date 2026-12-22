@@ -42,14 +42,14 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 | Field      | Details | Example |
 |------------|---------|---------|
-| clientId | The client ID of your application that is created as part of a credential hosted by a OAuth-enabled platform
-| clientSecret | The client secret of your application that is created as part of a credential hosted by a OAuth-enabled platform
+| clientId | The client ID of your application that is created as part of a credential hosted by a OAuth-enabled platform| `"<your client ID>"` |
+| clientSecret | The client secret of your application that is created as part of a credential hosted by a OAuth-enabled platform| `"<your client secret>"` |
 | scopes | A list of space-delimited, case-sensitive strings of [scopes](https://tools.ietf.org/html/rfc6749#section-3.3) which are typically used for authorization in the application | `"https://www.googleapis.com/auth/userinfo.email"`
 | tokenURL | The endpoint is used by the client to obtain an access token by presenting its authorization grant or refresh token | `"https://accounts.google.com/o/oauth2/token"`
 | headerName | The authorization header name to forward to your application | `"authorization"`
-| endpointParamsQuery | Specifies additional parameters for requests to the token endpoint | `true`
+| endpointParamsQuery | Specifies additional parameters for requests to the token endpoint, in the format of a URL query string | `"audience=myapi&resource=myresource"` |
 | authStyle | Optionally specifies how the endpoint wants the client ID & client secret sent. See the table of possible values below | `0`
-| pathFilter | Applies the middleware only to requests matching the given path pattern | `".*/users/.*"`
+| pathFilter | Applies the middleware only to requests matching the given path pattern. The pattern is a regular expression that is matched against the full path of the request, for example `/v1.0/invoke/myapp/method/users/1` | `".*/users/.*"`|
 
 ### Possible values for `authStyle`
 
@@ -106,7 +106,7 @@ spec:
   - name: headerName
     value: "authorization"
   - name: pathFilter
-    value: "^/api/users/.*"
+    value: ".*/api/users/.*"
 ---
 # User with full admin access scope
 apiVersion: dapr.io/v1alpha1
@@ -128,7 +128,7 @@ spec:
   - name: headerName
     value: "authorization"
   - name: pathFilter
-    value: "^/api/admin/.*"
+    value: ".*/api/admin/.*"
 ```
 
 

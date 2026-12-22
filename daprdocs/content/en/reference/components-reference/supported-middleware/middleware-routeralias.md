@@ -37,7 +37,7 @@ In the example above, an incoming HTTP request for `/mall/activity/info?id=123` 
 
 | Field | Details | Example |
 |-------|---------|---------|
-| `routes` | String containing a JSON-encoded or YAML-encoded dictionary. Each key in the dictionary is the incoming path, and the value is the path it's converted to. | See example above |
+| `routes` | String containing a JSON-encoded or YAML-encoded dictionary. Each key in the dictionary is the incoming path, and the value is the path it's converted to. The path variables of the incoming path, such as `{id}`, are added to the query string of the converted request. | See example above |
 
 ## Dapr configuration
 

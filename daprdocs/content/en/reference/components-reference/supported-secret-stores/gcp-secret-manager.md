@@ -51,10 +51,10 @@ The above example uses secrets as plain strings. It is recommended to use a loca
 | Field              | Required | Details                        | Example             |
 |--------------------|:--------:|--------------------------------|---------------------|
 | `project_id`         | Y        | The project ID associated with this component. | `"project_id"` |
-| `type`              | N        | The type of the account.   | `"service_account"` |
+| `type`              | N        | The type of the account. Required if `private_key_id` is set. | `"service_account"` |
 | `private_key_id` | N | If using explicit credentials, this field should contain the `private_key_id` field from the service account json document | `"privateKeyId"`|
-| `private_key`    | N | If using explicit credentials, this field should contain the `private_key` field from the service account json. Replace with x509 cert | `12345-12345`|
-| `client_email`   | N | If using explicit credentials, this field should contain the `client_email` field from the service account json  | `"client@email.com"`|
+| `private_key`    | N | If using explicit credentials, this field should contain the `private_key` field from the service account json. This is the private key in PEM format. Required if `private_key_id` is set | `-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----\n`|
+| `client_email`   | N | If using explicit credentials, this field should contain the `client_email` field from the service account json. Required if `private_key_id` is set | `"client@email.com"`|
 | `client_id`      | N | If using explicit credentials, this field should contain the `client_id` field from the service account json | `0123456789-0123456789`|
 | `auth_uri`       | N | If using explicit credentials, this field should contain the `auth_uri` field from the service account json | `https://accounts.google.com/o/oauth2/auth`|
 | `token_uri`      | N | If using explicit credentials, this field should contain the `token_uri` field from the service account json | `https://oauth2.googleapis.com/token`|

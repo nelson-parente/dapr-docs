@@ -31,7 +31,7 @@ spec:
   - name: sessionToken
     value: "[aws_session_token]"
   - name: prefix
-    value: "[secret_name]"
+    value: "[parameter_name_prefix]"
 ```
 {{% alert title="Warning" color="warning" %}}
 The above example uses secrets as plain strings. It is recommended to use a local secret store such as [Kubernetes secret store]({{% ref kubernetes-secret-store.md %}}) or a [local file]({{% ref file-secret-store.md %}}) to bootstrap secure key storage.
@@ -42,14 +42,22 @@ The above example uses secrets as plain strings. It is recommended to use a loca
 | Field              | Required | Details                                                                 | Example             |
 |--------------------|:--------:|-------------------------------------------------------------------------|---------------------|
 | region             | Y        | The specific AWS region the AWS SSM Parameter Store instance is deployed in | `"us-east-1"`       |
-| accessKey          | Y        | The AWS Access Key to access this resource                              | `"key"`             |
-| secretKey          | Y        | The AWS Secret Access Key to access this resource                       | `"secretAccessKey"` |
+| accessKey          | N | The AWS Access Key to access this resource. If not set, the store uses the [AWS default credentials]({{% ref authenticating-aws.md %}}) | `"key"`             |
+| secretKey          | N | The AWS Secret Access Key to access this resource. Set it together with `accessKey` | `"secretAccessKey"` |
 | sessionToken       | N        | The AWS session token to use                                            | `"sessionToken"`    |
-| prefix             | N        | Allows you to specify more than one SSM parameter store secret store component. | `"prefix"` |
+| prefix             | N        | A prefix that the store adds to the name of each parameter that it reads. The prefix is removed from the returned names. Allows you to specify more than one SSM parameter store secret store component. | `"/myapp/"` |
 
 {{% alert title="Important" color="warning" %}}
 When running the Dapr sidecar (daprd) with your application on EKS (AWS Kubernetes), if you're using a node/pod that has already been attached to an IAM policy defining access to AWS resources, you **must not** provide AWS access-key, secret-key, and tokens in the definition of the component spec you're using.  
 {{% /alert %}}
+
+## Optional per-request metadata properties
+
+The following [optional query parameters]({{% ref "secrets_api#query-parameters" %}}) can be provided when retrieving a single secret from this secret store:
+
+Query Parameter | Description
+--------- | -----------
+`metadata.version_id` | Version for the given parameter.
 
 ## Create an AWS SSM Parameter Store instance
 

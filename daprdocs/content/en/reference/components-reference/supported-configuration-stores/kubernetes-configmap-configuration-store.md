@@ -32,9 +32,9 @@ spec:
 
 | Field | Required | Details | Example |
 |-------|:--------:|---------|---------|
-| `configMapName` | Y | The name of the Kubernetes ConfigMap to use as the configuration source. Must be a valid [RFC 1123](https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#dns-label-names) DNS label name. | `"my-app-config"` |
+| `configMapName` | Y | The name of the Kubernetes ConfigMap to use as the configuration source. Must be a valid [RFC 1123](https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#dns-subdomain-names) DNS subdomain name. | `"my-app-config"` |
 | `kubeconfigPath` | N | Path to a kubeconfig file. When running inside a Kubernetes cluster (the typical case), this is not needed. When running outside the cluster, it falls back to the `KUBECONFIG` environment variable, then to `~/.kube/config`. | `"/path/to/kubeconfig"` |
-| `resyncPeriod` | N | How often the informer fully re-syncs the ConfigMap state from the API server as a consistency safety net, independent of watch events. Set to `"0"` (default) to disable periodic resync and rely solely on watch events. | `"10m"` |
+| `resyncPeriod` | N | How often the informer replays its local cache. A replay does not read from the API server and does not notify subscribers. Dapr sends an update only when the ConfigMap changes. Set to `"0"` (default) to disable the periodic resync. | `"10m"` |
 
 ## Set up a Kubernetes ConfigMap as Configuration Store
 

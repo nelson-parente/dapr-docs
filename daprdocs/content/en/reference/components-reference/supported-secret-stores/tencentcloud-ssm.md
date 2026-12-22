@@ -52,7 +52,7 @@ The following [optional query parameters]({{% ref "secrets_api#query-parameters"
 
 Query Parameter | Description
 --------- | -----------
-`metadata.version_id` | Version for the given secret key.
+`metadata.VersionID` | Version for the given secret key. The name is case-sensitive.
 
 ## Setup Tencent Cloud Secrets Manager (SSM)
 

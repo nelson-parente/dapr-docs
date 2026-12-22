@@ -45,6 +45,7 @@ The Azure Key Vault cryptography component supports authentication with Microsof
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | `vaultName`   | Y | Azure Key Vault name  | `"mykeyvault"` |
+| `requestTimeout` | N | Timeout for network requests, as a [Go duration](https://pkg.go.dev/time#ParseDuration). Values lower than `1s` are replaced with the default. Defaults to `30s` | `"30s"` |
 | Auth metadata | Y | See [Authenticating to Azure]({{% ref "authenticating-azure.md" %}}) for more information  |  |
 
 ## Related links

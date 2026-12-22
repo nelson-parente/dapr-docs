@@ -20,8 +20,8 @@ spec:
   nameResolution:
     component: "kubernetes"
     configuration:
-      clusterDomain: "cluster.local"  # Mutually exclusive with the template field
-      template: "{{.ID}}-{{.Data.region}}.internal:{{.Port}}" # Mutually exclusive with the clusterDomain field
+      clusterDomain: "cluster.local"  # Ignored when the template field is set
+      # template: "{{.ID}}-dapr.{{.Namespace}}.internal:{{.Port}}" # Overrides the clusterDomain field
 ```
 
 ## Behaviour
@@ -30,12 +30,10 @@ The component resolves target apps by using the Kubernetes cluster's DNS provide
 
 ## Spec configuration fields
 
-The configuration spec is fixed to v1.3.0 of the Consul API
-
 | Field        | Required | Type | Details  | Examples |
 |--------------|:--------:|-----:|:---------|----------|
-| clusterDomain       | N        | `string` | The cluster domain to be used for resolved addresses. This field is mutually exclusive with the `template` file.| `cluster.local`
-| template | N        | `string` | A template string to be parsed when addresses are resolved using [text/template](https://pkg.go.dev/text/template#Template) . The template will be populated by the fields in the [ResolveRequest](https://github.com/dapr/components-contrib/blob/release-{{% dapr-latest-version short="true" %}}/nameresolution/requests.go#L20) struct. This field is mutually exclusive with `clusterDomain` field. | `{{.ID}}-{{.Data.region}}.{{.Namespace}}.internal:{{.Port}}`
+| clusterDomain       | N        | `string` | The cluster domain to be used for resolved addresses. This field is ignored when the `template` field is set.| `cluster.local`
+| template | N        | `string` | A template string to be parsed when addresses are resolved using [text/template](https://pkg.go.dev/text/template#Template) . The template will be populated by the fields in the [ResolveRequest](https://github.com/dapr/components-contrib/blob/release-{{% dapr-latest-version short="true" %}}/nameresolution/nameresolution.go#L39) struct. Dapr sets the `ID`, `Namespace` and `Port` fields. When this field is set, `clusterDomain` is ignored. | `{{.ID}}-dapr.{{.Namespace}}.internal:{{.Port}}`
 
 
 ## Related links

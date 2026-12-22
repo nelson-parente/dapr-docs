@@ -23,7 +23,11 @@ spec:
   version: v1
 ```
 
-This component has no `metadata` to configure.
+## Spec metadata fields
+
+| Field | Required | Details | Example |
+|-------|:--------:|---------|---------|
+| `direction` | N | The body to convert to uppercase letters: `request`, `response`, or `both`. Defaults to `"request"` | `"both"` |
 
 ## Dapr configuration
 

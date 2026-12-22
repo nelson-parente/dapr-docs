@@ -25,21 +25,21 @@ spec:
   nameResolution:
     component: "nameformat"
     configuration:
-      format: "service-{appid}.default.svc.cluster.local"  # Replace with your desired format pattern
+      format: "service-{appid}.default.svc.cluster.local:50002"  # Replace with your desired format pattern
 ```
 
 ## Spec configuration fields
 
 | Field   | Required | Details | Example |
 |---------|----------|---------|---------|
-| format  | Y | The format string to use for name resolution. Must contain the `{appid}` placeholder which is replaced with the actual service name. | `"service-{appid}.default.svc.cluster.local"` |
+| format  | Y | The format string to use for name resolution. Must contain the `{appid}` placeholder which is replaced with the actual service name. Dapr connects to the resolved address as is, so include the internal gRPC port of the target Dapr sidecar. In Kubernetes, this port is `50002` by default. | `"service-{appid}.default.svc.cluster.local:50002"` |
 
 ## Examples
 
-When configured with `format: "service-{appid}.default.svc.cluster.local"`, the resolver transforms service names as follows:
+When configured with `format: "service-{appid}.default.svc.cluster.local:50002"`, the resolver transforms service names as follows:
 
-- Service ID "myapp" → "service-myapp.default.svc.cluster.local"
-- Service ID "frontend" → "service-frontend.default.svc.cluster.local"
+- Service ID "myapp" → "service-myapp.default.svc.cluster.local:50002"
+- Service ID "frontend" → "service-frontend.default.svc.cluster.local:50002"
 
 
 ## Notes
