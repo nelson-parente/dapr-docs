@@ -41,7 +41,7 @@ If running on kubernetes apply the component to your cluster.
 
 In some scenarios, it would be useful to provide additional information to Dapr to indicate the direction supported by the binding component. 
 
-Providing the binding `direction` helps the Dapr sidecar avoid the `"wait for the app to become ready"` state, where it waits indefinitely for the application to become available. This decouples the lifecycle dependency between the Dapr sidecar and the application.
+Dapr initializes the binding only for the directions that you set. If you do not set `direction`, Dapr initializes the binding for all directions that the component supports.
 
 You can specify the `direction` field as part of the component's metadata. The valid values for this field are: 
 - `"input"`
@@ -54,9 +54,11 @@ It is highly recommended that all bindings should include the `direction` proper
 
 Here a few scenarios when the `"direction"` metadata field could help:
 
-- When an application (detached from the sidecar) runs as a serverless workload and is scaled to zero, the `"wait for the app to become ready"` check done by the Dapr sidecar becomes pointless.
+- When the application only sends events, set `"output"`. Dapr then does not read events from the binding and does not ask the application if it wants to receive them.
 
-- If the detached Dapr sidecar is scaled to zero and the application reaches the sidecar (before even starting an HTTP server), the `"wait for the app to become ready"` deadlocks the app and the sidecar into waiting for each other.
+- When the application receives events, set `"input"` or `"input, output"`. Dapr then delivers the events and does not first send an `OPTIONS` request to the application.
+
+The `direction` field does not change how the sidecar waits for the application. If you configure an application port, the sidecar waits until the application listens on that port before it reads from input bindings. The application can call the Dapr APIs during this wait.
 
 ### Example
 
@@ -70,13 +72,15 @@ spec:
   version: v1
   metadata:
   - name: brokers
-    value: "http://localhost:5050"
+    value: "localhost:5050"
   - name: topics
     value: "someTopic"
   - name: publishTopic
     value: "someTopic2"
   - name: consumerGroup
     value: "group1"
+  - name: authType
+    value: "none"
   - name: "direction"
     value: "input, output"
 ```
@@ -85,7 +89,7 @@ spec:
 
 A developer who wants to trigger their app using an input binding can listen on a `POST` http endpoint with the route name being the same as `metadata.name`.
 
-On startup Dapr sends a `OPTIONS` request to the `metadata.name` endpoint and expects a different status code as `NOT FOUND (404)` if this application wants to subscribe to the binding.
+On startup Dapr sends a `OPTIONS` request to the `metadata.name` endpoint and expects a different status code as `NOT FOUND (404)` if this application wants to subscribe to the binding. If the `direction` metadata of the component contains `input`, Dapr does not send this request and delivers all events to the application.
 
 The `metadata` section is an open key/value metadata pair that allows a binding to define connection properties, as well as custom properties unique to the component implementation.
 
@@ -105,13 +109,15 @@ spec:
   version: v1
   metadata:
   - name: brokers
-    value: "http://localhost:5050"
+    value: "localhost:5050"
   - name: topics
     value: "someTopic"
   - name: publishTopic
     value: "someTopic2"
   - name: consumerGroup
     value: "group1"
+  - name: authType
+    value: "none"
 ```
 
 #### Python Code
@@ -129,7 +135,7 @@ def incoming():
 
 ### Binding endpoints
 
-Bindings are discovered from component yaml files. Dapr calls this endpoint on startup to ensure that app can handle this call. If the app doesn't have the endpoint, Dapr ignores it.
+Bindings are discovered from component yaml files. Unless the `direction` metadata of the component contains `input`, Dapr calls this endpoint on startup to ensure that app can handle this call. If the app doesn't have the endpoint, Dapr ignores it.
 
 #### HTTP Request
 
@@ -180,23 +186,7 @@ name | the name of the binding
 
 #### HTTP Response body (optional)
 
-Optionally, a response body can be used to directly bind input bindings with state stores or output bindings.
-
-**Example:**
-Dapr stores `stateDataToStore` into a state store named "stateStore".
-Dapr sends `jsonObject` to the output bindings named "storage" and "queue" in parallel.
-If `concurrency` is not set, it is sent out sequential (the example below shows these operations are done in parallel)
-
-```json
-{
-    "storeName": "stateStore",
-    "state": stateDataToStore,
-
-    "to": ['storage', 'queue'],
-    "concurrency": "parallel",
-    "data": jsonObject,
-}
-```
+Dapr does not save state or invoke output bindings from the response body of an HTTP application. It ignores the `storeName`, `state`, `to`, `concurrency` and `data` fields. To do these operations when an event arrives, call the [state API]({{% ref state_api.md %}}) or [invoke the output binding](#invoking-output-bindings) from your application.
 
 ## Invoking Output Bindings
 
@@ -237,7 +227,7 @@ The bindings endpoint receives the following JSON payload:
 > Note, all URL parameters are case-sensitive.
 
 The `data` field takes any JSON serializable value and acts as the payload to be sent to the output binding.
-The `metadata` field is an array of key/value pairs and allows you to set binding specific metadata for each call.
+The `metadata` field is an object with key/value pairs and allows you to set binding specific metadata for each call.
 The `operation` field tells the Dapr binding which operation it should perform.
 
 ### URL Parameters

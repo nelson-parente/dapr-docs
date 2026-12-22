@@ -16,7 +16,7 @@ Gets the health state for Dapr by either:
 
 ### Wait for Dapr HTTP port to become available
 
-Wait for all components to be initialized, the Dapr HTTP port to be available _and_ the app channel is initialized. For example, this endpoint is used with Kubernetes liveness probes.
+Wait for all components to be initialized, the Dapr HTTP port to be available _and_ the app channel is initialized. For example, this endpoint is used for the Kubernetes readiness probe of the sidecar.
 
 #### HTTP Request
 

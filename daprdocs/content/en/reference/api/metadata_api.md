@@ -18,12 +18,14 @@ Dapr has a metadata API that returns information about the sidecar allowing runt
 
 ### Components
 Each loaded component provides its name, type and version and also information about supported features in the form of component capabilities. 
-These features are available for the [state store]({{% ref supported-state-stores.md %}}) and [binding]({{% ref supported-bindings.md %}}) component types. The table below shows the component type and the list of capabilities for a given version. This list might grow in future and only represents the capabilities of the loaded components.
+These features are available for the [state store]({{% ref supported-state-stores.md %}}), [binding]({{% ref supported-bindings.md %}}), [pub/sub]({{% ref supported-pubsub.md %}}) and [secret store]({{% ref supported-secret-stores.md %}}) component types. The table below shows the component type and the list of capabilities for a given version. This list might grow in future and only represents the capabilities of the loaded components.
 
 Component type | Capabilities
 ---------------| ------------
-State Store    | ETAG, TRANSACTION, ACTOR, QUERY_API
+State Store    | ETAG, TRANSACTIONAL, ACTOR, QUERY_API, TTL, DELETE_WITH_PREFIX, PARTITION_KEY, KEYS_LIKE
 Binding        | INPUT_BINDING, OUTPUT_BINDING
+Pub/sub        | MESSAGE_TTL, SUBSCRIBE_WILDCARDS, BULK_PUBSUB, BULK_SUBSCRIBE_IMMEDIATE
+Secret store   | MULTIPLE_KEY_VALUES_PER_SECRET
 
 ### HTTPEndpoints
 Each loaded `HttpEndpoint` provides a name to easily identify the Dapr resource associated with the runtime.
@@ -90,6 +92,10 @@ subscriptions          | [Metadata API Response Subscription](#metadataapirespon
 appConnectionProperties| [Metadata API Response AppConnectionProperties](#metadataapiresponseappconnectionproperties) | A json encoded object of app connection properties.
 scheduler              | [Metadata API Response Scheduler](#metadataapiresponsescheduler) | A json encoded object of scheduler connection properties.
 workflows              | [Metadata API Response Workflows](#metadataapiresponseworkflows) | A json encoded object of workflows runtime properties
+actorRuntime           | object                                                                | Actor runtime details: `runtimeStatus` (`INITIALIZING`, `DISABLED` or `RUNNING`), `activeActors`, `hostReady` and `placement`.
+mcpServers             | object[]                                                              | A json encoded array with the `name` of each loaded MCPServer resource.
+workflowAccessPolicies | object[]                                                              | A json encoded array with the `name` of each loaded WorkflowAccessPolicy resource.
+resiliencies           | object[]                                                              | A json encoded array with the `name` of each loaded Resiliency resource.
 
 <a id="metadataapiresponseactor"></a>**Metadata API Response Registered Actor**
 
@@ -213,7 +219,6 @@ curl http://localhost:3500/v1.0/metadata
       },
       "rules": [
           {
-              "match": "%!s(<nil>)",
               "path": "orders"
           }
       ]
@@ -345,7 +350,6 @@ Get the metadata information to confirm your custom attribute was added:
       },
       "rules": [
           {
-              "match": "%!s(<nil>)",
               "path": "orders"
           }
       ]

@@ -467,8 +467,8 @@ POST http://localhost:<daprPort>/v1.0-alpha1/search/<storeName>/indexes/<index>/
 | `topK` | The maximum number of hits to return in this page. When `0` or omitted, the component default is used. Optional |
 | `continuationToken` | The token returned by the previous page. Omitted for the first page. Optional |
 | `searchFields` | Restricts the full-text query to these content fields. Optional |
-| `returnFields` | Returns only these content fields in each hit. Optional |
-| `includeContent` | Whether to return document `content` in each hit. When `false` (default) and `returnFields` is empty, only `id` and `metadata` are returned. Optional |
+| `returnFields` | Returns only these content fields in each hit. Has an effect only when `includeContent` is `true`. Optional |
+| `includeContent` | Whether to return document `content` in each hit. When `false` (default), only `id` and `metadata` are returned, even if `returnFields` is set. Optional |
 | `sort` | Sort clauses, applied in order. Each clause has a `field` and an `order` of `SORT_ORDER_ASC` or `SORT_ORDER_DESC`. Optional |
 | `highlightFields` | Content fields for which to return highlighted fragments. Optional |
 
@@ -500,7 +500,7 @@ Filters are JSON objects that search components translate into their native quer
 | Field | Description |
 | ----- | ----------- |
 | `hits` | The matching documents. Each hit has a `document`, a `score`, and `highlights` |
-| `hits[].document` | The matching [document](#document). `content` is included when `includeContent` is `true` or `returnFields` is set, and is an empty string otherwise |
+| `hits[].document` | The matching [document](#document). `content` is included when `includeContent` is `true`, and is an empty string otherwise |
 | `hits[].score` | Unnormalised, provider-specific relevance score. Higher values indicate a more relevant match |
 | `hits[].highlights` | Highlighted fragments, keyed by field name |
 | `totalHits` | Best-effort total number of matching documents. Omitted when the search store can't supply one |
@@ -564,7 +564,7 @@ Errors the Dapr runtime detects itself, such as a missing search store or an inv
 | `ERR_SEARCH_STORE_NOT_FOUND` | `404` | `NOT_FOUND` | The named search store doesn't exist |
 | `ERR_SEARCH_STORE_NOT_CONFIGURED` | `500` | `FAILED_PRECONDITION` | No search store is configured |
 | `ERR_SEARCH_INVALID_REQUEST` | `400` | `INVALID_ARGUMENT` | The request failed validation, for example an empty or duplicate document ID or invalid [indexing options](#indexing-options). A `google.rpc.BadRequest` detail names the offending field, such as `documents.id`, `options`, or `options.wait_timeout` |
-| `ERR_MALFORMED_REQUEST` | `400` | N/A | The HTTP request body is not valid JSON |
+| `ERR_MALFORMED_REQUEST` | `400` | N/A | The HTTP request body is not valid JSON or does not match the request format, for example a query that sets both `text` and `native` |
 
 Errors returned by the search store, such as a missing index, are passed through with their canonical [gRPC status code](https://grpc.io/docs/guides/status-codes/) and details. Over HTTP, the response body uses the canonical code name as `errorCode`, carries the status details in `details`, and the HTTP status is mapped from the code:
 

@@ -36,13 +36,13 @@ PATCH/POST/GET/PUT/DELETE http://localhost:<daprPort>/v1.0/invoke/<FQDN URL>/met
 When a service invokes another service with Dapr, the status code of the called service will be returned to the caller.
 If there's a network error or other transient error, Dapr will return a `500` error with the detailed error message.
 
-In case a user invokes Dapr over HTTP to talk to a gRPC enabled service, an error from the called gRPC service will return as `500` and a successful response will return as `200OK`.
+In case a user invokes Dapr over HTTP to talk to a gRPC enabled service, an error from the called gRPC service will return as the HTTP status code that matches the gRPC status code (for example, `404` for `NotFound` and `503` for `Unavailable`) and a successful response will return as `200OK`.
 
 Code | Description
 ---- | -----------
 XXX  | Upstream status returned
-400  | Method name not given
 403  | Invocation forbidden by access control
+404  | App ID or method name not given
 500  | Request failed
 
 ### URL Parameters
@@ -102,7 +102,7 @@ You can invoke the `add` method on the `mathService` service by sending the foll
 
 ```shell
 curl http://localhost:3500/v1.0/invoke/mathService/method/add \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '{ "arg1": 10, "arg2": 23}'
 ```
 
@@ -148,7 +148,7 @@ These headers are available in both HTTP and gRPC service invocation requests, i
 
 From Dapr 1.19 and 1.18.6, with mTLS enabled, the called app receives `dapr-caller-app-id` and `dapr-caller-namespace` only from its own sidecar. The sidecar sets them from the caller's mTLS identity and removes any value the calling app set, so the called app can rely on them to identify the caller.
 
-From Dapr 1.19 and 1.18.6, a method name that contains `%2F`, `%5C` or `%2E` (in any letter case), or a literal `\`, is rejected before the access control check, because the app could decode it into a path that the [access control policy]({{% ref invoke-allowlist %}}) does not allow. This applies to the HTTP and gRPC APIs, calls between sidecars, proxied gRPC calls and actor method invocation.
+From Dapr 1.19 and 1.18.6, a method name that contains `%2F`, `%5C` or `%2E` (in any letter case), or a literal `\`, is rejected before the access control check, because the app could decode it into a path that the [access control policy]({{% ref invoke-allowlist %}}) does not allow. This applies to the HTTP and gRPC APIs, calls between sidecars, proxied gRPC calls and actor method invocation. On the HTTP API, Dapr decodes the URL path one time before this check, so `a%2Fb` in the URL is accepted as the method `a/b`, and `a%252Fb` is rejected.
 
 #### Non-Dapr Endpoint Example
 
@@ -156,11 +156,11 @@ If the `mathService` service was a non-Dapr application, then it could be invoke
 
 ```shell
 curl http://localhost:3500/v1.0/invoke/mathHTTPEndpoint/method/add \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '{ "arg1": 10, "arg2": 23}'
 
 curl http://localhost:3500/v1.0/invoke/http://mathServiceURL.com/method/add \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '{ "arg1": 10, "arg2": 23}'
 ```
 

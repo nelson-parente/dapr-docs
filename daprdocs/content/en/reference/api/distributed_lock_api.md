@@ -32,7 +32,6 @@ None
 Code | Description
 ---- | -----------
 200  | Request successful
-204  | Empty Response
 400  | Malformed request
 500  | Request failed
 
@@ -67,7 +66,7 @@ The lock endpoint returns the following payload:
 ### Examples
 
 ```shell
-curl -X POST http://localhost:3500/v1.0-alpha/lock/redisStore \
+curl -X POST http://localhost:3500/v1.0-alpha1/lock/redisStore \
   -H "Content-Type: application/json" \
   -d '{
         "resourceId": "lock1",
@@ -76,7 +75,7 @@ curl -X POST http://localhost:3500/v1.0-alpha/lock/redisStore \
       }'
 
 {
-    "success": "true"
+    "success": true
 }
 ```
 
@@ -106,7 +105,6 @@ None
 Code | Description
 ---- | -----------
 200  | Request successful
-204  | Empty Response
 400  | Malformed request
 500  | Request failed
 
@@ -143,7 +141,7 @@ Code | Description
 ### Examples
 
 ```shell
-curl -X POST http://localhost:3500/v1.0-alpha/unlock/redisStore \
+curl -X POST http://localhost:3500/v1.0-alpha1/unlock/redisStore \
   -H "Content-Type: application/json" \
   -d '{
         "resourceId": "lock1",
