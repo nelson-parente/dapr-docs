@@ -27,7 +27,7 @@ spec:
   - name: region
     value: "us-west-2"
   - name: endpoint
-    value: "sqs.us-west-2.amazonaws.com"    
+    value: "https://sqs.us-west-2.amazonaws.com"    
   - name: accessKey
     value: "*****************"
   - name: secretKey
@@ -48,9 +48,9 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 |--------------------|:--------:|------------|-----|---------|
 | `queueName` | Y | Input/Output | The SQS queue name | `"myqueue"` |
 | `region`             | Y        | Input/Output |  The specific AWS region  | `"us-east-1"`                     |
-| `endpoint`           | N        | Output       | The specific AWS endpoint | `"sqs.us-east-1.amazonaws.com"`   |
-| `accessKey`          | Y        | Input/Output | The AWS Access Key to access this resource                    | `"key"`                |
-| `secretKey`          | Y        | Input/Output | The AWS Secret Access Key to access this resource             | `"secretAccessKey"`    |
+| `endpoint`           | N        | Input/Output | The specific AWS endpoint, including the protocol (`https://` or `http://`). Without a protocol all operations fail | `"https://sqs.us-east-1.amazonaws.com"`   |
+| `accessKey`          | N        | Input/Output | The AWS Access Key to access this resource. Not required if the credentials come from the environment, for example from an IAM role | `"key"`                |
+| `secretKey`          | N        | Input/Output | The AWS Secret Access Key to access this resource. Required if you set `accessKey` | `"secretAccessKey"`    |
 | `sessionToken`       | N        | Input/Output | The AWS session token to use         | `"sessionToken"`       |
 | `direction`          | N        | Input/Output | The direction of the binding                                  | `"input"`, `"output"`, `"input, output"`                                                                         |
 

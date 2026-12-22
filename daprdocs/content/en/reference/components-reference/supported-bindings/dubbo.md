@@ -20,21 +20,8 @@ metadata:
 spec:
   type: bindings.dubbo
   version: v1
-  metadata:
-    - name: interfaceName
-      value: "com.example.UserService"
-    - name: methodName
-      value: "getUser"
-    # Optional
-    - name: version
-      value: "1.0.0"
-    - name: group
-      value: "mygroup"
-    - name: providerHostname
-      value: "localhost"
-    - name: providerPort
-      value: "8080"
-````
+  metadata: []
+```
 
 {{% alert title="Note" color="info" %}}
 The Dubbo binding does not require authentication or secret configuration by default.
@@ -43,14 +30,16 @@ However, if your Dubbo deployment requires secure communication, you can integra
 
 ## Spec metadata fields
 
+This component has no metadata fields. Set the fields below in the `metadata` of each request. Dapr ignores them in the component.
+
 | Field              | Required | Binding support | Details                                   | Example                     |
 | ------------------ | :------: | --------------- | ----------------------------------------- | --------------------------- |
 | `interfaceName`    |     Y    | Output          | The Dubbo interface name to invoke.       | `"com.example.UserService"` |
 | `methodName`       |     Y    | Output          | The method name to call on the interface. | `"getUser"`                 |
 | `version`          |     N    | Output          | Version of the Dubbo service.             | `"1.0.0"`                   |
 | `group`            |     N    | Output          | Group name for the Dubbo service.         | `"mygroup"`                 |
-| `providerHostname` |     N    | Output          | Hostname of the Dubbo provider.           | `"localhost"`               |
-| `providerPort`     |     N    | Output          | Port of the Dubbo provider.               | `"8080"`                    |
+| `providerHostname` |     Y    | Output          | Hostname of the Dubbo provider.           | `"localhost"`               |
+| `providerPort`     |     Y    | Output          | Port of the Dubbo provider.               | `"8080"`                    |
 
 ---
 
@@ -58,7 +47,7 @@ However, if your Dubbo deployment requires secure communication, you can integra
 
 This component supports **output binding** with the following operation:
 
-* `create`: invokes a Dubbo service method.
+* `get`: invokes a Dubbo service method.
 
 ---
 
@@ -68,7 +57,7 @@ To invoke a Dubbo service using the binding:
 
 ```json
 {
-  "operation": "create",
+  "operation": "get",
   "metadata": {
     "interfaceName": "com.example.UserService",
     "methodName": "getUser",
@@ -76,13 +65,11 @@ To invoke a Dubbo service using the binding:
     "providerHostname": "localhost",
     "providerPort": "8080"
   },
-  "data": {
-    "userId": "12345"
-  }
+  "data": "<HESSIAN2_BYTES>"
 }
 ```
 
-The `data` field contains the request payload sent to the Dubbo service method.
+The `data` field contains the arguments of the Dubbo service method in Hessian2 encoding: first the list of argument types, then the arguments. Dapr sends these bytes unchanged and does not convert JSON. The response is also in Hessian2 encoding. The HTTP API sends `data` to the component as JSON, so use the gRPC API to send the bytes.
 
 ---
 

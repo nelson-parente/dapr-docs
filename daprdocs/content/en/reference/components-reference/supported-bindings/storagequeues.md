@@ -56,13 +56,13 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `accountName` | Y | Input/Output | The name of the Azure Storage account | `"account1"` |
 | `accountKey` | Y* | Input/Output | The access key of the Azure Storage account. Only required when not using Microsoft Entra ID authentication. | `"access-key"` |
 | `queueName` | Y | Input/Output | The name of the Azure Storage queue | `"myqueue"` |
-| `pollingInterval` | N | Output | Set the interval to poll Azure Storage Queues for new messages, as a Go duration value. Default: `"10s"` | `"30s"` |
+| `pollingInterval` | N | Input | Set the interval to poll Azure Storage Queues for new messages, as a Go duration value. The minimum is `"100ms"`. Default: `"10s"` | `"30s"` |
 | `ttlInSeconds` | N | Output | Parameter to set the default message time to live. If this parameter is omitted, messages will expire after 10 minutes. See [also](#specifying-a-ttl-per-message) | `"60"` |
 | `decodeBase64` | N | Input | Configuration to decode base64 content received from the Storage Queue into a string. Defaults to `false` | `true`, `false` |
 | `encodeBase64` | N | Output | If enabled base64 encodes the data payload before uploading to Azure storage queues. Default `false`. | `true`, `false` |
-| `endpoint` | N | Input/Output | Optional custom endpoint URL. This is useful when using the [Azurite emulator](https://github.com/Azure/azurite) or when using custom domains for Azure Storage (although this is not officially supported). The endpoint must be the full base URL, including the protocol (`http://` or `https://`), the IP or FQDN, and optional port. | `"http://127.0.0.1:10001"` or `"https://accountName.queue.example.com"` |
-| `initialVisibilityDelay` | N | Input | Allows setting a custom queue visibility timeout to avoid immediate retrying of recently failed messages. Defaults to 30 seconds. | `"100s"` |
-| `visibilityTimeout` | N | Input | Sets a delay before a message becomes visible in the queue after being added. It can also be specified per message by setting the `initialVisibilityDelay` property in the invocation request's metadata. Defaults to 0 seconds. | `"30s"` |
+| `endpoint` | N | Input/Output | Optional custom endpoint URL. This is useful when using the [Azurite emulator](https://github.com/Azure/azurite) or when using custom domains for Azure Storage (although this is not officially supported). The endpoint must be the full base URL, including the protocol (`http://` or `https://`), the IP or FQDN, and optional port. The component adds `/<accountName>/` to this URL. | `"http://127.0.0.1:10001"` |
+| `initialVisibilityDelay` | N | Output | Sets a delay before a message becomes visible in the queue after being added. It can also be specified per message by setting the `initialVisibilityDelay` property in the invocation request's metadata. Defaults to 0 seconds. | `"30s"` |
+| `visibilityTimeout` | N | Input | Allows setting a custom queue visibility timeout to avoid immediate retrying of recently failed messages. Defaults to 30 seconds. | `"100s"` |
 | `direction` | N | Input/Output | Direction of the binding. | `"input"`, `"output"`, `"input, output"` |
 
 ### Microsoft Entra ID authentication
@@ -76,6 +76,19 @@ This component supports both **input and output** binding interfaces.
 This component supports **output binding** with the following operations:
 
 - `create`
+
+## Receiving a message with metadata
+
+When Dapr calls your application, it attaches this metadata of the Azure Storage Queues message to the request, as HTTP headers or gRPC metadata:
+
+- `messageID`
+- `popReceipt`
+- `insertionTime`
+- `expirationTime`
+- `nextVisibleTime`
+- `dequeueCount`
+
+The times are in RFC3339 format.
 
 ## Specifying a TTL per message
 
@@ -107,7 +120,7 @@ An initial visibility delay can be defined on queue level or at the message leve
 
 To set an initial visibility delay value at the message level, use the `metadata` section in the request body during the binding invocation.
 
-The field name is `initialVisbilityDelay`.
+The field name is `initialVisibilityDelay`. The value is a Go duration, for example `"30s"`.
 
 Example.
 
@@ -119,7 +132,7 @@ curl -X POST http://localhost:3500/v1.0/bindings/myStorageQueue \
           "message": "Hi"
         },
         "metadata": {
-          "initialVisbilityDelay": "30"
+          "initialVisibilityDelay": "30s"
         },
         "operation": "create"
       }'

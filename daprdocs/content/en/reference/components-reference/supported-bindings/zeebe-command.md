@@ -112,14 +112,11 @@ The binding returns a JSON with the following response:
 {
   "brokers": [
     {
-      "nodeId": null,
       "host": "172.18.0.5",
       "port": 26501,
       "partitions": [
         {
-          "partitionId": 1,
-          "role": null,
-          "health": null
+          "partitionId": 1
         }
       ],
       "version": "0.26.0"
@@ -135,14 +132,14 @@ The binding returns a JSON with the following response:
 The response values are:
 
 - `brokers` - list of brokers part of this cluster
-    - `nodeId` - unique (within a cluster) node ID for the broker
+    - `nodeId` - unique (within a cluster) node ID for the broker. Not in the response if the ID is `0`
     - `host` - hostname of the broker
     - `port` - port for the broker
     - `port` - port for the broker
     - `partitions` - list of partitions managed or replicated on this broker
         - `partitionId` - the unique ID of this partition
-        - `role` - the role of the broker for this partition
-        - `health` - the health of this partition
+        - `role` - the role of the broker for this partition, as a number. Not in the response if the broker is the leader
+        - `health` - the health of this partition, as a number. Not in the response if the partition is healthy
   - `version` - broker version
 - `clusterSize` - how many nodes are in the cluster
 - `partitionsCount` - how many partitions are spread across the cluster
@@ -489,8 +486,8 @@ To perform a `publish-message` operation, invoke the Zeebe command binding with 
       "productId": "some-product-id",
       "productName": "some-product-name",
       "productKey": "some-product-key"
-    },
-  },  
+    }
+  },
   "operation": "publish-message"
 }
 ```
@@ -552,7 +549,7 @@ The data parameters are:
 - `workerName` - (optional, default: `default`) the name of the worker activating the jobs, mostly used for logging purposes
 - `fetchVariables` - (optional) a list of variables to fetch as the job variables; if empty, all visible variables at the time of activation for the
   scope of the job will be returned
-- `requestTimeout` - (optional) the request will be completed when at least one job is activated or after the `requestTimeout`; must be a Go duration string (e.g. `"30s"`, `"5m"`, `"1h30m"`). If `requestTimeout` is `"0"`, a default timeout is used. If `requestTimeout` is a negative duration (e.g. `"-1s"`), long polling is disabled and the request is completed immediately, even when no job is activated.
+- `requestTimeout` - (optional) the request will be completed when at least one job is activated or after the `requestTimeout`; must be a Go duration string (e.g. `"30s"`, `"5m"`, `"1h30m"`). If `requestTimeout` is `"0"`, a default timeout is used. Do not use a negative duration (e.g. `"-1s"`): the request then fails immediately with a deadline exceeded error.
 
 ##### Response
 
@@ -703,12 +700,7 @@ To perform a `throw-error` operation, invoke the Zeebe command binding with a `P
   "data": {
     "jobKey": 2251799813686172,
     "errorCode": "product-fetch-error",
-    "errorMessage": "The product could not be fetched",
-    "variables": {
-      "productId": "some-product-id",
-      "productName": "some-product-name",
-      "productKey": "some-product-key"
-    }
+    "errorMessage": "The product could not be fetched"
   },
   "operation": "throw-error"
 }
@@ -719,11 +711,6 @@ The data parameters are:
 - `jobKey` - the unique job identifier, as obtained when activating the job
 - `errorCode` - the error code that will be matched with an error catch event
 - `errorMessage` - (optional) an error message that provides additional context
-- `variables` - (optional) JSON document that will instantiate the variables at the local scope of the
-	job's associated task; it must be a JSON object, as variables will be mapped in a
-	key-value fashion. e.g. { "a": 1, "b": 2 } will create two variables, named "a" and
-	"b" respectively, with their associated values. [{ "a": 1, "b": 2 }] would not be a
-	valid argument, as the root of the JSON document is an array and not an object.
 
 ##### Response
 

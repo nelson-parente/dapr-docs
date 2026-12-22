@@ -52,6 +52,8 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | Field              | Required | Binding support |  Details | Example |
 |--------------------|:--------:|------------|-----|---------|
 | `apiKey` | Y | Output | SendGrid API key, this should be considered a secret value | `"apikey"` |
+| `dynamicTemplateId` | N | Output | The ID of the [dynamic template](#dynamic-templates) for the email message | `"d-123456789"` |
+| `dynamicTemplateData` | N | Output | The data for the dynamic template, as a JSON string | `'{"customer":{"name":"John Smith"}}'` |
 | `emailFrom` | N | Output | If set this specifies the 'from' email address of the email message. Only a single email address is allowed. Optional field, see [below](#example-request-payload) | `"me@example.com"` |
 | `emailFromName` | N | Output | If set this specifies the 'from' name of the email message. Optional field, see [below](#example-request-payload) | `"me"` |
 | `emailTo` | N | Output | If set this specifies the 'to' email address of the email message. Only a single email address is allowed. Optional field, see [below](#example-request-payload) | `"me@example.com"` |
@@ -68,7 +70,7 @@ This component supports **output binding** with the following operations:
 
 ## Example request payload
 
-You can specify any of the optional metadata properties on the output binding request too (e.g. `emailFrom`, `emailTo`, `subject`, etc.)
+You can specify any of the optional metadata properties on the output binding request too (e.g. `emailFrom`, `emailTo`, `subject`, etc.) Set `emailFrom`, `emailTo` and `subject` in the component or in the request. If one of them is in neither place, the request fails.
 
 ```json
 {

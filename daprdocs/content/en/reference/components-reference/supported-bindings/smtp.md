@@ -55,15 +55,15 @@ The example configuration shown above, contain a username and password as plain-
 |--------------------|:--------:|------------|-----|---------|
 | `host` | Y | Output |  The host where your SMTP server runs | `"smtphost"` |
 | `port` | Y | Output |  The port your SMTP server listens on | `"9999"` |
-| `user` | Y | Output |  The user to authenticate against the SMTP server | `"user"` |
-| `password` | Y | Output | The password of the user | `"password"` |
+| `user` | N | Output | The user to authenticate against the SMTP server. Required if you set `password` | `"user"` |
+| `password` | N | Output | The password of the user. Required if you set `user` | `"password"` |
 | `skipTLSVerify` | N | Output | If set to true, the SMPT server's TLS certificate will not be verified. Defaults to `"false"` | `"true"`, `"false"` |
 | `emailFrom` | N | Output | If set, this specifies the email address of the sender. See [also](#example-request) | `"me@example.com"` |
 | `emailTo` | N | Output | If set, this specifies the email address of the receiver. See [also](#example-request) | `"me@example.com"` |
 | `emailCc` | N | Output | If set, this specifies the email address to CC in. See [also](#example-request) | `"me@example.com"` |
 | `emailBcc` | N | Output | If set, this specifies email address to BCC in. See [also](#example-request) | `"me@example.com"` |
 | `subject` | N | Output | If set, this specifies the subject of the email message. See [also](#example-request) | `"subject of mail"` |
-| `priority` | N | Output | If set, this specifies the priority (X-Priority) of the email message, from 1 (lowest) to 5 (highest) (default value: 3). See [also](#example-request) | `"1"` |
+| `priority` | N | Output | If set, this specifies the priority (X-Priority) of the email message, from 1 (highest) to 5 (lowest) (default value: 3). See [also](#example-request) | `"1"` |
 
 ## Binding support
 
@@ -94,7 +94,7 @@ Example:
     "emailTo": "dapr-smtp-binding@example.net",
     "emailCC": "cc1@example.net; cc2@example.net",
     "subject": "Email subject",
-    "priority: "1"
+    "priority": "1"
   },
   "data": "Testing Dapr SMTP Binding"
 }

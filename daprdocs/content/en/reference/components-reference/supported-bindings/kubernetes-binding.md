@@ -36,7 +36,7 @@ spec:
 | `namespace` | Y | Input  | The Kubernetes namespace to read events from | `"default"` |
 | `resyncPeriodInSec` | N | Input | The period of time to refresh event list from Kubernetes API server. Defaults to `"10"` | `"15"`
 | `direction` | N | Input | The direction of the binding | `"input"`
-| `kubeconfigPath` | N | Input | The path to the kubeconfig file. If not specified, the binding uses the default in-cluster config value | `"/path/to/kubeconfig"`
+| `kubeconfigPath` | N | Input | The path to the kubeconfig file. Used only when Dapr runs outside a Kubernetes cluster. In a cluster, the binding always uses the in-cluster config. If not specified, the binding uses the `KUBECONFIG` environment variable, then `~/.kube/config` | `"/path/to/kubeconfig"`
 
 ## Binding support
 
@@ -66,12 +66,12 @@ Output received from the binding is of format `bindings.ReadResponse` with the `
      ...
    },
    "newVal": {
-     "metadata": { "creationTimestamp": "null" },
+     "metadata": { "creationTimestamp": null },
      "involvedObject": {},
      "source": {},
-     "firstTimestamp": "null",
-     "lastTimestamp": "null",
-     "eventTime": "null",
+     "firstTimestamp": null,
+     "lastTimestamp": null,
+     "eventTime": null,
      ...
    }
  }

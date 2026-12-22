@@ -38,10 +38,10 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 | Field         | Required | Binding support  | Details | Example |
 |---------------|----------|---------|---------|---------|
-| `endpoint`    | Y | Output | Alicloud OSS endpoint. | https://oss-cn-hangzhou.aliyuncs.com
-| `accessKeyID` | Y | Output | Access key ID credential. |
-| `accessKey`   | Y | Output | Access key credential. |
-| `bucket`      | Y | Output | Name of the storage bucket. |
+| `endpoint`    | Y | Output | Alicloud OSS endpoint. | `"https://oss-cn-hangzhou.aliyuncs.com"` |
+| `accessKeyID` | Y | Output | Access key ID credential. | `"[key-id]"` |
+| `accessKey`   | Y | Output | Access key credential. | `"[access-key]"` |
+| `bucket`      | Y | Output | Name of the storage bucket. | `"[bucket]"` |
 
 ## Binding support
 

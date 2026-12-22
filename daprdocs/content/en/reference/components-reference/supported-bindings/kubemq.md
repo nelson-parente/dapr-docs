@@ -45,6 +45,16 @@ spec:
 
 This component supports both **input and output** binding interfaces.
 
+This component supports **output binding** with the following operations:
+
+- `create`
+
+You can set these optional fields in the request metadata:
+
+- `delaySeconds`: the delay before KubeMQ delivers the message
+- `expirationSeconds`: the time after which the message expires
+- `maxReceiveCount`: the maximum number of times that KubeMQ delivers the message
+- `maxReceiveQueue`: the queue that gets the message after `maxReceiveCount` is reached
 
 ## Create a KubeMQ broker
 

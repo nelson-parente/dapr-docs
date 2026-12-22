@@ -80,6 +80,7 @@ spec:
 | Field | Details                                                        | Required | Example        |
 |-------|----------------------------------------------------------------|----------|----------------|
 | `url`   | The URL of the resource including the Wasm binary to instantiate. The supported schemes include `file://`, `http://`, and `https://`. The path of a `file://` URL is relative to the Dapr process unless it begins with `/`. | true     | `file://hello.wasm`, `https://example.com/hello.wasm` |
+| `strictSandbox`   | Set to `true` to give the Wasm binary a fake clock and a deterministic source of random numbers. Dapr cannot load a binary that uses `wasi-http` in this mode. Defaults to `false`. | false     | `true`, `false` |
 
 ## Binding support
 

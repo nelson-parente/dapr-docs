@@ -32,8 +32,8 @@ spec:
     - name: connectionString
       value: "Endpoint=sb://{EventHubNamespace}.servicebus.windows.net/;SharedAccessKeyName={PolicyName};SharedAccessKey={Key};EntityPath={EventHub}"
     # Use eventHubNamespace when using Microsoft Entra ID
-    - name: eventHubNamespace
-      value: "namespace"
+    # - name: eventHubNamespace
+    #   value: "namespace"
     - name: enableEntityManagement
       value: "false"
     - name: enableInOrderMessageDelivery
@@ -77,7 +77,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `eventHub` | Y* | Input/Output | The name of the Event Hubs hub ("topic"). Required if using Microsoft Entra ID authentication or if the connection string doesn't contain an `EntityPath` value                                                                 | `mytopic` |
 | `connectionString`    | Y*  | Input/Output | Connection string for the Event Hub or the Event Hub namespace.<br>* Mutually exclusive with `eventHubNamespace` field.<br>* Required when not using [Microsoft Entra ID Authentication]({{% ref "authenticating-azure.md" %}}) | `"Endpoint=sb://{EventHubNamespace}.servicebus.windows.net/;SharedAccessKeyName={PolicyName};SharedAccessKey={Key};EntityPath={EventHub}"` or `"Endpoint=sb://{EventHubNamespace}.servicebus.windows.net/;SharedAccessKeyName={PolicyName};SharedAccessKey={Key}"`
 | `eventHubNamespace` | Y* | Input/Output | The Event Hub Namespace name.<br>* Mutually exclusive with `connectionString` field.<br>* Required when using [Microsoft Entra ID Authentication]({{% ref "authenticating-azure.md" %}})                                        | `"namespace"`
-| `enableEntityManagement` | N | Input/Output | Boolean value to allow management of the EventHub namespace and storage account. Default: `false`                                                                                                                               | `"true"`, `"false"`
+| `enableEntityManagement` | N | Input/Output | Boolean value to allow management of the EventHub namespace and storage account. Only available with Microsoft Entra ID authentication. Ignored if you set `connectionString`. Default: `false`                                                                                                                               | `"true"`, `"false"`
 | `enableInOrderMessageDelivery` | N | Input | Boolean value that controls whether messages are processed in order within each partition. This assumes `partitionKey` is set when publishing to preserve ordering for related messages. Default: `false` | `"true"`, `"false"`
 | `maxConcurrentHandlers` | N | Input | Applies only when `enableInOrderMessageDelivery` is `false`. Maximum number of outstanding handler invocations per partition. An invocation is outstanding while it runs before succeeding, and after it succeeds if an earlier invocation on the partition has not succeeded yet. The slot is freed once the invocation and every earlier one have succeeded, whether or not the checkpoint has been written. At the limit, the component stops receiving from the partition until a slot frees up. See [Input binding delivery behavior](#input-binding-delivery-behavior). Must be greater than `0`. Default: `100`. | `"100"`
 | `resourceGroupName` | N | Input/Output | Name of the resource group the Event Hub namespace is part of. Required when entity management is enabled                                                                                                                       | `"test-rg"`
@@ -109,6 +109,11 @@ The Azure Event Hubs pub/sub component supports authentication using all Microso
 This component supports **output binding** with the following operations:
 
 - `create`: publishes a new message to Azure Event Hubs
+
+You can set these optional fields in the `metadata` section of a `create` request:
+
+- `partitionKey`: the partition key of the event
+- `contentType`: the content type of the event
 
 ## Input Binding to Azure IoT Hub Events
 

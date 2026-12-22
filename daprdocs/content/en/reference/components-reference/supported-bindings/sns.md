@@ -27,7 +27,7 @@ spec:
   - name: region
     value: "us-west-2"
   - name: endpoint
-    value: "sns.us-west-2.amazonaws.com"
+    value: "https://sns.us-west-2.amazonaws.com"
   - name: accessKey
     value: "*****************"
   - name: secretKey
@@ -46,9 +46,9 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 |--------------------|:--------:|------------|-----|---------|
 | `topicArn`           | Y        | Output | The SNS topic name                                                    | `"arn:::topicarn"`               |
 | `region`             | Y        | Output | The specific AWS region                                               | `"us-east-1"`                    |
-| `endpoint`           | N        | Output | The specific AWS endpoint                                             | `"sns.us-east-1.amazonaws.com"`  |
-| `accessKey`          | Y        | Output | The AWS Access Key to access this resource                            | `"key"`                          |
-| `secretKey`          | Y        | Output | The AWS Secret Access Key to access this resource                     | `"secretAccessKey"`              |
+| `endpoint`           | N        | Output | The specific AWS endpoint, including the protocol (`https://` or `http://`). Without a protocol all operations fail | `"https://sns.us-east-1.amazonaws.com"`  |
+| `accessKey`          | N        | Output | The AWS Access Key to access this resource. Not required if the credentials come from the environment, for example from an IAM role | `"key"`                          |
+| `secretKey`          | N        | Output | The AWS Secret Access Key to access this resource. Required if you set `accessKey` | `"secretAccessKey"`              |
 | `sessionToken`       | N        | Output | The AWS session token to use                                          | `"sessionToken"`                 |
 
 {{% alert title="Important" color="warning" %}}
@@ -60,6 +60,18 @@ When running the Dapr sidecar (daprd) with your application on EKS (AWS Kubernet
 This component supports **output binding** with the following operations:
 
 - `create`
+
+The `data` field must be a JSON object with the fields `message` and `subject`. If you do not set `subject`, the subject of the message is `<nil>`.
+
+```json
+{
+  "operation": "create",
+  "data": {
+    "message": "Hello from Dapr",
+    "subject": "Greeting"
+  }
+}
+```
 
 ## Related links
 

@@ -57,17 +57,17 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | Field              | Required  | Binding support | Details | Example |
 |--------------------|:--------:|-----------| -----|---------|
 | `topic` | Y | Output | GCP Pub/Sub topic name | `"topic1"` |
-| `subscription` | N | GCP Pub/Sub subscription name | `"name1"` |
-| `type`           | Y | Output | GCP credentials type  | `service_account`
-| `project_id`     | Y | Output | GCP project id| `projectId`
-| `private_key_id` | N | Output | GCP private key id | `"privateKeyId"`
-| `private_key`    | Y | Output | GCP credentials private key. Replace with x509 cert | `12345-12345`
-| `client_email`   | Y | Output | GCP client email  | `"client@email.com"`
-| `client_id`      | N | Output | GCP client id | `0123456789-0123456789`
-| `auth_uri`       | N | Output | Google account OAuth endpoint | `https://accounts.google.com/o/oauth2/auth`
-| `token_uri`      | N | Output | Google account token uri | `https://oauth2.googleapis.com/token`
-| `auth_provider_x509_cert_url` | N | Output |GCP credentials cert url | `https://www.googleapis.com/oauth2/v1/certs`
-| `client_x509_cert_url` | N | Output | GCP credentials project x509 cert url | `https://www.googleapis.com/robot/v1/metadata/x509/<PROJECT_NAME>.iam.gserviceaccount.com`
+| `subscription` | N | Input | GCP Pub/Sub subscription name. Required for the input binding | `"name1"` |
+| `type`           | N | Input/Output | GCP credentials type. Used only with explicit credentials | `service_account`
+| `project_id`     | Y | Input/Output | GCP project id| `projectId`
+| `private_key_id` | N | Input/Output | GCP private key ID. Required for explicit credentials. If this field is empty, Dapr ignores the other credential fields and uses [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials) | `"privateKeyId"`
+| `private_key`    | N | Input/Output | GCP credentials private key, in PEM format. Required for explicit credentials | `"-----BEGIN PRIVATE KEY-----..."`
+| `client_email`   | N | Input/Output | GCP client email. Required for explicit credentials | `"client@email.com"`
+| `client_id`      | N | Input/Output | GCP client id | `0123456789-0123456789`
+| `auth_uri`       | N | Input/Output | Google account OAuth endpoint | `https://accounts.google.com/o/oauth2/auth`
+| `token_uri`      | N | Input/Output | Google account token uri | `https://oauth2.googleapis.com/token`
+| `auth_provider_x509_cert_url` | N | Input/Output |GCP credentials cert url | `https://www.googleapis.com/oauth2/v1/certs`
+| `client_x509_cert_url` | N | Input/Output | GCP credentials project x509 cert url | `https://www.googleapis.com/robot/v1/metadata/x509/<PROJECT_NAME>.iam.gserviceaccount.com`
 | `direction` | N |Input/Output | The direction of the binding. | `"input"`, `"output"`, `"input, output"`
 
 ## Binding support
@@ -76,7 +76,7 @@ This component supports both **input and output** binding interfaces.
 
 This component supports **output binding** with the following operations:
 
-- `create`
+- `create`: publishes a message to the topic. To publish to a topic other than the topic in the component, set `topic` in the request metadata.
 
 ## Related links
 

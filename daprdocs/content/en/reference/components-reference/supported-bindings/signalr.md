@@ -23,7 +23,7 @@ spec:
   metadata:
   - name: connectionString
     value: "Endpoint=https://<your-azure-signalr>.service.signalr.net;AccessKey=<your-access-key>;Version=1.0;"
-  - name: hub  # Optional
+  - name: hub  # Required here or in the request metadata
     value: "<hub name>"
 ```
 
@@ -35,8 +35,8 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 | Field              | Required | Binding support |  Details | Example |
 |--------------------|:--------:|------------|-----|---------|
-| `connectionString` | Y | Output | The Azure SignalR connection string | `"Endpoint=https://<your-azure-signalr>.service.signalr.net;AccessKey=<your-access-key>;Version=1.0;"` |
-| `hub` | N | Output | Defines the hub in which the message will be send. The hub can be dynamically defined as a metadata value when publishing to an output binding (key is "hub") | `"myhub"` |
+| `connectionString` | N | Output | The Azure SignalR connection string. Required if `endpoint` is not set | `"Endpoint=https://<your-azure-signalr>.service.signalr.net;AccessKey=<your-access-key>;Version=1.0;"` |
+| `hub` | N | Output | Defines the hub in which the message will be send. The hub can be dynamically defined as a metadata value when publishing to an output binding (key is "hub"). Required in one of the two places | `"myhub"` |
 | `endpoint` | N | Output | Endpoint of Azure SignalR; required if not included in the `connectionString` or if using Microsoft Entra ID | `"https://<your-azure-signalr>.service.signalr.net"`
 | `accessKey` | N | Output | Access key | `"your-access-key"`
 
@@ -59,7 +59,8 @@ You have two options to authenticate this component with Microsoft Entra ID:
 
 This component supports **output binding** with the following operations:
 
-- `create`
+- `create`: sends a message
+- `clientNegotiate`: returns the `url` and the `accessToken` that a client needs to connect to the hub. The request metadata can include `hub` and `user`.
 
 ## Additional information
 

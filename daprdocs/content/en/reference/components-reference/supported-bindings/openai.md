@@ -37,9 +37,9 @@ The above example uses `apiKey` as  a plain string. It is recommended to use a s
 |--------------------|:--------:|--------|---------|---------|
 | `endpoint` | Y | Output | Azure OpenAI service endpoint URL. | `"https://myopenai.openai.azure.com"` |
 | `apiKey` | Y* | Output | The access key of the Azure OpenAI service. Only required when not using Microsoft Entra ID authentication. | `"1234567890abcdef"` |
-| `azureTenantId` | Y* | Input | The tenant ID of the Azure OpenAI resource. Only required when `apiKey` is not provided.  | `"tenentID"` |
-| `azureClientId` | Y* | Input | The client ID that should be used by the binding to create or update the Azure OpenAI Subscription and to authenticate incoming messages. Only required when `apiKey` is not provided.| `"clientId"` |
-| `azureClientSecret` | Y* | Input | The client secret that should be used by the binding to create or update the Azure OpenAI Subscription and to authenticate incoming messages. Only required when `apiKey` is not provided. | `"clientSecret"` |
+| `azureTenantId` | Y* | Output | The tenant ID of the Azure OpenAI resource. Only required when `apiKey` is not provided.  | `"tenentID"` |
+| `azureClientId` | Y* | Output | The client ID that the binding uses to authenticate to the Azure OpenAI service. Only required when `apiKey` is not provided.| `"clientId"` |
+| `azureClientSecret` | Y* | Output | The client secret that the binding uses to authenticate to the Azure OpenAI service. Only required when `apiKey` is not provided. | `"clientSecret"` |
 
 ### Microsoft Entra ID authentication
 
@@ -49,7 +49,7 @@ The Azure OpenAI binding component supports authentication using all Microsoft E
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
-kind: component
+kind: Component
 metadata:
   name: <NAME>
 spec:
@@ -72,6 +72,8 @@ This component supports **output binding** with the following operations:
 - `completion` : [Completion API](#completion-api)
 - `chat-completion` : [Chat Completion API](#chat-completion-api)
 - `get-embedding` : [Embedding API](#get-embedding-api)
+
+The component rejects a request that has no metadata. Dapr adds tracing metadata to each request while tracing is on. If you turn off tracing (`samplingRate` is `"0"`), add at least one field to the `metadata` of each HTTP request.
 
 ### Completion API
 
@@ -96,8 +98,7 @@ The data parameters are:
 - `temperature` - (optional) defines the sampling temperature between 0 and 2. Higher values like 0.8 make the output more random, while lower values like 0.2 make it more focused and deterministic. Defaults to 1.0 for completion API.
 - `topP` - (optional) defines the sampling temperature. Defaults to 1.0 for completion API.
 - `n` - (optional) defines the number of completions to generate. Defaults to 1 for completion API.
-- `presencePenalty` - (optional) Number between -2.0 and 2.0. Positive values penalize new tokens based on whether they appear in the text so far, increasing the model's likelihood to talk about new topics. Defaults to 0.0 for completion API.
-- `frequencyPenalty` - (optional) Number between -2.0 and 2.0. Positive values penalize new tokens based on their existing frequency in the text so far, decreasing the model's likelihood to repeat the same line verbatim. Defaults to 0.0 for completion API.
+- `stop` - (optional) list of strings. The API stops the generation at the first of these strings.
 
 Read more about the importance and usage of these parameters in the [Azure OpenAI API documentation](https://learn.microsoft.com/azure/ai-services/openai/reference).
 #### Examples
@@ -105,7 +106,7 @@ Read more about the importance and usage of these parameters in the [Azure OpenA
 {{< tabpane text=true >}}
   {{% tab "Linux" %}}
   ```bash
-  curl -d '{ "data": {"deploymentId: "my-model" , "prompt": "A dog is ", "maxTokens":15}, "operation": "completion" }' \
+  curl -d '{ "data": {"deploymentId": "my-model", "prompt": "A dog is ", "maxTokens":15}, "operation": "completion" }' \
         http://localhost:<dapr-port>/v1.0/bindings/<binding-name>
   ```
   {{% /tab %}}
@@ -165,12 +166,11 @@ The data parameters are:
 Each message is of the form:
   - `role` - string that specifies the role of the message. Can be either `user`, `system` or `assistant`.
   - `message` - string that specifies the conversation message for the role.
-- `maxTokens` - (optional) defines the max number of tokens to generate. Defaults to 16 for the chat completion API.
+- `maxTokens` - (optional) defines the max number of tokens to generate. If you do not set it, Dapr does not send a limit.
 - `temperature` - (optional) defines the sampling temperature between 0 and 2. Higher values like 0.8 make the output more random, while lower values like 0.2 make it more focused and deterministic. Defaults to 1.0 for the chat completion API.
 - `topP` - (optional) defines the sampling temperature. Defaults to 1.0 for the chat completion API.
 - `n` - (optional) defines the number of completions to generate. Defaults to 1 for the chat completion API.
-- `presencePenalty` - (optional) Number between -2.0 and 2.0. Positive values penalize new tokens based on whether they appear in the text so far, increasing the model's likelihood to talk about new topics. Defaults to 0.0 for the chat completion API.
-- `frequencyPenalty` - (optional) Number between -2.0 and 2.0. Positive values penalize new tokens based on their existing frequency in the text so far, decreasing the model's likelihood to repeat the same line verbatim. Defaults to 0.0 for the chat completion API.
+- `stop` - (optional) list of strings. The API stops the generation at the first of these strings.
 
 #### Example
 

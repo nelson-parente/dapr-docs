@@ -67,8 +67,8 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 | Field              | Required | Binding support |  Details | Example |
 |--------------------|:--------:|-----------------|----------|---------|
-| `connectionString` | Y | Input/Output | The Service Bus connection string. Required unless using Microsoft Entra ID authentication. | `"Endpoint=sb://************"` |
-| `queueName` | Y | Input/Output | The Service Bus queue name. Queue names are case-insensitive and will always be forced to lowercase. | `"queuename"` |
+| `connectionString` | Y* | Input/Output | The Service Bus connection string. Required unless using Microsoft Entra ID authentication. Must not be set together with `namespaceName`. | `"Endpoint=sb://************"` |
+| `queueName` | Y | Input/Output | The Service Bus queue name. Queue names are case-insensitive. | `"queuename"` |
 | `timeoutInSec` | N | Input/Output | Timeout for all invocations to the Azure Service Bus endpoint, in seconds. *Note that this option impacts network calls and it's unrelated to the TTL applies to messages*. Default: `"60"` | `"60"` |
 | `namespaceName`| N | Input/Output | Parameter to set the address of the Service Bus namespace, as a fully-qualified domain name. Required if using Microsoft Entra ID authentication. | `"namespace.servicebus.windows.net"` |
 | `disableEntityManagement` | N | Input/Output | When set to true, queues and subscriptions do not get created automatically. Default: `"false"` | `"true"`, `"false"`
@@ -78,10 +78,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | `maxDeliveryCount`      | N | Input/Output | Defines the number of attempts the server will make to deliver a message. Used during subscription creation only. Default set by server. | `"10"`
 | `minConnectionRecoveryInSec` | N | Input/Output | Minimum interval (in seconds) to wait before attempting to reconnect to Azure Service Bus in case of a connection failure. Default: `"2"` | `"5"`
 | `maxConnectionRecoveryInSec` | N | Input/Output | Maximum interval (in seconds) to wait before attempting to reconnect to Azure Service Bus in case of a connection failure. After each attempt, the component waits a random number of seconds, increasing every time, between the minimum and the maximum. Default: `"300"` (5 minutes) | `"600"`
-| `maxActiveMessages`     | N  | Defines the maximum number of messages to be processing or in the buffer at once. This should be at least as big as the maximum concurrent handlers. Default: `"1"` | `"1"`
 | `handlerTimeoutInSec`| N | Input |  Timeout for invoking the app's handler. Default: `"0"` (no timeout) | `"30"`
-| `minConnectionRecoveryInSec` | N | Input | Minimum interval (in seconds) to wait before attempting to reconnect to Azure Service Bus in case of a connection failure. Default: `"2"` | `"5"` |
-| `maxConnectionRecoveryInSec` | N | Input | Maximum interval (in seconds) to wait before attempting to reconnect to Azure Service Bus in case of a connection failure. After each attempt, the binding waits a random number of seconds, increasing every time, between the minimum and the maximum. Default: `"300"` (5 minutes) | `"600"` |
 | `lockRenewalInSec`      | N | Input | Defines the frequency at which buffered message locks will be renewed. Default: `"20"`. | `"20"`
 | `maxActiveMessages`     | N | Input | Defines the maximum number of messages to be processing or in the buffer at once. This should be at least as big as the maximum concurrent handlers. Default: `"1"` | `"2000"`
 | `maxConcurrentHandlers` | N | Input | Defines the maximum number of concurrent message handlers; set to `0` for unlimited. Default: `"1"` | `"10"`
@@ -135,42 +132,34 @@ Azure Service Bus messages extend the Dapr message format with additional contex
 
 ### Sending a message with metadata
 
-To set Azure Service Bus metadata when sending a message, set the query parameters on the HTTP request or the gRPC metadata as documented [here]({{% ref "bindings_api.md" %}}).
+To set Azure Service Bus metadata when sending a message, use the `metadata` section in the request body during the binding invocation, as documented [here]({{% ref "bindings_api.md" %}}). The field names are case-sensitive.
 
-- `metadata.MessageId`
-- `metadata.CorrelationId`
-- `metadata.SessionId`
-- `metadata.Label`
-- `metadata.ReplyTo`
-- `metadata.PartitionKey`
-- `metadata.To`
-- `metadata.ContentType`
-- `metadata.ScheduledEnqueueTimeUtc`
-- `metadata.ReplyToSessionId`
+- `MessageId`
+- `CorrelationId`
+- `SessionId`
+- `Label`
+- `ReplyTo`
+- `PartitionKey`
+- `To`
+- `ContentType`
+- `ScheduledEnqueueTimeUtc`
+
+All other fields are added to the `ApplicationProperties` of the Azure Service Bus message.
 
 {{% alert title="Note" color="primary" %}}
-- The `metadata.MessageId` property does not set the `id` property of the cloud event returned by Dapr and should be treated in isolation.
-- The `metadata.ScheduledEnqueueTimeUtc` property supports the [RFC1123](https://www.rfc-editor.org/rfc/rfc1123) and [RFC3339](https://www.rfc-editor.org/rfc/rfc3339) timestamp formats.
+- The `ScheduledEnqueueTimeUtc` field supports the [RFC1123](https://www.rfc-editor.org/rfc/rfc1123) and [RFC3339](https://www.rfc-editor.org/rfc/rfc3339) timestamp formats.
+- If you set both `SessionId` and `PartitionKey`, the two values must be equal.
 {{% /alert %}}
 
 ### Receiving a message with metadata
 
-When Dapr calls your application, it attaches Azure Service Bus message metadata to the request using either HTTP headers or gRPC metadata.
-In addition to the [settable metadata listed above](#sending-a-message-with-metadata), you can also access the following read-only message metadata.
+When Dapr calls your application, it attaches Azure Service Bus message metadata to the request using either HTTP headers or gRPC metadata. The binding sends these fields:
 
-- `metadata.DeliveryCount`
-- `metadata.LockedUntilUtc`
-- `metadata.LockToken`
-- `metadata.EnqueuedTimeUtc`
-- `metadata.SequenceNumber`
+- `id`: the ID of the message
+- `correlationID`: the correlation ID of the message, if it has one
+- `label`: the subject of the message, if it has one
 
-To find out more details on the purpose of any of these metadata properties refer to [the official Azure Service Bus documentation](https://docs.microsoft.com/rest/api/servicebus/message-headers-and-properties#message-headers).
-
-In addition, all entries of `ApplicationProperties` from the original Azure Service Bus message are appended as `metadata.<application property's name>`.
-
-{{% alert title="Note" color="primary" %}}
-All times are populated by the server and are not adjusted for clock skews.
-{{% /alert %}}
+In addition, the binding sends each entry of `ApplicationProperties` from the original Azure Service Bus message that has a string value. The names and values of these entries are URL-encoded.
 
 ## Specifying a TTL per message
 
