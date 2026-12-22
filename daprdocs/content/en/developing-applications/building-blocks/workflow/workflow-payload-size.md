@@ -24,11 +24,15 @@ With the [stateful workflow client]({{% ref "workflow-stateful-client.md" %}}), 
 
 The orchestrator pre-checks the size of each dispatch before it is written to the stream. The size budget is **95% of `--max-body-size`**; the remaining 5% is headroom that covers the engine's `WorkflowStarted` event injection and gRPC framing overhead.
 
+The budget applies to the whole history of one workflow, not to one input or one result. The pre-check adds up the workflow's history, its new events, and its propagated history. The history holds the inputs, outputs, and event payloads of all the steps that ran so far. For example, take the default limit of 16 MiB and a workflow with four activities that each return 4 MiB. No single result is close to the limit, but the workflow stalls on the turn after the fourth result.
+
 When a dispatch would exceed the budget:
 
 - The offending workflow is **stalled**. Its work item is not sent to the SDK and no `ResourceExhausted` is raised on the stream.
 - The stream stays open. Other workflows continue to be dispatched normally.
 - The stall is durable: re-loading or re-dispatching the workflow re-runs the same pre-check, so the workflow remains stalled until the operator takes action.
+- The runtime status of the workflow is `STALLED`. The last event in the workflow history is an `ExecutionStalled` event with the reason `PAYLOAD_SIZE_EXCEEDED` and a description, for example: `Workflow payload size 16778360 bytes exceeds 95% of max gRPC body size 16777216 bytes; increase daprd --max-body-size and restart to resume`.
+- `STALLED` is not a final status. A client call that waits for the workflow to complete keeps waiting until its own timeout, and it gets no stall error. To detect a stall, check the runtime status for `STALLED`.
 
 This is a per-workflow safety mechanism only, not a backpressure or quota feature. The intended response is for the operator to either:
 
@@ -42,7 +46,16 @@ integration are alpha and subject to change. Cross-app use requires compatible, 
 with access to the same referenced objects; other Dapr language SDKs do not presently support data references.
 Offloading does not raise dispatch limits or remove the size of other history events.
 
-The same pre-check applies to activity dispatches; an oversized activity request stalls only that activity, not the parent workflow.
+The same pre-check applies to activity dispatches. An activity request holds the activity input and any propagated history. When it exceeds the budget, the sidecar does not send the activity to the SDK, and the workflow that called the activity stalls with the same `PAYLOAD_SIZE_EXCEEDED` reason.
+
+## Activity results larger than `--max-body-size`
+
+The sidecar also limits the messages that it receives from the SDK to `--max-body-size`. An activity result that is larger than the limit cannot reach the sidecar: the sidecar rejects the call with the gRPC status `RESOURCE_EXHAUSTED`. What happens next depends on the version of the workflow SDK:
+
+- The SDK reports the activity as failed. The workflow can handle this failure like any other activity failure.
+- An SDK version that does not do this can leave the workflow in the `RUNNING` status, with no error for the client. Look for `RESOURCE_EXHAUSTED` or `larger than max` in the application log.
+
+A result that is smaller than the limit but larger than 95% of it reaches the sidecar. The workflow then stalls on its next turn, as described above.
 
 ## Metrics
 
