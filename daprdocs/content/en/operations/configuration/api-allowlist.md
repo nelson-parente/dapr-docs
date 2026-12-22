@@ -19,6 +19,10 @@ If no API allowlist or denylist is specified, the default behavior is to allow a
 - If you've defined both an allowlist and a denylist, the denylist overrides the allowlist for APIs that are defined in both.
 - If neither is defined, all APIs are allowed.
 
+Dapr applies the lists to each protocol separately. For example, an allowlist that contains only `http` entries does not restrict the gRPC APIs. To restrict both protocols, add entries for `http` and for `grpc`.
+
+Each entry applies to one version of an API. To deny an API, add an entry for each version in the [list of Dapr APIs](#list-of-dapr-apis).
+
 For example, the following configuration enables all APIs for both HTTP and gRPC:
 
 ```yaml
@@ -122,16 +126,18 @@ See this list of values corresponding to the different Dapr APIs:
 | [Output Bindings]({{% ref bindings_api.md %}})  | `bindings` (`v1.0`) |`bindings` (`v1`) |
 | Subscribe | n/a | `subscribe` (`v1alpha1`) |
 | [Secrets]({{% ref secrets_api.md %}})| `secrets` (`v1.0`) | `secrets` (`v1`) |
-| [Actors]({{% ref actors_api.md %}}) | `actors`  (`v1.0`) |`actors` (`v1`) |
+| [Actors]({{% ref actors_api.md %}}) | `actors`  (`v1.0`) |`actors` (`v1` and `v1alpha1`) |
 | [Metadata]({{% ref metadata_api.md %}}) | `metadata` (`v1.0`) |`metadata` (`v1`) |
 | [Configuration]({{% ref configuration_api.md %}}) | `configuration` (`v1.0` and `v1.0-alpha1`) | `configuration` (`v1` and `v1alpha1`) |
 | [Distributed Lock]({{% ref distributed_lock_api.md %}}) | `lock` (`v1.0-alpha1`)<br/>`unlock` (`v1.0-alpha1`) | `lock` (`v1alpha1`)<br/>`unlock` (`v1alpha1`) |
 | [Cryptography]({{% ref cryptography_api.md %}}) | `crypto` (`v1.0-alpha1`) | `crypto` (`v1alpha1`) |
-| [Workflow]({{% ref workflow_api.md %}}) | `workflows` (`v1.0`) |`workflows` (`v1`) |
-| [Conversation]({{% ref conversation_api.md %}}) | `conversation` (`v1.0-alpha1`) | `conversation` (`v1alpha1`) |
+| [Workflow]({{% ref workflow_api.md %}}) | `workflows` (`v1.0`, `v1.0-beta1` and `v1.0-alpha1`) |`workflows` (`v1beta1` and `v1alpha1`) |
+| [Jobs]({{% ref jobs_api.md %}}) | `jobs` (`v1.0` and `v1.0-alpha1`) | `jobs` (`v1` and `v1alpha1`) |
+| [Conversation]({{% ref conversation_api.md %}}) | `conversation` (`v1.0-alpha1` and `v1.0-alpha2`) | `conversation` (`v1alpha1` and `v1alpha2`) |
 | [Search]({{% ref search_api.md %}}) | `search` (`v1.0-alpha1`) | `search` (`v1alpha1`) |
 | [Vector]({{% ref vector_api.md %}}) | `vector` (`v1.0-alpha1`) | `vector` (`v1alpha1`) |
-| [Health]({{% ref health_api.md %}}) | `healthz`  (`v1.0`) | n/a |
+| [Binary store]({{% ref binary_store_api.md %}}) | `binarystore` (`v1.0-alpha1`) | `binarystore` (`v1alpha1`) |
+| [Health]({{% ref health_api.md %}}) | Always enabled. The lists do not apply to `healthz`. | n/a |
 | [Shutdown]({{% ref shutdown_api.md %}}) | `shutdown` (`v1.0`) | `shutdown` (`v1`) |
 
 ## Next steps

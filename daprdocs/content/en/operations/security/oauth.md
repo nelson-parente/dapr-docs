@@ -8,7 +8,7 @@ description: "Enable OAuth authorization on application endpoints for your web A
 
 Dapr OAuth 2.0 [middleware]({{% ref "middleware.md" %}}) allows you to enable [OAuth](https://oauth.net/2/) authorization on Dapr endpoints for your web APIs using the [Authorization Code Grant flow](https://tools.ietf.org/html/rfc6749#section-4.1).
 You can also inject authorization tokens into your endpoint APIs which can be used for authorization towards external APIs called by your APIs using the [Client Credentials Grant flow](https://tools.ietf.org/html/rfc6749#section-4.4).
-When the middleware is enabled any method invocation through Dapr needs to be authorized before getting passed to the user code.
+When the middleware is enabled any method invocation through the Dapr HTTP API needs to be authorized before getting passed to the user code. Dapr does not run HTTP middleware for calls to the Dapr gRPC API. To protect the gRPC API, use [API token authentication]({{% ref api-token.md %}}).
 
 The main difference between the two flows is that the `Authorization Code Grant flow` needs user interaction and authorizes a user where the `Client Credentials Grant flow` doesn't need a user interaction and authorizes a service/application.
 
@@ -107,7 +107,7 @@ An OAuth (Client Credentials) middleware is defined by a component:
 apiVersion: dapr.io/v1alpha1
 kind: Component
 metadata:
-  name: myComponent
+  name: mycomponent
 spec:
   type: middleware.http.oauth2clientcredentials
   version: v1
@@ -123,7 +123,7 @@ spec:
   - name: headerName
     value: "<header name under which the secret token is saved>"
   - name: endpointParamsQuery
-    value: "<list of additional key=value settings separated by ampersands or semicolons forwarded to the token issuing service>"
+    value: "<list of additional key=value settings separated by ampersands forwarded to the token issuing service>"
     # authStyle:
     # "0" means to auto-detect which authentication
     # style the provider wants by trying both ways and caching
@@ -153,7 +153,7 @@ metadata:
 spec:
   httpPipeline:
     handlers:
-    - name: myComponent
+    - name: mycomponent
       type: middleware.http.oauth2clientcredentials
 ```
 

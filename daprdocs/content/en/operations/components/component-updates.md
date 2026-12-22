@@ -63,11 +63,15 @@ Only a single actor state store may be configured. Hot loading a second componen
 
 Hot reloading also detects changes to the secrets a component references with `secretKeyRef`, not only changes to the manifest. On each reconcile the sidecar re-resolves the reference and, if the value changed, closes and re-initializes the component with the new value within 60 seconds, without a pod restart. This applies to every secret store. Read [How-To: Reference secrets in components]({{% ref "component-secrets.md#updating-referenced-secrets" %}}) for more details.
 
-### Configurations, Resiliency, WorkflowAccessPolicies, and HTTPEndpoints
+### WorkflowAccessPolicies
 
-The Dapr sidecar also reloads [Configuration]({{% ref "configuration-overview.md" %}}), [Resiliency]({{% ref "resiliency-overview.md" %}}), [WorkflowAccessPolicy]({{% ref "workflow-access-policy.md" %}}), and [HTTPEndpoint]({{% ref "service-invocation-overview.md" %}}) resources.
+The Dapr sidecar also reloads [WorkflowAccessPolicy]({{% ref "workflow-access-policy.md" %}}) resources in-place. A change takes effect without a restart.
 
-Unlike Components and Subscriptions which are reloaded in-place, changes to these resource types trigger an automatic **graceful restart** of the Dapr sidecar process. This ensures that the new configuration is applied cleanly. Unchanged resources are detected and silently ignored, so a restart only occurs when an actual change is detected.
+### Configurations, Resiliency, and HTTPEndpoints
+
+The Dapr sidecar also reloads [Configuration]({{% ref "configuration-overview.md" %}}), [Resiliency]({{% ref "resiliency-overview.md" %}}), and [HTTPEndpoint]({{% ref "service-invocation-overview.md" %}}) resources.
+
+Unlike Components, Subscriptions, and WorkflowAccessPolicies, which are reloaded in-place, changes to these resource types trigger an automatic **graceful restart** of the Dapr sidecar process. This ensures that the new configuration is applied cleanly. Unchanged resources are detected and silently ignored, so a restart only occurs when an actual change is detected.
 
 ## Further reading
 - [Components concept]({{% ref components-concept.md %}})

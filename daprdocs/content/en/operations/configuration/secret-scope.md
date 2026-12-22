@@ -75,7 +75,7 @@ In a Kubernetes cluster, the native Kubernetes secret store is added to your Dap
 2. Apply it to the Kubernetes cluster using the following command:
 
    ```bash
-   kubectl apply -f appconfig.yaml`.
+   kubectl apply -f appconfig.yaml
    ```
 
 For applications that you need to deny access to the Kubernetes secret store, follow [the Kubernetes instructions]({{% ref kubernetes-overview %}}), adding the following annotation to the application pod.

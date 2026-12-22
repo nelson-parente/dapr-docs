@@ -6,21 +6,21 @@ weight: 6000
 description: "Configure a larger HTTP read buffer size"
 ---
 
-Dapr has a default limit of 4KB for the HTTP header read buffer size. If you're sending HTTP headers larger than the default 4KB, you may encounter a `Too big request header` service invocation error. 
+Dapr has a default limit of 4KB for the HTTP header read buffer size. If you're sending HTTP headers larger than the default 4KB, you may encounter a `431 Request Header Fields Too Large` error.
 
 You can increase the HTTP header size by using:
 - The `dapr.io/http-read-buffer-size` annotation, or 
-- The `--dapr-http-read-buffer-size` flag when using the CLI.
+- The `--read-buffer-size` flag when using the CLI.
 
 {{< tabpane text=true >}}
 
 <!--Self-hosted-->
 {{% tab "Self-hosted" %}}
 
-When running in self-hosted mode, use the `--dapr-http-read-buffer-size` flag to configure Dapr to use non-default http header size:
+When running in self-hosted mode, use the `--read-buffer-size` flag to configure Dapr to use non-default http header size:
 
 ```bash
-dapr run --dapr-http-read-buffer-size 16 node app.js
+dapr run --read-buffer-size 16Ki node app.js
 ```
 This tells Dapr to set maximum read buffer size to `16` KB.
 

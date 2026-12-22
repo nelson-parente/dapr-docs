@@ -61,7 +61,7 @@ mTLS is useful in almost all scenarios, but especially for systems subject to re
 
 ## Secure Dapr to Dapr communication
 
-Dapr enables mTLS with no extra code or complex configuration inside your production systems. Equally, Dapr sidecars prevent all IP addresses by default other than `localhost` from calling it, unless explicitly listed.
+Dapr enables mTLS with no extra code or complex configuration inside your production systems. Equally, on Kubernetes, Dapr sidecars prevent all IP addresses by default other than `localhost` from calling the Dapr APIs, unless explicitly listed. In self-hosted mode, you must set this restriction yourself. See [Preventing IP addresses on Dapr](#preventing-ip-addresses-on-dapr).
 
 Dapr includes an "on by default", automatic mTLS that provides in-transit encryption for traffic between Dapr sidecars. To achieve this, Dapr leverages a system service named `Sentry`, which acts as a Certificate Authority (CA)/Identity Provider and signs workload (app) certificate requests originating from the Dapr sidecar.
 
@@ -194,7 +194,9 @@ The diagram below shows how the Sentry system service issues certificates for ap
 
 ### Preventing IP addresses on Dapr
 
-To prevent Dapr sidecars from being called on any IP address (especially in production environments such as Kubernetes), Dapr restricts its listening IP addresses to `localhost`. Use the [dapr-listen-addresses]({{%ref arguments-annotations-overview%}}) setting if you need to enable access from external addresses.
+To prevent Dapr sidecars from being called on any IP address, Dapr on Kubernetes restricts the listening IP addresses of its HTTP and gRPC APIs to `localhost`. Use the [`dapr.io/sidecar-listen-addresses`]({{%ref arguments-annotations-overview%}}) annotation if you need to enable access from external addresses.
+
+In self-hosted mode, the Dapr APIs listen on all IP addresses by default. To restrict them to `localhost`, start the sidecar with `--dapr-listen-addresses 127.0.0.1`.
 
 ## Secure Dapr to application communication
 
@@ -216,13 +218,14 @@ In addition to automatic mTLS between Dapr sidecars, Dapr offers mandatory mTLS 
 - The Dapr control plane system services, namely:
   - The Sentry service (a Certificate Authority)
   - The Placement service (actor placement)
+  - The Scheduler service (jobs, actor reminders, and workflows)
   - The Kubernetes Operator service
 
 When mTLS is enabled, Sentry writes the root and issuer certificates to a Kubernetes secret scoped to the namespace where the control plane is installed. In self-hosted mode, Sentry writes the certificates to a configurable file system path.
 
-In Kubernetes, when Dapr system services start, they automatically mount and use the secret containing the root and issuer certs to secure the gRPC server used by the Dapr sidecar. In self-hosted mode, each system service can be mounted to a filesystem path to get the credentials.
+In Kubernetes, only Sentry uses the secret that contains the root and issuer certificates. The other Dapr system services mount the public root certificate, and get their own certificates from Sentry to secure the gRPC server used by the Dapr sidecar. In self-hosted mode, each system service can be mounted to a filesystem path to get the credentials.
 
-When the Dapr sidecar initializes, it authenticates with the system pods using the mounted leaf certificates and issuer private key. These are mounted as environment variables on the sidecar container.
+When the Dapr sidecar initializes, it gets a workload certificate from Sentry and uses this certificate to authenticate with the other system pods. The sidecar container receives the public root certificate in the `DAPR_TRUST_ANCHORS` environment variable. It does not receive the issuer private key.
 
 ### mTLS to system services in Kubernetes
 
@@ -247,7 +250,7 @@ With Dapr OAuth 2.0 middleware, you can enable OAuth authorization on Dapr endpo
 You can adopt common network security technologies, such as network security groups (NSGs), demilitarized zones (DMZs), and firewalls, to provide layers of protection over your networked resources. For example, unless configured to talk to an external binding target, Dapr sidecars don’t open connections to the internet and most binding implementations only use outbound connections. You can design your firewall rules to allow outbound connections only through designated ports.
 
 ## Run as non-root in Kubernetes
-When running in Kubernetes, Dapr services ensure each process is running as non-root. This is done by checking the UID & GID of the process is `65532`, and fatal erroring if it is not what is expected. If you must run a non-default UID & GID in Kubernetes, set the following env var to skip this check.
+When running in Kubernetes, Dapr services ensure each process is running as non-root. This is done by checking that the UID of the process is not `0` (root), and fatal erroring if it is. If you must run as root in Kubernetes, set the following env var to skip this check.
 ```bash
 DAPR_UNSAFE_SKIP_CONTAINER_UID_GID_CHECK="true"
 ```

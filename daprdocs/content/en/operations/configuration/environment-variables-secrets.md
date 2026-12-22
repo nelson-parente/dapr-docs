@@ -31,9 +31,17 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: nodeapp
+  labels:
+    app: node
 spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: node
   template:
     metadata:
+      labels:
+        app: node
       annotations:
         dapr.io/enabled: "true"
         dapr.io/app-id: "nodeapp"
@@ -53,10 +61,10 @@ The `dapr.io/env-from-secret` annotation with a value of `"AUTH_TOKEN=auth-heade
 ```yaml
 env:
 - name: AUTH_TOKEN
-    valueFrom:
+  valueFrom:
     secretKeyRef:
-        name: auth-headers-secret
-        key: auth-headers-secret
+      name: auth-headers-secret
+      key: auth-headers-secret
 ```
 This requires the secret to have both `name` and `key` fields with the same value, "auth-headers-secret".
 
@@ -82,9 +90,17 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: nodeapp
+  labels:
+    app: node
 spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: node
   template:
     metadata:
+      labels:
+        app: node
       annotations:
         dapr.io/enabled: "true"
         dapr.io/app-id: "nodeapp"
@@ -102,10 +118,10 @@ The `dapr.io/env-from-secret` annotation with a value of `"AUTH_TOKEN=auth-heade
 ```yaml
 env:
 - name: AUTH_TOKEN
-    valueFrom:
+  valueFrom:
     secretKeyRef:
-        name: auth-headers-secret
-        key: auth-header-value
+      name: auth-headers-secret
+      key: auth-header-value
 ```
 
 **Example secret**

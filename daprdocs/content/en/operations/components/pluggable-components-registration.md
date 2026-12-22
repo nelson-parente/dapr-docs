@@ -97,13 +97,13 @@ Dapr 1.9.0 is the minimum version that supports pluggable components. As of vers
 That's it! Now you're able to call the state store APIs via Dapr API. See it in action by running the following. Replace `$PORT` with the Dapr HTTP port:
 
 ```shell
-curl -X POST -H "Content-Type: application/json" -d '[{ "key": "name", "value": "Bruce Wayne", "metadata": {}}]' http://localhost:$PORT/v1.0/state/prod-mystore
+curl -X POST -H "Content-Type: application/json" -d '[{ "key": "name", "value": "Bruce Wayne", "metadata": {}}]' http://localhost:$PORT/v1.0/state/my-production-state-store
 ```
 
 Retrieve the value, replacing `$PORT` with the Dapr HTTP port:
 
 ```shell
-curl http://localhost:$PORT/v1.0/state/prod-mystore/name
+curl http://localhost:$PORT/v1.0/state/my-production-state-store/name
 ```
 
 {{% /tab %}}
@@ -157,7 +157,7 @@ spec:
       containers:
       # Your application's container spec, as usual.
         - name: app
-           image: YOUR_APP_IMAGE:YOUR_APP_IMAGE_VERSION
+          image: YOUR_APP_IMAGE:YOUR_APP_IMAGE_VERSION
 ```
 
 The `dapr.io/inject-pluggable-components` annotation is recommended to be set to "true", indicating Dapr's sidecar injector that this application's pod will have additional containers for pluggable components.
@@ -188,7 +188,7 @@ spec:
       containers:
       ### --------------------- YOUR APPLICATION CONTAINER GOES HERE -----------
         - name: app
-           image: YOUR_APP_IMAGE:YOUR_APP_IMAGE_VERSION
+          image: YOUR_APP_IMAGE:YOUR_APP_IMAGE_VERSION
       ### --------------------- YOUR PLUGGABLE COMPONENT CONTAINER GOES HERE -----------
         - name: component
           image: YOUR_IMAGE_GOES_HERE:YOUR_IMAGE_VERSION
@@ -218,7 +218,7 @@ metadata:
 spec:
   type: your_component_type.your_socket_goes_here
   version: v1
-  metadata:
+  metadata: []
 scopes:
   - backend
 ```

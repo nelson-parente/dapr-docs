@@ -17,7 +17,7 @@ Namespaces can be used to limit component access to particular Dapr instances.
 
 {{% tab "Self-Hosted" %}}
 In self hosted mode, a developer can specify the namespace to a Dapr instance by setting the `NAMESPACE` environment variable.
-If the `NAMESPACE` environment variable is set, Dapr does not load any component that does not specify the same namespace in its metadata.
+If the `NAMESPACE` environment variable is set, Dapr does not load any component that specifies a different namespace in its metadata. Dapr loads a component that does not specify a namespace, whatever the value of `NAMESPACE`.
 
 For example given this component in the `production` namespace
 ```yaml
