@@ -11,9 +11,11 @@ For HTTP calls made to Dapr runtime, when an error is encountered, an error JSON
 ```
 {
     "errorCode": "ERR_STATE_GET",
-    "message": "Requested state key does not exist in state store."
+    "message": "fail to get mykey from state store statestore: <error from the state store>"
 }
 ```
+
+A request for a state key that does not exist is not an error. Dapr returns status `204` and an empty body.
 
 ## Related
 

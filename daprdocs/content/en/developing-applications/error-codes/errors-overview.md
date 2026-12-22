@@ -8,11 +8,11 @@ description: "Overview of Dapr errors"
 
 An error code is a numeric or alphanumeric code that indicates the nature of an error and, when possible, why it occurred. 
 
-Dapr error codes are standardized strings for over 80+ common errors across HTTP and gRPC requests when using the Dapr APIs. These codes are both:
-- Returned in the JSON response body of the request.
-- When enabled, logged in debug-level logs in the runtime.
-  - If you're running in Kubernetes, error codes are logged in the sidecar.
-  - If you're running in self-hosted, you can enable and run debug logs.
+Dapr error codes are standardized strings for over 80+ common errors across HTTP and gRPC requests when using the Dapr APIs. These codes are returned in the JSON response body of an HTTP request, or in the `ErrorInfo` details of a gRPC error.
+
+When debug-level logs are enabled, the runtime also logs the error message, but usually not the error code:
+- If you're running in Kubernetes, error messages are logged in the sidecar.
+- If you're running in self-hosted, you can enable and run debug logs.
 
 ## Error format
 
@@ -35,9 +35,18 @@ An error returned for a state store not found might look like the following:
 
 ```json
 {
-  "error": "Bad Request",
-  "error_msg": "{\"errorCode\":\"ERR_STATE_STORE_NOT_FOUND\",\"message\":\"state store <name> is not found\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"domain\":\"dapr.io\",\"metadata\":{\"appID\":\"nodeapp\"},\"reason\":\"DAPR_STATE_NOT_FOUND\"}]}",
-  "status": 400
+  "errorCode": "ERR_STATE_STORE_NOT_FOUND",
+  "message": "state store <name> is not found",
+  "details": [
+    {
+      "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+      "domain": "dapr.io",
+      "metadata": {
+        "appID": "nodeapp"
+      },
+      "reason": "DAPR_STATE_NOT_FOUND"
+    }
+  ]
 }
 ```
 

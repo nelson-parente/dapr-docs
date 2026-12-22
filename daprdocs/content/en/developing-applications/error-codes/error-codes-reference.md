@@ -23,8 +23,11 @@ An effort is underway to enrich all gRPC error responses according to the [Riche
 | `ERR_ACTOR_REMINDER_DELETE`        |           | Error deleting actor reminder                                           |
 | `ERR_ACTOR_REMINDER_GET`           |           | Error getting actor reminder                                            |
 | `ERR_ACTOR_REMINDER_NON_HOSTED`    |           | Reminder operation on non-hosted actor type                             |
+| `ERR_ACTOR_REMINDER_NOT_FOUND`     |           | Actor reminder not found                                                |
+| `ERR_ACTOR_REMINDER_ALREADY_EXISTS` |           | Actor reminder already exists                                           |
 | `ERR_ACTOR_TYPE_RESERVED`          |           | Actor API call on a Dapr-reserved actor type (`dapr.internal.*`)        |
 | `ERR_ACTOR_TIMER_CREATE`           |           | Error creating actor timer                                              |
+| `ERR_ACTOR_TIMER_DELETE`           |           | Error deleting actor timer                                              |
 | `ERR_ACTOR_TIMER_GET`              |           | Error getting actor timer                                               |
 | `ERR_ACTOR_TIMER_LIST`             |           | Error listing actor timers                                              |
 | `ERR_ACTOR_TIMER_NOT_FOUND`        |           | Actor timer not found                                                   |
@@ -53,10 +56,11 @@ An effort is underway to enrich all gRPC error responses according to the [Riche
 | `ERR_WORKFLOW_COMPONENT_NOT_FOUND` |           | Workflow component not found                                                            |
 | `ERR_WORKFLOW_EVENT_NAME_MISSING`  |           | Missing workflow event name                                                             |
 | `ERR_WORKFLOW_NAME_MISSING`        |           | Workflow name not configured                                                            |
-| `ERR_INSTANCE_ID_INVALID`          |           | Invalid workflow instance ID. (Only alphanumeric and underscore characters are allowed) |
+| `ERR_INSTANCE_ID_INVALID`          |           | Invalid workflow instance ID. (Only alphanumeric, dash and underscore characters are allowed) |
 | `ERR_INSTANCE_ID_NOT_FOUND`        |           | Workflow instance ID not found                                                          |
 | `ERR_INSTANCE_ID_PROVIDED_MISSING` |           | Missing workflow instance ID                                                            |
 | `ERR_INSTANCE_ID_TOO_LONG`         |           | Workflow instance ID too long                                                           |
+| `ERR_WORKFLOW_APP_ID_INVALID`      |           | Invalid workflow app ID. (Only alphanumeric, dash and underscore characters are allowed) |
 
 
 ### State management API
@@ -83,13 +87,15 @@ An ETag mismatch on save or delete returns `ERR_STATE_SAVE` or `ERR_STATE_DELETE
 
 ### Configuration API
 
-| HTTP Code                                | gRPC Code | Description                            |
-| ---------------------------------------- | --------- | -------------------------------------- |
-| `ERR_CONFIGURATION_GET`                  |           | Error getting configuration            |
-| `ERR_CONFIGURATION_STORE_NOT_CONFIGURED` |           | Configuration store not configured     |
-| `ERR_CONFIGURATION_STORE_NOT_FOUND`      |           | Configuration store not found          |
-| `ERR_CONFIGURATION_SUBSCRIBE`            |           | Error subscribing to configuration     |
-| `ERR_CONFIGURATION_UNSUBSCRIBE`          |           | Error unsubscribing from configuration |
+| HTTP Code                                | gRPC Code                                | Description                            |
+| ---------------------------------------- | ---------------------------------------- | -------------------------------------- |
+| `ERR_CONFIGURATION_GET`                  | `ERR_CONFIGURATION_GET`                  | Error getting configuration            |
+| `ERR_CONFIGURATION_STORE_NOT_CONFIGURED` | `ERR_CONFIGURATION_STORE_NOT_CONFIGURED` | Configuration store not configured     |
+| `ERR_CONFIGURATION_STORE_NOT_FOUND`      | `ERR_CONFIGURATION_STORE_NOT_FOUND`      | Configuration store not found          |
+| `ERR_CONFIGURATION_SUBSCRIBE`            | `ERR_CONFIGURATION_SUBSCRIBE`            | Error subscribing to configuration     |
+| `ERR_CONFIGURATION_UNSUBSCRIBE`          |                                          | Error unsubscribing from configuration |
+
+The unsubscribe API does not return `ERR_CONFIGURATION_UNSUBSCRIBE` in its response. Over HTTP, a failed unsubscribe returns status `500` and a body that has only a `message` field. Over gRPC, the call succeeds, and the response has `ok` set to `false` and a `message`. Dapr records the code in the error code metric for the gRPC call only.
 
 
 ### Crypto API
@@ -128,7 +134,7 @@ An ETag mismatch on save or delete returns `ERR_STATE_SAVE` or `ERR_STATE_DELETE
 | `ERR_PUBSUB_EVENTS_SER`       | `DAPR_PUBSUB_MARSHAL_ENVELOPE`         | Error marshalling Cloud Event envelope |
 | `ERR_PUBSUB_EVENTS_SER`       | `DAPR_PUBSUB_MARSHAL_EVENTS`           | Error marshalling events to bytes      |
 | `ERR_PUBSUB_EVENTS_SER`       | `DAPR_PUBSUB_UNMARSHAL_EVENTS`         | Error unmarshalling events             |
-| `ERR_PUBLISH_OUTBOX`          |                                        | Error publishing message to outbox     |
+| `ERR_PUBLISH_OUTBOX`          | `DAPR_PUBSUB_OUTBOX`                   | Error publishing message to outbox     |
 
 
 ### Conversation API
@@ -149,6 +155,8 @@ An ETag mismatch on save or delete returns `ERR_STATE_SAVE` or `ERR_STATE_DELETE
 | `ERR_SEARCH_STORE_NOT_CONFIGURED` | `DAPR_SEARCH_STORE_NOT_CONFIGURED` | No search store is configured  |
 | `ERR_SEARCH_INVALID_REQUEST`      | `DAPR_SEARCH_INVALID_REQUEST`      | Invalid search request         |
 
+Errors from the search store itself, such as a missing index, return the canonical gRPC code name, for example `NOT_FOUND`, as the HTTP error code. See [Search API errors]({{% ref "search_api.md#errors" %}}).
+
 
 ### Vector API
 
@@ -157,6 +165,23 @@ An ETag mismatch on save or delete returns `ERR_STATE_SAVE` or `ERR_STATE_DELETE
 | `ERR_VECTOR_STORE_NOT_FOUND`      | `DAPR_VECTOR_STORE_NOT_FOUND`      | Vector store not found         |
 | `ERR_VECTOR_STORE_NOT_CONFIGURED` | `DAPR_VECTOR_STORE_NOT_CONFIGURED` | No vector store is configured  |
 | `ERR_VECTOR_INVALID_REQUEST`      | `DAPR_VECTOR_INVALID_REQUEST`      | Invalid vector request         |
+
+Errors from the vector store itself, such as a missing collection, return the canonical gRPC code name, for example `NOT_FOUND`, as the HTTP error code. See [Vector API errors]({{% ref "vector_api.md#errors" %}}).
+
+
+### Binary Store API
+
+| HTTP Code                              | gRPC Code | Description                      |
+| -------------------------------------- | --------- | -------------------------------- |
+| `ERR_BINARY_STORE_NOT_FOUND`           |           | Binary store component not found |
+| `ERR_BINARY_STORE_NAME_MISSING`        |           | Binary file name missing         |
+| `ERR_BINARY_STORE_SET`                 |           | Error storing binary file        |
+| `ERR_BINARY_STORE_GET`                 |           | Error retrieving binary file     |
+| `ERR_BINARY_STORE_DELETE`              |           | Error deleting binary file       |
+| `ERR_BINARY_STORE_FILE_NOT_FOUND`      |           | Binary file not found            |
+| `ERR_BINARY_STORE_FILE_ALREADY_EXISTS` |           | Binary file already exists       |
+| `ERR_BINARY_STORE_FILE_TOO_LARGE`      |           | Binary file exceeds maximum size |
+| `ERR_BINARY_STORE_FULL`                |           | Binary store is full             |
 
 
 ### Service Invocation / Direct Messaging API
@@ -168,9 +193,9 @@ An ETag mismatch on save or delete returns `ERR_STATE_SAVE` or `ERR_STATE_DELETE
 
 ### Bindings API
 
-| HTTP Code                   | gRPC Code | Description                   |
-| --------------------------- | --------- | ----------------------------- |
-| `ERR_INVOKE_OUTPUT_BINDING` |           | Error invoking output binding |
+| HTTP Code                   | gRPC Code                   | Description                   |
+| --------------------------- | --------------------------- | ----------------------------- |
+| `ERR_INVOKE_OUTPUT_BINDING` | `ERR_INVOKE_OUTPUT_BINDING` | Error invoking output binding |
 
 
 ### Distributed Lock API
@@ -224,7 +249,7 @@ An ETag mismatch on save or delete returns `ERR_STATE_SAVE` or `ERR_STATE_DELETE
 
 | HTTP Code | gRPC Code | Description   |
 | --------- | --------- | ------------- |
-| `ERROR`   | `ERROR`   | Generic error |
+| `ERROR`   |           | Generic error |
 
 ## Next steps
 

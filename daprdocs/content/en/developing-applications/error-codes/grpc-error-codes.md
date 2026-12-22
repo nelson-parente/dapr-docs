@@ -35,16 +35,6 @@ ERROR:
   Message: input key/keyPrefix 'bad||keyname' can't contain '||'
   Details:
   1)	{
-    	  "@type": "type.googleapis.com/google.rpc.ErrorInfo",
-    	  "domain": "dapr.io",
-    	  "reason": "DAPR_STATE_ILLEGAL_KEY"
-    	}
-  2)	{
-    	  "@type": "type.googleapis.com/google.rpc.ResourceInfo",
-    	  "resourceName": "statestore",
-    	  "resourceType": "state"
-    	}
-  3)	{
     	  "@type": "type.googleapis.com/google.rpc.BadRequest",
     	  "fieldViolations": [
     	    {
@@ -52,6 +42,16 @@ ERROR:
     	      "description": "input key/keyPrefix 'bad||keyname' can't contain '||'"
     	    }
     	  ]
+    	}
+  2)	{
+    	  "@type": "type.googleapis.com/google.rpc.ResourceInfo",
+    	  "resourceName": "statestore",
+    	  "resourceType": "state"
+    	}
+  3)	{
+    	  "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    	  "domain": "dapr.io",
+    	  "reason": "DAPR_STATE_ILLEGAL_KEY"
     	}
 ```
 
@@ -64,10 +64,13 @@ For HTTP clients, Dapr translates the gRPC error model to a similar structure in
     "message": "api error: code = InvalidArgument desc = input key/keyPrefix 'bad||keyname' can't contain '||'",
     "details": [
         {
-            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
-            "domain": "dapr.io",
-            "metadata": null,
-            "reason": "DAPR_STATE_ILLEGAL_KEY"
+            "@type": "type.googleapis.com/google.rpc.BadRequest",
+            "field_violations": [
+                {
+                    "field": "bad||keyname",
+                    "description": "api error: code = InvalidArgument desc = input key/keyPrefix 'bad||keyname' can't contain '||'"
+                }
+            ]
         },
         {
             "@type": "type.googleapis.com/google.rpc.ResourceInfo",
@@ -77,13 +80,10 @@ For HTTP clients, Dapr translates the gRPC error model to a similar structure in
             "resource_type": "state"
         },
         {
-            "@type": "type.googleapis.com/google.rpc.BadRequest",
-            "field_violations": [
-                {
-                    "field": "bad||keyname",
-                    "description": "api error: code = InvalidArgument desc = input key/keyPrefix 'bad||keyname' can't contain '||'"
-                }
-            ]
+            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+            "domain": "dapr.io",
+            "metadata": null,
+            "reason": "DAPR_STATE_ILLEGAL_KEY"
         }
     ]
 }
