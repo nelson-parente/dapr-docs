@@ -33,8 +33,8 @@ The following features are out-of-the-box for [all the supported conversation co
 
 The Conversation API supports two kinds of caching:
 
-- **Prompt caching**: Some LLM providers cache prompt prefixes on their side to speed up and reduce cost of repeated prompts. You enable this per request via the API using the `promptCacheRetention` parameter (for example, `24h` for OpenAI). See the [Conversation API reference]({{% ref conversation_api.md %}}) for request-level options. Support depends on the provider.
-- **Response caching**: Conversation components can cache full LLM responses in the sidecar. When you set the component metadata field `responseCacheTTL` (for example, `10m`), Dapr caches responses keyed by the request (prompt and options). Repeated identical requests are served from the cache without calling the LLM, reducing latency and cost. This cache is in-memory and per sidecar. Configure this in your [conversation component]({{% ref supported-conversation %}}) spec.
+- **Prompt caching**: Some LLM providers cache prompt prefixes on their side to speed up and reduce cost of repeated prompts. You enable this per request via the API using the `promptCacheRetention` parameter (for example, `86400s` for 24 hours with OpenAI). In the HTTP API, set the value in seconds with the suffix `s`. See the [Conversation API reference]({{% ref conversation_api.md %}}) for request-level options. Support depends on the provider.
+- **Response caching**: Conversation components can cache full LLM responses in the sidecar. When you set the component metadata field `responseCacheTTL` (for example, `10m`), Dapr caches responses keyed by the request (prompt and options). Repeated identical requests are served from the cache without calling the LLM, reducing latency and cost. This cache is in-memory and per sidecar. The DeepSeek and Echo components do not support `responseCacheTTL`. Configure this in your [conversation component]({{% ref supported-conversation %}}) spec.
 
 ### Response formatting
 
@@ -57,9 +57,9 @@ The PII scrubber obfuscates the following user information:
 - Social Security number
 - ISBN
 - Media Access Control (MAC) address
-- Secure Hash Algorithm 1 (SHA-1) hex
-- SHA-256 hex
-- MD5 hex
+- ZIP code
+- PO box
+- International Bank Account Number (IBAN)
 
 ### Tool calling support
 

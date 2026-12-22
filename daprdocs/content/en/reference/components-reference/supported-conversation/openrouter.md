@@ -5,6 +5,10 @@ linkTitle: "OpenRouter"
 description: Detailed information on the OpenRouter conversation component
 ---
 
+{{% alert title="Note" color="warning" %}}
+This component is not included in Dapr 1.19 and earlier. If you load it, the Dapr sidecar reports that it cannot find the component. With these versions, you can use the [OpenAI component]({{% ref openai.md %}}) with `endpoint` set to `https://openrouter.ai/api/v1`.
+{{% /alert %}}
+
 ## Component format
 
 A Dapr `conversation.yaml` component file has the following structure:

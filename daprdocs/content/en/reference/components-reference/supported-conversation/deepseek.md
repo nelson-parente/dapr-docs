@@ -32,6 +32,8 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | `key`   | Y | API key for DeepSeek. | `mykey` |
+| `model` | N | The DeepSeek LLM to use. Defaults to `deepseek-chat`. | `deepseek-chat` |
+| `endpoint` | N | Custom endpoint for the API. Defaults to `https://api.deepseek.com`. | `https://api.deepseek.com` |
 | `maxTokens` | N | Default maximum number of tokens the model may generate per request. A request-level `maxTokens` value overrides this default. When unset, no cap is sent and the provider's own default applies. | `2048` |
 
 ## Related links

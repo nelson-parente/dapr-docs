@@ -66,7 +66,9 @@ The following examples use the Dapr SDK client to interact with LLMs.
 {{% tab ".NET" %}}
 
 ```csharp
+#pragma warning disable DAPR_CONVERSATION // The conversation client is experimental
 using Dapr.AI.Conversation;
+using Dapr.AI.Conversation.ConversationRoles;
 using Dapr.AI.Conversation.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -76,18 +78,25 @@ builder.Services.AddDaprConversationClient();
 var app = builder.Build();
 
 var conversationClient = app.Services.GetRequiredService<DaprConversationClient>();
-var response = await conversationClient.ConverseAsync("conversation",
-    new List<DaprConversationInput>
-    {
-        new DaprConversationInput(
-            "Please write a witty haiku about the Dapr distributed programming framework at dapr.io",
-            DaprConversationRole.Generic)
-    });
+var response = await conversationClient.ConverseAsync(
+    [
+        new ConversationInput(new List<IConversationMessage>
+        {
+            new UserMessage
+            {
+                Content = [new MessageContent("Please write a witty haiku about the Dapr distributed programming framework at dapr.io")]
+            }
+        })
+    ],
+    new ConversationOptions("echo"));
 
 Console.WriteLine("conversation output: ");
-foreach (var resp in response.Outputs)
+foreach (var output in response.Outputs)
 {
-    Console.WriteLine($"\t{resp.Result}");
+    foreach (var choice in output.Choices)
+    {
+        Console.WriteLine($"\t{choice.Message.Content}");
+    }
 }
 ```
 
@@ -139,7 +148,7 @@ public class Conversation {
 ```python
 #dependencies
 from dapr.clients import DaprClient
-from dapr.clients.grpc._request import ConversationInput
+from dapr.clients.grpc.conversation import ConversationInput
 
 #code
 with DaprClient() as d:
@@ -147,14 +156,8 @@ with DaprClient() as d:
         ConversationInput(content="Please write a witty haiku about the Dapr distributed programming framework at dapr.io", role='user', scrub_pii=True),
     ]
 
-    metadata = {
-        'model': 'modelname',
-        'key': 'authKey',
-        'responseCacheTTL': '10m',
-    }
-
     response = d.converse_alpha1(
-        name='echo', inputs=inputs, temperature=0.7, context_id='chat-123', metadata=metadata
+        name='echo', inputs=inputs, temperature=0.7, context_id='chat-123'
     )
 
     for output in response.outputs:
@@ -369,7 +372,7 @@ dapr run --app-id=conversation --resources-path ./config --dapr-grpc-port 3500 -
 
 The conversation API supports the following features:
 
-1. **Prompt caching:** Allows developers to cache prompts in Dapr, leading to much faster response times and reducing costs on egress and on inserting the prompt into the LLM provider's cache.
+1. **Response caching:** Allows developers to cache LLM responses in Dapr. Repeated identical requests are served from the cache, which leads to much faster response times and reduces costs on egress and on calls to the LLM provider.
 
 1. **PII scrubbing:** Allows for the obfuscation of data going in and out of the LLM.
 
