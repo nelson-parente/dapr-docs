@@ -162,6 +162,11 @@ spec:
   #   value: true 
 ```
 
+The Redis container that `dapr init` creates has no password, so these files work with it as they are. In self-hosted mode, Dapr cannot resolve the `redisPassword` reference without a secret store. If your Redis store has a password, do one of these for the state store and pub/sub files:
+
+- Put the password in the component file, as in [Hard coded passwords](#hard-coded-passwords-not-recommended).
+- Add a secret store component, and set its name in `auth.secretStore`. See [Referencing secrets in components]({{% ref component-secrets.md %}}).
+
 {{% /tab %}}
 
 {{% tab "Kubernetes" %}}

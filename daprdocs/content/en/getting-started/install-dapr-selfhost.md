@@ -41,10 +41,7 @@ You can also install [Podman](https://podman.io/) in place of Docker. Read more 
 
 {{% tab "Linux/MacOS" %}}
 
-You will need to use `sudo` for this quickstart if:
-
-- You run your Docker commands with `sudo`, or
-- The install path is `/usr/local/bin` (default install path).
+You will need to use `sudo` for this quickstart only if you run your Docker commands with `sudo`.
 
 {{% /tab %}}
 
@@ -76,6 +73,8 @@ If you run your Docker cmds with sudo, you need to use:
 ```bash
 sudo dapr init
 ```
+
+On most Linux systems, `sudo` puts the files in the `.dapr` directory of the `root` user, not in your `$HOME/.dapr`. If so, use `sudo` for the `dapr` commands in the next steps too.
 
 If you are installing on **Mac OS Silicon** with Docker, you may need to perform the following workaround to enable `dapr init` to talk to Docker without using Kubernetes.
 1. Navigate to **Docker Desktop** > **Settings** > **Advanced**.
@@ -127,7 +126,7 @@ docker ps
 
 ### Step 5: Verify components directory has been initialized
 
-On `dapr init`, the CLI also creates a default components folder that contains several YAML files with definitions for a state store, Pub/sub, and Zipkin. The Dapr sidecar will read these components and use:
+On `dapr init`, the CLI also creates a default components folder that contains YAML files with definitions for a state store and Pub/sub, and a `config.yaml` file that sends traces to Zipkin. The Dapr sidecar will read these files and use:
 
 - The Redis container for state management and messaging.
 - The Zipkin container for collecting traces.
@@ -174,7 +173,7 @@ explorer "%USERPROFILE%\.dapr"
 
 ### Slim init
 
-To install the CLI without any default configuration files or Docker containers, use the `--slim` flag. [Learn more about the `init` command and its flags.]({{% ref dapr-init.md %}})
+To initialize Dapr without the default component files or Docker containers, use the `--slim` flag. [Learn more about the `init` command and its flags.]({{% ref dapr-init.md %}})
 
 ```bash
 dapr init --slim
