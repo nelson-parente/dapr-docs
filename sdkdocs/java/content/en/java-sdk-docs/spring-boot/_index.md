@@ -68,15 +68,13 @@ private DaprClient daprClient;
 This will connect to the default Dapr gRPC endpoint `localhost:50001`, requiring you to start Dapr outside of your application. 
 
 {{% alert title="Note" color="primary" %}}
-By default, the following properties are preconfigured for `DaprClient` and `DaprWorkflowClient`:
+By default, `DaprClient` and `DaprWorkflowClient` connect to `http://localhost:3500` and `localhost:50001`. You can set the following properties in your `application.properties` file to suit your environment:
 ```properties
-dapr.client.httpEndpoint=http://localhost
-dapr.client.httpPort=3500
-dapr.client.grpcEndpoint=localhost
-dapr.client.grpcPort=50001
+dapr.client.httpEndpoint=http://localhost:3500
+dapr.client.grpcEndpoint=localhost:50001
 dapr.client.apiToken=<your remote api token>
 ```
-These values are used by default, but you can override them in your `application.properties` file to suit your environment. Please note that both kebab case and camel case are supported.
+Include the port in each endpoint. If you set an endpoint, `dapr.client.httpPort` and `dapr.client.grpcPort` are ignored. To change only the ports of a local sidecar, set `dapr.client.httpPort` and `dapr.client.grpcPort` without the endpoints. Please note that both kebab case and camel case are supported.
 {{% /alert %}}
 
 You can use the `DaprClient` to interact with the Dapr APIs anywhere in your application, for example from inside a REST endpoint: 
@@ -93,7 +91,7 @@ public class DemoRestController {
   }
 }
 
-record Order(String orderId, Integer amount){}
+record Order(@Id String orderId, Integer amount){}
 ```
 
 If you want to avoid managing Dapr outside of your Spring Boot application, you can rely on [Testcontainers](https://testcontainers.com/) to bootstrap Dapr beside your application for development purposes. 
@@ -204,9 +202,15 @@ Because Dapr allow users to interact with different StateStores from the same ap
 
 ```java
 @Configuration
-@EnableConfigurationProperties({DaprStateStoreProperties.class})
+@EnableConfigurationProperties({DaprStateStoreProperties.class, DaprPubSubProperties.class})
 public class ProducerAppConfiguration {
   
+  // Spring Boot 4 configures Jackson 3. Dapr's key-value support needs the Jackson 2 ObjectMapper (com.fasterxml.jackson.databind).
+  @Bean
+  public ObjectMapper mapper() {
+    return new ObjectMapper();
+  }
+
   @Bean
   public KeyValueAdapterResolver keyValueAdapterResolver(DaprClient daprClient, ObjectMapper mapper, DaprStateStoreProperties daprStatestoreProperties) {
     String storeName = daprStatestoreProperties.getName();
@@ -253,7 +257,7 @@ Because with Dapr you can connect to multiple PubSub brokers you need to provide
 @Bean
 public DaprMessagingTemplate<Order> messagingTemplate(DaprClient daprClient,
                                                              DaprPubSubProperties daprPubSubProperties) {
-  return new DaprMessagingTemplate<>(daprClient, daprPubSubProperties.getName());
+  return new DaprMessagingTemplate<>(daprClient, daprPubSubProperties.getName(), daprPubSubProperties.isObservationEnabled());
 }
 ```
 

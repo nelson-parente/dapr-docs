@@ -28,7 +28,7 @@ When these variables are set, the client will automatically use them to connect 
 | Environment Variable | Description | Default |
 |---------------------|-------------|---------|
 | `DAPR_GRPC_ENDPOINT` | The gRPC endpoint for the Dapr sidecar | `localhost:50001` |
-| `DAPR_HTTP_ENDPOINT` | The HTTP endpoint for the Dapr sidecar | `localhost:3500` |
+| `DAPR_HTTP_ENDPOINT` | The HTTP endpoint for the Dapr sidecar. The value must include the scheme. | `http://localhost:3500` |
 | `DAPR_GRPC_PORT` | The gRPC port for the Dapr sidecar (legacy, `DAPR_GRPC_ENDPOINT` takes precedence) | `50001` |
 | `DAPR_HTTP_PORT` | The HTTP port for the Dapr sidecar (legacy, `DAPR_HTTP_ENDPOINT` takes precedence) | `3500` |
 
@@ -126,6 +126,8 @@ All environment variables can be set as system properties using the `-D` flag. H
 | `dapr.grpc.keep.alive.without.calls` | Whether to keep gRPC connection alive without calls | `true` |
 | `dapr.workflows.runtime.app.keep.alive.enabled` | Whether the workflow runtime sends keepalive `Hello` calls to the sidecar | `true` |
 | `dapr.workflows.app.keep.alive.interval.seconds` | Interval between the workflow keepalive `Hello` calls, in seconds | `30` |
+| `dapr.grpc.max.inbound.message.size.bytes` | Maximum inbound message size for gRPC in bytes | `4194304` |
+| `dapr.grpc.max.inbound.metadata.size.bytes` | Maximum inbound metadata size for gRPC in bytes | `8192` |
 | `dapr.http.endpoint` | HTTP endpoint for remote sidecar | `null` |
 | `dapr.api.maxRetries` | Maximum number of retries for API calls | `0` |
 | `dapr.api.timeoutMilliseconds` | Timeout for API calls in milliseconds | `0` |
@@ -146,14 +148,14 @@ Properties are resolved in the following order:
 The SDK checks each source in order. If a value is invalid for the property type (e.g., non-numeric for a numeric property), the SDK will log a warning and try the next source. For example:
 
 ```bash
-# Invalid boolean value - will be ignored
-java -Ddapr.grpc.enable.keep.alive=not-a-boolean -jar myapp.jar
+# Invalid integer value - will be ignored
+java -Ddapr.api.maxRetries=not-a-number -jar myapp.jar
 
-# Valid boolean value - will be used
-export DAPR_GRPC_ENABLE_KEEP_ALIVE=false
+# Valid integer value - will be used
+export DAPR_API_MAX_RETRIES=3
 ```
 
-In this case, the environment variable is used because the system property value is invalid. However, if both values are valid, the system property takes precedence:
+In this case, the environment variable is used because the system property value is invalid. Boolean properties are different: the SDK reads any value other than `true` as `false`, without a warning. However, if both values are valid, the system property takes precedence:
 
 ```bash
 # Valid boolean value - will be used
@@ -181,19 +183,16 @@ DaprClient client = new DaprClientBuilder()
     .build();
 ```
 
-2. Using a Properties instance (useful when you have many properties to set at once):
+2. Using a map of property overrides (useful when you have many properties to set at once):
 ```java
 // Create a map of property overrides
-Map<String, String> overrides = new HashMap<>();
-overrides.put("dapr.grpc.enable.keep.alive", "true");
-overrides.put("dapr.http.client.readTimeoutSeconds", "120");
+Map<Property<?>, String> overrides = new HashMap<>();
+overrides.put(Properties.GRPC_ENABLE_KEEP_ALIVE, "true");
+overrides.put(Properties.HTTP_CLIENT_READ_TIMEOUT_SECONDS, "120");
 
-// Create a Properties instance with overrides
-Properties properties = new Properties(overrides);
-
-// Use these properties when creating a client
+// Use these overrides when creating a client
 DaprClient client = new DaprClientBuilder()
-    .withProperties(properties)
+    .withPropertyOverrides(overrides)
     .build();
 ```
 

@@ -22,7 +22,7 @@ If you haven't already, [try out one of the quickstarts]({{% ref quickstarts %}}
 You can initialize a Dapr client as so:
 
 ```java
-DaprClient client = new DaprClientBuilder().build()
+DaprClient client = new DaprClientBuilder().build();
 ```
 
 This will connect to the default Dapr gRPC endpoint `localhost:50001`. For information about configuring the client using environment variables and system properties, see [Properties]({{% ref properties.md %}}).
@@ -206,6 +206,7 @@ try (DaprClient client = (new DaprClientBuilder()).build()) {
 
 ```java
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.dapr.Rule;
 import io.dapr.Topic;
 import io.dapr.client.domain.BulkSubscribeAppResponse;
 import io.dapr.client.domain.BulkSubscribeAppResponseEntry;
@@ -218,6 +219,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @RestController
 public class SubscriberController {
@@ -240,7 +244,7 @@ public class SubscriberController {
   @Topic(name = "testingtopic", pubsubName = "${myAppProperty:messagebus}",
           rule = @Rule(match = "event.type == 'myevent.v2'", priority = 1))
   @PostMapping(path = "/testingtopicV2")
-  public Mono<Void> handleMessageV2(@RequestBody(required = false) CloudEvent envelope) {
+  public Mono<Void> handleMessageV2(@RequestBody(required = false) CloudEvent<?> cloudEvent) {
     return Mono.fromRunnable(() -> {
       try {
         System.out.println("Subscriber got: " + cloudEvent.getData());
@@ -291,7 +295,7 @@ import io.dapr.client.domain.BulkPublishResponseFailedEntry;
 import java.util.ArrayList;
 import java.util.List;
 class Solution {
-  public void publishMessages() {
+  public void publishMessages() throws Exception {
     try (DaprClient client = (new DaprClientBuilder()).build()) {
       // Create a list of messages to publish
       List<String> messages = new ArrayList<>();
@@ -302,7 +306,7 @@ class Solution {
       }
 
       // Publish list of messages using the bulk publish API
-      BulkPublishResponse<String> res = client.publishEvents(PUBSUB_NAME, TOPIC_NAME, "text/plain", messages).block()
+      BulkPublishResponse<String> res = client.publishEvents(PUBSUB_NAME, TOPIC_NAME, "text/plain", messages).block();
     }
   }
 }
@@ -335,11 +339,12 @@ try (DaprClient client = (new DaprClientBuilder()).build()) {
 import org.springframework.web.bind.annotation.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/")
 public class myClass {
-    private static final Logger log = LoggerFactory.getLogger(myClass);
+    private static final Logger log = LoggerFactory.getLogger(myClass.class);
         @PostMapping(path = "/checkout")
         public Mono<String> getCheckout(@RequestBody(required = false) byte[] body) {
             return Mono.fromRunnable(() ->
@@ -358,6 +363,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.dapr.client.DaprClient;
 import io.dapr.client.DaprClientBuilder;
 import java.util.Map;
+
+ObjectMapper JSON_SERIALIZER = new ObjectMapper();
 
 try (DaprClient client = (new DaprClientBuilder()).build()) {
   Map<String, String> secret = client.getSecret(SECRET_STORE_NAME, secretKey).block();
@@ -420,20 +427,19 @@ registerActorTimer(
 
 ### Get & Subscribe to application configurations
 
-> Note this is a preview API and thus will only be accessible via the DaprPreviewClient interface and not the normal DaprClient interface
-
 ```java
+import io.dapr.client.DaprClient;
 import io.dapr.client.DaprClientBuilder;
-import io.dapr.client.DaprPreviewClient;
 import io.dapr.client.domain.ConfigurationItem;
-import io.dapr.client.domain.GetConfigurationRequest;
-import io.dapr.client.domain.SubscribeConfigurationRequest;
+import io.dapr.client.domain.SubscribeConfigurationResponse;
+import io.dapr.client.domain.UnsubscribeConfigurationResponse;
+import java.util.Map;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-try (DaprPreviewClient client = (new DaprClientBuilder()).buildPreviewClient()) {
+try (DaprClient client = (new DaprClientBuilder()).build()) {
   // Get configuration for a single key
-  Mono<ConfigurationItem> item = client.getConfiguration(CONFIG_STORE_NAME, CONFIG_KEY).block();
+  ConfigurationItem item = client.getConfiguration(CONFIG_STORE_NAME, CONFIG_KEY).block();
 
   // Get configurations for multiple keys
   Mono<Map<String, ConfigurationItem>> items =
@@ -441,10 +447,10 @@ try (DaprPreviewClient client = (new DaprClientBuilder()).buildPreviewClient()) 
 
   // Subscribe to configuration changes
   Flux<SubscribeConfigurationResponse> outFlux = client.subscribeConfiguration(CONFIG_STORE_NAME, CONFIG_KEY_1, CONFIG_KEY_2);
-  outFlux.subscribe(configItems -> configItems.forEach(...));
+  outFlux.subscribe(response -> response.getItems().forEach((key, value) -> System.out.println(key + ": " + value.getValue())));
 
   // Unsubscribe from configuration changes
-  Mono<UnsubscribeConfigurationResponse> unsubscribe = client.unsubscribeConfiguration(SUBSCRIPTION_ID, CONFIG_STORE_NAME)
+  Mono<UnsubscribeConfigurationResponse> unsubscribe = client.unsubscribeConfiguration(SUBSCRIPTION_ID, CONFIG_STORE_NAME);
 }
 ```
 
@@ -462,9 +468,16 @@ import io.dapr.client.DaprPreviewClient;
 import io.dapr.client.domain.QueryStateItem;
 import io.dapr.client.domain.QueryStateRequest;
 import io.dapr.client.domain.QueryStateResponse;
+import io.dapr.client.domain.SaveStateRequest;
+import io.dapr.client.domain.State;
 import io.dapr.client.domain.query.Query;
 import io.dapr.client.domain.query.Sorting;
 import io.dapr.client.domain.query.filters.EqFilter;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+DaprClientBuilder builder = new DaprClientBuilder();
 
 try (DaprClient client = builder.build(); DaprPreviewClient previewClient = builder.buildPreviewClient()) {
         String searchVal = args.length == 0 ? "searchValue" : args[0];
@@ -504,11 +517,11 @@ try (DaprClient client = builder.build(); DaprPreviewClient previewClient = buil
         Query query = new Query()
           .setFilter(new EqFilter<>("propertyType", "apartment"))
           .setSort(Arrays.asList(new Sorting("id", Sorting.Order.DESC)));
-        QueryStateRequest request = new QueryStateRequest(STATE_STORE_NAME)
+        QueryStateRequest queryRequest = new QueryStateRequest(STATE_STORE_NAME)
           .setQuery(query);
 
         // Use preview client to call query state API
-        QueryStateResponse<MyData> result = previewClient.queryState(request, MyData.class).block();
+        QueryStateResponse<Listing> result = previewClient.queryState(queryRequest, Listing.class).block();
         
         // View Query state response 
         System.out.println("Found " + result.getResults().size() + " items.");
@@ -833,12 +846,10 @@ public class SubscriberController {
   @PostMapping(path = "/endpoint")
   public Mono<Void> handleRequest(
       @RequestBody(required = false) byte[] body,
-      @RequestHeader Map<String, String> headers) {
+      // Header names are not case-sensitive here. A `Map<String, String>` of headers is case-sensitive.
+      @RequestHeader(name = "dapr-api-token", required = false) String apiToken) {
     return Mono.fromRunnable(() -> {
       try {
-        // Extract the token from headers
-        String apiToken = headers.get("dapr-api-token");
-        
         // Validate token accordingly
         
         // Process the request

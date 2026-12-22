@@ -9,7 +9,7 @@ description: How to get up and running with Conversation AI using the Dapr Java 
 As part of this demonstration, we will look at how to use the Conversation API to converse with a Large Language Model (LLM). The API
 will return the response from the LLM for the given prompt. With the [provided conversation ai example](https://github.com/dapr/java-sdk/tree/master/examples/src/main/java/io/dapr/examples/conversation), you will:
 
-- You will provide a prompt using the [Conversation AI example](https://github.com/dapr/java-sdk/blob/master/examples/src/main/java/io/dapr/examples/conversation/DemoConversationAI.java)
+- You will provide a prompt using the [Conversation AI example](https://github.com/dapr/java-sdk/blob/master/examples/src/main/java/io/dapr/examples/conversation/UserMessageDemo.java)
 - Filter out Personally identifiable information (PII).
 
 This example uses the default configuration from `dapr init` in [self-hosted mode](https://github.com/dapr/cli#install-dapr-on-your-local-machine-self-hosted).
@@ -47,17 +47,17 @@ cd examples
 Run the Dapr sidecar.
 
 ```sh
-dapr run --app-id conversationapp --dapr-grpc-port 51439 --dapr-http-port 3500 --app-port 8080
+dapr run --app-id conversationapp --resources-path ./components/conversation --dapr-grpc-port 50001 --dapr-http-port 3500
 ```
 
-> Now, Dapr is listening for HTTP requests at `http://localhost:3500` and gRPC requests at `http://localhost:51439`.
+> Now, Dapr is listening for HTTP requests at `http://localhost:3500` and gRPC requests at `http://localhost:50001`.
 
 ## Send a prompt with Personally identifiable information (PII) to the Conversation AI API
 
-In the `DemoConversationAI` there are steps to send a prompt using the `converse` method under the `DaprPreviewClient`.
+In the `UserMessageDemo` there are steps to send a prompt using the `converseAlpha2` method under the `DaprPreviewClient`.
 
 ```java
-public class DemoConversationAI {
+public class UserMessageDemo {
   /**
    * The main method to start the client.
    *
@@ -67,16 +67,21 @@ public class DemoConversationAI {
     try (DaprPreviewClient client = new DaprClientBuilder().buildPreviewClient()) {
       System.out.println("Sending the following input to LLM: Hello How are you? This is the my number 672-123-4567");
 
-      ConversationInput daprConversationInput = new ConversationInput("Hello How are you? "
-              + "This is the my number 672-123-4567");
+      // Create user message with content
+      UserMessage userMessage = new UserMessage(List.of(new ConversationMessageContent("Hello How are you? "
+              + "This is the my number 672-123-4567")));
+
+      // Create conversation input with the user message
+      ConversationInputAlpha2 daprConversationInput = new ConversationInputAlpha2(List.of(userMessage));
 
       // Component name is the name provided in the metadata block of the conversation.yaml file.
-      Mono<ConversationResponse> responseMono = client.converse(new ConversationRequest("echo",
+      Mono<ConversationResponseAlpha2> responseMono = client.converseAlpha2(new ConversationRequestAlpha2("echo",
               List.of(daprConversationInput))
               .setContextId("contextId")
               .setScrubPii(true).setTemperature(1.1d));
-      ConversationResponse response = responseMono.block();
-      System.out.printf("Conversation output: %s", response.getConversationOutputs().get(0).getResult());
+      ConversationResponseAlpha2 response = responseMono.block();
+      ConversationResultChoices choice = response.getOutputs().get(0).getChoices().get(0);
+      System.out.printf("Conversation output: %s", choice.getMessage().getContent());
     } catch (Exception e) {
       throw new RuntimeException(e);
     }
@@ -84,15 +89,15 @@ public class DemoConversationAI {
 }
 ```
 
-Run the `DemoConversationAI` with the following command.
+Run the `UserMessageDemo` with the following command.
 
 ```sh
-java -jar target/dapr-java-sdk-examples-exec.jar io.dapr.examples.conversation.DemoConversationAI
+java -jar target/dapr-java-sdk-examples-exec.jar io.dapr.examples.conversation.UserMessageDemo
 ```
 
 ### Sample output
 ```
-== APP == Conversation output: Hello How are you? This is the my number <ISBN>
+Conversation output: Hello How are you? This is the my number <ISBN>
 ```
 
 As shown in the output, the number sent to the API is obfuscated and returned in the form of <ISBN>.

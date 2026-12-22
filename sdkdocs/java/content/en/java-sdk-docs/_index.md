@@ -23,7 +23,7 @@ Dapr offers a variety of packages to help with the development of Java applicati
     - [OpenJDK](https://openjdk.org/)
 - Install one of the following build tools for Java:
     - [Maven 3.x](https://maven.apache.org/install.html)
-    - [Gradle 6.x](https://gradle.org/install/)
+    - [Gradle 7.3 or later](https://gradle.org/install/)
 
 ## Import Dapr's Java SDK
 
@@ -41,7 +41,7 @@ For a Maven project, add the following to your `pom.xml` file:
   ...
   <dependencies>
     ...
-    <!-- Dapr's core SDK with all features, except Actors. -->
+    <!-- Dapr's core SDK with all features, except Actors and Workflows. -->
     <dependency>
       <groupId>io.dapr</groupId>
       <artifactId>dapr-sdk</artifactId>
@@ -51,6 +51,12 @@ For a Maven project, add the following to your `pom.xml` file:
     <dependency>
       <groupId>io.dapr</groupId>
       <artifactId>dapr-sdk-actors</artifactId>
+      <version>1.19.0</version>
+    </dependency>
+    <!-- Dapr's SDK for Workflows (optional). -->
+    <dependency>
+      <groupId>io.dapr</groupId>
+      <artifactId>dapr-sdk-workflows</artifactId>
       <version>1.19.0</version>
     </dependency>
     <!-- Dapr's SDK integration with SpringBoot (optional). -->
@@ -74,12 +80,14 @@ For a Gradle project, add the following to your `build.gradle` file:
 ```java
 dependencies {
 ...
-    // Dapr's core SDK with all features, except Actors.
-    compile('io.dapr:dapr-sdk:1.19.0')
+    // Dapr's core SDK with all features, except Actors and Workflows.
+    implementation('io.dapr:dapr-sdk:1.19.0')
     // Dapr's SDK for Actors (optional).
-    compile('io.dapr:dapr-sdk-actors:1.19.0')
+    implementation('io.dapr:dapr-sdk-actors:1.19.0')
+    // Dapr's SDK for Workflows (optional).
+    implementation('io.dapr:dapr-sdk-workflows:1.19.0')
     // Dapr's SDK integration with SpringBoot (optional).
-    compile('io.dapr:dapr-sdk-springboot:1.19.0')
+    implementation('io.dapr:dapr-sdk-springboot:1.19.0')
 }
 ```
 

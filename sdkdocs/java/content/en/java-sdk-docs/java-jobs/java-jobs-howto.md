@@ -54,7 +54,7 @@ dapr run --app-id jobsapp --dapr-grpc-port 51439 --dapr-http-port 3500 --app-por
 
 ## Schedule and Get a job
 
-In the `DemoJobsClient` there are steps to schedule a job. Calling `scheduleJob` using the `DaprPreviewClient`
+In the `DemoJobsClient` there are steps to schedule a job. Calling `scheduleJob` using the `DaprClient`
 will schedule a job with the Dapr Runtime. 
 
 ```java
@@ -64,7 +64,13 @@ public class DemoJobsClient {
    * The main method of this app to schedule and get jobs.
    */
   public static void main(String[] args) throws Exception {
-    try (DaprPreviewClient client = new DaprClientBuilder().withPropertyOverrides(overrides).buildPreviewClient()) {
+    // Use the ports from the `dapr run` command.
+    Map<Property<?>, String> overrides = Map.of(
+        Properties.HTTP_PORT, "3500",
+        Properties.GRPC_PORT, "51439"
+    );
+
+    try (DaprClient client = new DaprClientBuilder().withPropertyOverrides(overrides).build()) {
 
       // Schedule a job.
       System.out.println("**** Scheduling a Job with name dapr-jobs-1 *****");
@@ -80,7 +86,7 @@ public class DemoJobsClient {
 
 Call `getJob` to retrieve the job details that were previously created and scheduled.
 ```
-client.getJob(new GetJobRequest("dapr-job-1")).block()
+client.getJob(new GetJobRequest("dapr-job-1")).block();
 ```
 
 Run the `DemoJobsClient` with the following command.
@@ -149,7 +155,13 @@ public class DemoJobsClient {
    * The main method of this app deletes a job that was previously scheduled.
    */
   public static void main(String[] args) throws Exception {
-    try (DaprPreviewClient client = new DaprClientBuilder().buildPreviewClient()) {
+    // Use the ports from the `dapr run` command.
+    Map<Property<?>, String> overrides = Map.of(
+        Properties.HTTP_PORT, "3500",
+        Properties.GRPC_PORT, "51439"
+    );
+
+    try (DaprClient client = new DaprClientBuilder().withPropertyOverrides(overrides).build()) {
 
       // Delete a job.
       System.out.println("**** Delete a Job with name dapr-jobs-1 *****");
