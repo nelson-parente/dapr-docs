@@ -46,10 +46,21 @@ If the optional `archive` metadata is set to `true`, on each state change, the R
 |--------------------|:--------:|---------|---------|
 | address            | Y        | The address for RethinkDB server | `"127.0.0.1:28015"`, `"rethinkdb.default.svc.cluster.local:28015"`
 | database           | Y        | The database to use. Alpha-numerics only | `"dapr"`
-| table              | N        | The table name to use | `"table"`
+| table              | N        | The table name to use. Defaults to `"daprstate"` | `"table"`
 | username           | N        | The username to connect with | `"user"`
 | password           | N        | The password to connect with | `"password"`
 | archive            | N        | Whether or not to archive the table | `"true"`, `"false"`
+| addresses          | N        | Comma-separated list of RethinkDB servers in a cluster | `"rethinkdb-0:28015,rethinkdb-1:28015"`
+| enableTLS          | N        | Set to `"true"` to connect with TLS. `clientCert` and `clientKey` are then required. Defaults to `"false"` | `"true"`, `"false"`
+| clientCert         | N        | PEM-encoded client certificate. Required when `enableTLS` is `"true"` | `"-----BEGIN CERTIFICATE-----\n..."`
+| clientKey          | N        | PEM-encoded client private key. Required when `enableTLS` is `"true"` | `"-----BEGIN PRIVATE KEY-----\n..."`
+| timeout            | N        | Connection timeout, as a [Go duration](https://pkg.go.dev/time#ParseDuration) | `"10s"`
+| readTimeout        | N        | Read timeout, as a Go duration | `"10s"`
+| writeTimeout       | N        | Write timeout, as a Go duration | `"10s"`
+| initialCap         | N        | Initial size of the connection pool | `"5"`
+| maxOpen            | N        | Maximum number of open connections in the pool | `"10"`
+| numRetries         | N        | Number of times to retry a query after a connection error | `"3"`
+| discoverHosts      | N        | Whether to discover the other hosts in the cluster. Defaults to `"false"` | `"true"`, `"false"`
 
 ## Setup RethinkDB
 

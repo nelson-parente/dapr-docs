@@ -41,7 +41,7 @@ spec:
   - name: nearCacheUnits
     value: <REPLACE-WITH-NEAR-CACHE-UNITS> # Optional
   - name: nearCacheMemory
-    value: <REPLACE-WITH-NEAR-CACHE-MEMORY> # Optional
+    value: <REPLACE-WITH-NEAR-CACHE-MEMORY> # Optional. Do not set it together with nearCacheUnits
 ```
 
 {{% alert title="Warning" color="warning" %}}
@@ -54,12 +54,12 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 |--------------------|:--------:|---------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------|
 | serverAddress      |    Y     | Comma delimited endpoints                                                                                                                   | `"my-cluster-grpc:1408"`                      |
 | tlsEnabled         |    N     | Indicates if TLS should be enabled. Defaults to false                                                                                       | `"true"`                                      |
-| tlsClientCertPath  |    N     | Client certificate path for Coherence. Defaults to "". Can be `secretKeyRef` to use a [secret reference]({{< ref component-secrets.md >}}). | `"-----BEGIN CERTIFICATE-----\nMIIC9TCCA..."` |
-| tlsClientKey       |    N     | Client key for Coherence. Defaults to "". Can be `secretKeyRef` to use a [secret reference]({{< ref component-secrets.md >}}).              | `"-----BEGIN CERTIFICATE-----\nMIIC9TCCA..."` |
-| tlsCertsPath       |    N     | Additional certificates for Coherence. Defaults to "". Can be `secretKeyRef` to use a [secret reference]({{< ref component-secrets.md >}}). | `"-----BEGIN CERTIFICATE-----\nMIIC9TCCA..."` |
+| tlsClientCertPath  |    N     | Path to the client certificate file. Required when `tlsEnabled` is `true`. Defaults to "". Can be `secretKeyRef` to use a [secret reference]({{< ref component-secrets.md >}}). | `"/certs/client.crt"` |
+| tlsClientKey       |    N     | Path to the client key file. Required when `tlsEnabled` is `true`. Defaults to "". Can be `secretKeyRef` to use a [secret reference]({{< ref component-secrets.md >}}). | `"/certs/client.key"` |
+| tlsCertsPath       |    N     | Path to the file with the CA certificates for Coherence. Defaults to "". Can be `secretKeyRef` to use a [secret reference]({{< ref component-secrets.md >}}). | `"/certs/ca.crt"` |
 | ignoreInvalidCerts |    N     | Indicates if to ignore self-signed certificates for testing only, not to be used in production. Defaults to false                           | `"false"`                                     |
 | scopeName          |    N     | A scope name to use for the internal cache. Defaults to ""                                                                                  | `"my-scope"`                                  |
-| requestTimeout     |    N     | ATimeout for calls to the cluster Defaults to "30s"                                                                                         | `"15s"`                                       |
+| requestTimeout     |    N     | Timeout for calls to the cluster. Defaults to "30s"                                                                                         | `"15s"`                                       |
 | nearCacheTTL       |    N     | If non-zero a near cache is used and the TTL of the near cache is this value. Defaults to 0s                                                | `"60s"`                                       |
 | nearCacheUnits     |    N     | If non-zero a near cache is used and the maximum size of the near cache is this value in units. Defaults to 0                               | `"1000"`                                      |
 | nearCacheMemory    |    N     | If non-zero a near cache is used and the maximum size of the near cache is this value in bytes. Defaults to 0                               | `"4096"`                                      |
@@ -146,7 +146,7 @@ my-cluster-wka          ClusterIP   None           <none>        7/TCP,7575/TCP,
 
 For example, if installing using the example above, the Coherence host address would be:
 
-`my-cluster-grpc`
+`my-cluster-grpc:1408`
 {{% /tab %}}
 
 {{< /tabpane >}}

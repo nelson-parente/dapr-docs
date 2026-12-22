@@ -24,9 +24,9 @@ spec:
   - name: project_id
     value: <REPLACE-WITH-PROJECT-ID> # Required.
   - name: type 
-    value: <REPLACE-WITH-CREDENTIALS-TYPE> # Required.
+    value: <REPLACE-WITH-CREDENTIALS-TYPE> # Optional, but Required if `private_key_id` is specified.
   - name: endpoint # Optional. 
-    value: "http://localhost:8432"
+    value: "localhost:8432"
   - name: private_key_id
     value: <REPLACE-WITH-PRIVATE-KEY-ID> # Optional.
   - name: private_key
@@ -58,7 +58,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | project_id         | Y        | The ID of the GCP project to use | `"project-id"`
-| type                 | Y      | The credentials type | `"service_account"`
+| type                 | N      | The credentials type. Required if `private_key_id` is specified | `"service_account"`
 | endpoint       | N  | GCP endpoint for the component to use. Only used for local development with (for example) [GCP Datastore Emulator](https://cloud.google.com/datastore/docs/tools/datastore-emulator). The `endpoint` is unnecessary when running against the GCP production API. | `"localhost:8432"`
 | private_key_id     | N        | The ID of the prvate key to use  | `"private-key-id"`
 | privateKey         | N |  If using explicit credentials, this field should contain the `private_key` field from the service account json | `-----BEGIN PRIVATE KEY-----MIIBVgIBADANBgkqhkiG9w0B`

@@ -34,8 +34,6 @@ spec:
     value: "myTOKEN" # Optional
   - name: ttlAttributeName
     value: "expiresAt" # Optional
-  - name: ttlInSeconds
-    value: <int> # Optional
   - name: partitionKey
     value: "ContractID" # Optional
   # Uncomment this if you wish to use AWS DynamoDB as a state store for actors (optional)
@@ -56,13 +54,12 @@ In order to use DynamoDB as a Dapr state store, the table must have a primary ke
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | table              | Y  | name of the DynamoDB table to use  | `"Contracts"`
-| accessKey          | N  | ID of the AWS account with appropriate permissions to SNS and SQS. Can be `secretKeyRef` to use a secret reference  | `"AKIAIOSFODNN7EXAMPLE"`
+| accessKey          | N  | ID of the AWS account with appropriate permissions to DynamoDB. Can be `secretKeyRef` to use a secret reference  | `"AKIAIOSFODNN7EXAMPLE"`
 | secretKey          | N  | Secret for the AWS user. Can be `secretKeyRef` to use a secret reference   |`"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"`
 | region             | N  | The AWS region to the instance. See this page for valid regions: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.RegionsAndAvailabilityZones.html. Ensure that DynamoDB are available in that region.| `"us-east-1"`
 | endpoint          | N  |AWS endpoint for the component to use. Only used for local development. The `endpoint` is unncessary when running against production AWS   | `"http://localhost:4566"`
 | sessionToken      | N  |AWS session token to use.  A session token is only required if you are using temporary security credentials. | `"TOKEN"`
 | ttlAttributeName  | N  |The table attribute name which should be used for TTL. | `"expiresAt"`
-| ttlInSeconds       | N         | Allows specifying a Time-to-live (TTL) in seconds that will be applied to every state store request unless TTL is explicitly defined via the [request metadata]({{% ref "state-store-ttl.md" %}}). If set to zero or less, no default TTL is applied, and items will only expire if a TTL is explicitly provided in the request metadata with if ttlAttributeName is set. | `600`
 | partitionKey      | N  |The table primary key or partition key attribute name. This field is used to replace the default primary key attribute name `"key"`. See the section [Partition Keys]({{% ref "setup-dynamodb.md#partition-keys" %}}).  | `"ContractID"`
 | actorStateStore      | N  | Consider this state store for actors. Defaults to "false" | `"true"`, `"false"`
 
@@ -78,6 +75,7 @@ See [Authenticating to AWS]({{% ref authenticating-aws.md %}}) for information a
 
 In order to use DynamoDB TTL feature, you must enable TTL on your table and define the attribute name.
 The attribute name must be defined in the `ttlAttributeName` field.
+Then set `ttlInSeconds` in the [request metadata]({{% ref "state-store-ttl.md" %}}) of each item that must expire. The component has no default TTL.
 See official [AWS docs](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html).
 
 ## Partition Keys
@@ -132,7 +130,7 @@ with `ContractID` as the Partition/Primary Key sent to DynamoDB:
 $ dapr run --app-id contractsprocessing --app-port ...
 
 $ curl -X POST http://localhost:3500/v1.0/state/<store_name> \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "A12345",

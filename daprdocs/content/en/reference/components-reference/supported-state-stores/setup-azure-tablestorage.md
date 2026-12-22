@@ -39,7 +39,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | `accountName`        | Y        | The storage account name | `"mystorageaccount"`.
-| `accountKey`         | Y        | Primary or secondary storage key | `"key"`
+| `accountKey`         | Y (unless using Microsoft Entra ID) | Primary or secondary storage key | `"key"`
 | `tableName`          | Y        | The name of the table to be used for Dapr state. The table will be created for you if it doesn't exist  | `"table"`
 | `cosmosDbMode`       | N        | If enabled, connects to Cosmos DB Table API instead of Azure Tables (Storage Accounts). Defaults to `false`. | `"false"`
 | `serviceURL`         | N        | The full storage service endpoint URL. Useful for Azure environments other than public cloud. | `"https://mystorageaccount.table.core.windows.net/"`
@@ -47,7 +47,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 ### Microsoft Entra ID authentication
 
-The Azure Cosmos DB state store component supports authentication using all Microsoft Entra ID mechanisms. For further information and the relevant component metadata fields to provide depending on the choice of Microsoft Entra ID authentication mechanism, see the [docs for authenticating to Azure]({{% ref authenticating-azure.md %}}).
+The Azure Table Storage state store component supports authentication using all Microsoft Entra ID mechanisms. For further information and the relevant component metadata fields to provide depending on the choice of Microsoft Entra ID authentication mechanism, see the [docs for authenticating to Azure]({{% ref authenticating-azure.md %}}).
 
 You can read additional information for setting up Cosmos DB with Microsoft Entra ID authentication in the [section below](#setting-up-cosmos-db-for-authenticating-with-azure-ad).
 
@@ -73,7 +73,7 @@ In order to setup Azure Cosmos DB Table API as a state store, you will need the 
 - **AccountName**: The Cosmos DB account name. For example: **mycosmosaccount**.
 - **AccountKey**: The Cosmos DB master key. Skip this if using Microsoft Entra ID authentication.
 - **TableName**: The name of the table to be used for Dapr state. The table will be created for you if it doesn't exist, unless the `skipCreateTable` option is enabled.
-- **cosmosDbMode**: Set this to `true` to connect to Azure Tables.
+- **cosmosDbMode**: Set this to `true` to connect to the Azure Cosmos DB Table API.
 
 
 ## Partitioning
@@ -85,8 +85,8 @@ This state store creates a column called `Value` in the table storage and puts r
 For example, the following operation coming from service called `myservice`
 
 ```shell
-curl -X POST http://localhost:3500/v1.0/state \
-  -H "Content-Type: application/json"
+curl -X POST http://localhost:3500/v1.0/state/<store_name> \
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "nihilus",

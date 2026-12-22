@@ -52,10 +52,6 @@ spec:
     value: # Optional
   - name: sentinelPassword
     value: # Optional
-  - name: redeliverInterval
-    value: # Optional
-  - name: processingTimeout
-    value: # Optional
   - name: redisType
     value: # Optional
   - name: redisDB
@@ -110,6 +106,7 @@ If you wish to use Redis as an actor store, append the following to the yaml.
 | Field              | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | redisHost          | Y        | Connection-string for the redis host. If `"redisType"` is `"cluster"`, it can be multiple hosts separated by commas or just a single host. When using Redis Sentinel (`"failover"` is `"true"`), multiple sentinel addresses can also be provided as comma-separated values. | `localhost:6379`, `redis-master.default.svc.cluster.local:6379`, `sentinel1:26379,sentinel2:26379,sentinel3:26379`
+| redisPort          | N        | Port of the redis host, added to each address in `redisHost` that has no port. If an address in `redisHost` already has a different port, the component fails to initialize. Defaults to `6379`. | `"6380"`
 | redisPassword      | N        | Password for Redis host. No Default. Can be `secretKeyRef` to use a secret reference  | `""`, `"KeFg23!"`
 | redisUsername      | N        | Username for Redis host. Defaults to empty. Make sure your redis server version is 6 or above, and have created acl rule correctly. | `""`, `"default"`
 | useEntraID | N | Implements EntraID support for Azure Cache for Redis. Before enabling this: <ul><li>The `redisHost` name must be specified in the form of `"server:port"`</li><li>TLS must be enabled</li></ul> Learn more about this setting under [Create a Redis instance > Azure Cache for Redis]({{% ref "#setup-redis" %}}) | `"true"`, `"false"` |
@@ -128,18 +125,16 @@ If you wish to use Redis as an actor store, append the following to the yaml.
 | clientCert         | N         | The content of the client certificate, used for Redis instances that require client-side certificates. Must be used with `clientKey` and `enableTLS` must be set to true. It is recommended to use a secret store as described [here]({{% ref component-secrets.md %}})   | `"----BEGIN CERTIFICATE-----\nMIIC..."` |
 | clientKey          | N         | The content of the client private key, used in conjunction with `clientCert` for authentication. It is recommended to use a secret store as described [here]({{% ref component-secrets.md %}}) | `"----BEGIN PRIVATE KEY-----\nMIIE..."` |
 | maxRetries         | N         | Maximum number of retries before giving up. Defaults to `3` | `5`, `10`
-| maxRetryBackoff    | N         | Maximum backoff between each retry. Defaults to `2` seconds; `"-1"` disables backoff. | `3000000000`
+| maxRetryBackoff    | N         | Legacy field. Despite its name, it sets the *minimum* backoff between each retry, as an integer number of nanoseconds. It is ignored if `redisMinRetryInterval` is set; use `redisMinRetryInterval` instead. | `3000000000`
 | failover           | N         | Property to enable failover configuration. Needs sentinelMasterName to be set. When enabled, redisHost should contain the sentinel addresses. Defaults to `"false"` | `"true"`, `"false"`
 | sentinelMasterName | N         | The sentinel master name. See [Redis Sentinel Documentation](https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/) | `""`,  `"mymaster"`
 | sentinelUsername   | N         | Username for Redis Sentinel. Applicable only when "failover" is true, and Redis Sentinel has authentication enabled | `"username"`
 | sentinelPassword   | N         | Password for Redis Sentinel. Applicable only when "failover" is true, and Redis Sentinel has authentication enabled | `"password"`
-| redeliverInterval  | N        | The interval between checking for pending messages to redelivery. Defaults to `"60s"`. `"0"` disables redelivery. | `"30s"`
-| processingTimeout  | N        | The amount time a message must be pending before attempting to redeliver it. Defaults to `"15s"`. `"0"` disables redelivery. | `"30s"`
 | redisType          | N        | The type of redis. There are two valid values, one is `"node"` for single node mode, the other is `"cluster"` for redis cluster mode. Defaults to `"node"`. | `"cluster"`
 | redisDB            | N        | Database selected after connecting to redis. If `"redisType"` is `"cluster"` this option is ignored. Defaults to `"0"`. | `"0"`
 | redisMaxRetries    | N        | Alias for `maxRetries`. If both values are set `maxRetries` is ignored. | `"5"`
-| redisMinRetryInterval        | N        | Minimum backoff for redis commands between each retry. Default is `"8ms"`;  `"-1"` disables backoff. | `"8ms"`
-| redisMaxRetryInterval        | N        | Alias for `maxRetryBackoff`. If both values are set `maxRetryBackoff` is ignored.  | `"5s"`
+| redisMinRetryInterval        | N        | Minimum backoff for redis commands between each retry. Default is `"2s"`;  `"-1"` disables backoff. If it is larger than `redisMaxRetryInterval`, the backoff is `redisMaxRetryInterval`. | `"8ms"`
+| redisMaxRetryInterval        | N        | Maximum backoff for redis commands between each retry. Default is `"512ms"`; `"-1"` disables backoff. | `"5s"`
 | dialTimeout        | N        | Dial timeout for establishing new connections. Defaults to `"5s"`.  | `"5s"`
 | readTimeout        | N        | Timeout for socket reads. If reached, redis commands will fail with a timeout instead of blocking. Defaults to `"3s"`, `"-1"` for no timeout. | `"3s"`
 | writeTimeout       | N        | Timeout for socket writes. If reached, redis commands will fail with a timeout instead of blocking. Defaults is readTimeout. | `"3s"`
@@ -147,8 +142,8 @@ If you wish to use Redis as an actor store, append the following to the yaml.
 | poolTimeout        | N        | Amount of time client waits for a connection if all connections are busy before returning an error. Default is readTimeout + 1 second. | `"5s"`
 | maxConnAge         | N        | Connection age at which the client retires (closes) the connection. Default is to not close aged connections. | `"30m"`
 | minIdleConns       | N        | Minimum number of idle connections to keep open in order to avoid the performance degradation associated with creating new connections. Defaults to `"0"`. | `"2"`
-| idleCheckFrequency        | N        | Frequency of idle checks made by idle connections reaper. Default is `"1m"`. `"-1"` disables idle connections reaper. | `"-1"`
-| idleTimeout        | N        | Amount of time after which the client closes idle connections. Should be less than server's timeout. Default is `"5m"`. `"-1"` disables idle timeout check. | `"10m"`
+| idleCheckFrequency        | N        | Frequency of idle checks made by idle connections reaper. Default is `"1m"`. `"-1"` disables idle connections reaper. Only used with Redis versions lower than 7. | `"-1"`
+| idleTimeout        | N        | Amount of time after which the client closes idle connections. Should be less than server's timeout. Default is `"5m"` for Redis versions lower than 7, and `"30m"` for later versions. `"-1"` disables idle timeout check. | `"10m"`
 | ttlInSeconds       | N         | Allows specifying a default Time-to-live (TTL) in seconds that will be applied to every state store request unless TTL is explicitly defined via the [request metadata]({{% ref "state-store-ttl.md" %}}). | `600`
 | queryIndexes       | N         | Indexing schemas for querying JSON objects | see [Querying JSON objects](#querying-json-objects)
 | actorStateStore    | N        | Consider this state store for actors. Defaults to `"false"` | `"true"`, `"false"`
@@ -282,6 +277,7 @@ You can use [Helm](https://helm.sh/) to quickly create a Redis instance in our K
 1. Enable EntraID support:
    - Enable Entra ID authentication on your Azure Redis server. This may takes a few minutes.
    - Set `useEntraID` to `"true"` to implement EntraID support for Azure Cache for Redis.
+   - Remove `redisPassword` and `redisUsername`. The component fails to initialize if one of them is set together with `useEntraID`.
 
 1. Set `enableTLS` to `"true"` to support TLS. 
 
@@ -404,7 +400,7 @@ Alternatively, you can create an instance of Redis by running the following comm
 Use following command to create an instance of redis compatible with query API.
 
 ```bash
-docker run -p 9445:9445 --name rejson --rm redislabs/rejson:2.0.6
+docker run -p 9445:6379 --name rejson --rm redislabs/rejson:2.0.6
 ```
 {{% /tab %}}
 
@@ -581,9 +577,9 @@ When using Redis Sentinel for high availability, set `redisType` to `"node"`, en
     apiVersion: dapr.io/v1alpha1
     kind: Component
     metadata:
-      name: redis-pubsub
+      name: statestore
     spec:
-      type: pubsub.redis
+      type: state.redis
       version: v1
       metadata:
       - name: redisHost

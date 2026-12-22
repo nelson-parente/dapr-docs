@@ -30,7 +30,7 @@ spec:
   - name: scheme
     value: <REPLACE-WITH-SCHEME> # Optional. default: "http"
   - name: keyPrefixPath
-    value: <REPLACE-WITH-TABLE> # Optional. default: ""
+    value: <REPLACE-WITH-TABLE> # Optional. default: "dapr"
 ```
 
 {{% alert title="Warning" color="warning" %}}
@@ -45,7 +45,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | httpAddr           | Y        | Address of the Consul server          | `"consul.default.svc.cluster.local:8500"`
 | aclToken           | N        | Per Request ACL Token. Default is `""` | `"token"`
 | scheme             | N        | Scheme is the URI scheme for the Consul server. Default is `"http"` | `"http"`
-| keyPrefixPath      | N        | Key prefix path in Consul. Default is `""` | `"dapr"`
+| keyPrefixPath      | N        | Key prefix path in Consul. Default is `"dapr"` | `"dapr"`
 
 ## Setup HashiCorp Consul
 
@@ -55,7 +55,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 You can run Consul locally using Docker:
 
 ```
-docker run -d --name=dev-consul -e CONSUL_BIND_INTERFACE=eth0 consul
+docker run -d --name=dev-consul -p 8500:8500 -e CONSUL_BIND_INTERFACE=eth0 hashicorp/consul
 ```
 
 You can then interact with the server using `localhost:8500`.

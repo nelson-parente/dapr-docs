@@ -52,6 +52,7 @@ If you wish to use Cosmos DB as an actor store, append the following to the yam
 | masterKey          | Y*        | The key to authenticate to the Cosmos DB account. Only required when not using Microsoft Entra ID authentication. | `"key"`
 | database           | Y        | The name of the database  | `"db"`
 | collection         | Y        | The name of the collection (container) | `"collection"`
+| contentType        | N        | Default content type of the data. With `application/json`, a JSON object is stored as JSON. With a text type such as `text/plain`, the data is stored as a string. All other data is stored Base64-encoded. A `contentType` in the request metadata overrides this value. Defaults to `"application/json"` | `"application/json"`
 | actorStateStore    | N        | Consider this state store for actors. Defaults to `"false"` | `"true"`, `"false"`
 
 ### Microsoft Entra ID authentication
@@ -106,13 +107,13 @@ If you want to invoke Dapr's HTTP endpoint directly, take a look at the examples
 
 ## Partition keys
 
-For **non-actor state** operations, the Azure Cosmos DB state store will use the `key` property provided in the requests to the Dapr API to determine the Cosmos DB partition key. This can be overridden by specifying a metadata field in the request with a key of `partitionKey` and a value of the desired partition.
+For **non-actor state** operations, the Azure Cosmos DB state store will use the key of the item in the state store as the Cosmos DB partition key. By default, this is `<App ID>||<key>`, where `<key>` is the `key` property provided in the requests to the Dapr API. This can be overridden by specifying a metadata field in the request with a key of `partitionKey` and a value of the desired partition.
 
-The following operation uses `nihilus` as the partition key value sent to Cosmos DB:
+The following operation, sent by an app with the App ID `myapp`, uses `myapp||nihilus` as the partition key value sent to Cosmos DB:
 
 ```shell
 curl -X POST http://localhost:3500/v1.0/state/<store_name> \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "nihilus",
@@ -125,7 +126,7 @@ For **non-actor** state operations, if you want to control the Cosmos DB partit
 
 ```shell
 curl -X POST http://localhost:3500/v1.0/state/<store_name> \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "nihilus",
