@@ -21,9 +21,11 @@ You can set up application configuration either in self-hosted or Kubernetes mod
  <!-- Self hosted -->
 {{% tab "Self-hosted" %}}
 
-In self hosted mode, the Dapr configuration is a [configuration file]({{% ref configuration-schema.md %}}) - for example, `config.yaml`. By default, the Dapr sidecar looks in the default Dapr folder for the runtime configuration:
+In self hosted mode, the Dapr configuration is a [configuration file]({{% ref configuration-schema.md %}}) - for example, `config.yaml`. By default, the `dapr run` CLI command uses the configuration file in the default Dapr folder:
 - Linux/MacOs: `$HOME/.dapr/config.yaml`
 - Windows: `%USERPROFILE%\.dapr\config.yaml`
+
+If you start `daprd` directly, it loads a configuration file only if you set the `--config` flag.
 
 An application can also apply a configuration by using a `--config` flag to the file path with `dapr run` CLI command.
 
@@ -90,7 +92,9 @@ tracing:
   samplingRate: "1"
   otel: 
     endpointAddress: "otelcollector.observability.svc.cluster.local:4317"
-    headers:
+    isSecure: false
+    protocol: "grpc"
+    headers: # Kubernetes format. See the note below for self-hosted mode
       - name: "x-api-key"
         secretKeyRef:
           name: "my-secret"
@@ -106,12 +110,21 @@ The following table lists the properties for tracing:
 |--------------|--------|-------------|
 | `samplingRate` | string | Set sampling rate for tracing to be enabled or disabled.
 | `stdout` | bool | True write more verbose information to the traces
-| `otel.endpointAddress` | string | Set the Open Telemetry (OTEL) server address to send traces to. This may or may not require the https:// or http:// depending on your OTEL provider.
-| `otel.isSecure` | bool | Is the connection to the endpoint address encrypted
-| `otel.protocol` | string | Set to `http` or `grpc` protocol
+| `otel.endpointAddress` | string | Set the Open Telemetry (OTEL) server address to send traces to. Use the `host:port` format, without `http://` or `https://`. With a scheme, the export of traces fails.
+| `otel.isSecure` | bool | Is the connection to the endpoint address encrypted. Required on Kubernetes. In self-hosted mode, the default is `true`.
+| `otel.protocol` | string | Set to `http` or `grpc` protocol. Required. In self-hosted mode, Dapr sends no traces to the OTEL server if this is not set.
 | `otel.headers` | array | Headers to include in OTLP exporter requests. Each entry has a `name` and either a plaintext `value` or a `secretKeyRef` to reference a Kubernetes secret (only Kubernetes secrets are supported, no other secret type)
 | `otel.timeout` | string | Timeout for OTLP exporter requests (for example `30s`, `5m`).
 | `zipkin.endpointAddress` | string | Set the Zipkin server address to send traces to. This should include the protocol (http:// or https://) on the endpoint.
+
+{{% alert title="Note" color="primary" %}}
+The format of `otel.headers` is different in self-hosted mode. There, each entry must be a `name=value` string, and `secretKeyRef` is not available. The Dapr sidecar does not start if an entry has the `name` and `value` or `secretKeyRef` fields. To keep a secret out of the file, use an environment variable of the sidecar:
+
+```yml
+headers:
+  - "x-api-key=${OTEL_API_KEY}"
+```
+{{% /alert %}}
 
 ##### `samplingRate`
 
@@ -130,7 +143,7 @@ turns on tracing for the sidecar.
 |----------------------|-------------|
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Sets the Open Telemetry (OTEL) server address, turns on tracing |
 | `OTEL_EXPORTER_OTLP_INSECURE` | Sets the connection to the endpoint as unencrypted (true/false) |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | Transport protocol (`grpc`, `http/protobuf`, `http/json`) |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | Transport protocol (`grpc`, `http/protobuf`, `http/json`). Default is `grpc` |
 | `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | Comma-separated list of `key=value` headers for the OTLP traces exporter |
 | `OTEL_EXPORTER_OTLP_TRACES_TIMEOUT` | Timeout in milliseconds for the OTLP traces exporter (for example `30000`) |
 
@@ -172,7 +185,7 @@ The following table lists the properties for metrics:
 
 | Property                     | Type    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 |------------------------------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `enabled`                    | boolean | When set to true, the default, enables metrics collection and the metrics endpoint.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `enabled`                    | boolean | When set to true, the default, enables metrics collection. When set to false, the metrics endpoint stays open but returns no Dapr metrics.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `rules`                      | array   | Named rule to filter metrics. Each rule contains a set of `labels` to filter on and a `regex` expression to apply to the metrics path.                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `latencyDistributionBuckets` | array   | Array of latency distribution buckets in milliseconds for latency metrics histograms.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `workflow.latencyDistributionBuckets` | array | Optional override of the latency distribution buckets used for the workflow and activity execution latency histograms. When unset, these histograms use the same buckets as `latencyDistributionBuckets`. Only the workflow and activity execution latencies are affected; operation and scheduling latencies continue to use the shared buckets. |
@@ -180,6 +193,7 @@ The following table lists the properties for metrics:
 | `http.increasedCardinality`  | boolean | When set to `true` (default), in the Dapr HTTP server each request path causes the creation of a new "bucket" of metrics. This can cause issues, including excessive memory consumption, when there many different requested endpoints (such as when interacting with RESTful APIs).<br> To mitigate high memory usage and egress costs associated with [high cardinality metrics]({{% ref "metrics-overview.md#high-cardinality-metrics" %}}) with the HTTP server, you should set the `metrics.http.increasedCardinality` property to `false`. |
 | `http.pathMatching`          | array   | Array of paths for path matching, allowing users to define matching paths to manage cardinality.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `http.excludeVerbs`          | boolean | When set to true (default is false), the Dapr HTTP server ignores each request HTTP verb when building the method metric label.                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `recordErrorCodes`           | boolean | When set to true (default is false), the Dapr sidecar records the `error_code_total` metric for [Dapr API error codes]({{% ref "metrics-overview.md#configuring-metrics-for-error-codes" %}}). |
 
 To further help manage cardinality, path matching allows you to match specified paths according to defined patterns, reducing the number of unique metrics paths and thus controlling metric cardinality. This feature is particularly useful for applications with dynamic URLs, ensuring that metrics remain meaningful and manageable without excessive memory consumption. 
 
@@ -189,9 +203,9 @@ Using rules, you can set regular expressions for every metric exposed by the Dap
 metrics:
   enabled: true
   rules:
-    - name: dapr_runtime_service_invocation_req_sent_total
+    - name: dapr_http_server_request_count
       labels:
-      - name: method
+      - name: path
         regex:
           "orders/": "orders/.+"
 ```
@@ -352,7 +366,7 @@ spec:
       endpointAddress: "localhost:4317"
       isSecure: false
       protocol: "grpc"
-      headers:
+      headers: # Kubernetes format. See the note in the Tracing section for self-hosted mode
         - name: "x-api-key"
           secretKeyRef:
             name: "my-secret"
@@ -427,7 +441,7 @@ A Dapr control plane configuration contains the following sections:
 
 ### mTLS (Mutual TLS)
 
-The `mtls` section contains properties for mTLS.
+The `mtls` section contains properties for mTLS. The `enabled`, `sentryAddress`, and `controlPlaneTrustDomain` properties are required.
 
 | Property         | Type   | Description |
 |------------------|--------|-------------|
@@ -447,17 +461,19 @@ apiVersion: dapr.io/v1alpha1
 kind: Configuration
 metadata:
   name: daprsystem
-  namespace: default
+  namespace: dapr-system # The namespace where Dapr is installed
 spec:
   mtls:
     enabled: true
+    controlPlaneTrustDomain: cluster.local
+    sentryAddress: dapr-sentry.dapr-system.svc.cluster.local:443
     allowedClockSkew: 15m
     workloadCertTTL: 24h
 ```
 
 ## Hot Reloading
 
-Changes to Configuration resources are automatically detected and trigger a graceful restart of the Dapr sidecar to apply the new configuration. To opt out, disable the `HotReload` feature in the [Dapr application configuration]({{% ref "configuration-overview.md" %}}).
+Changes to Configuration resources are automatically detected and trigger a graceful restart of the Dapr sidecar to apply the new configuration. In self-hosted mode, this works only if the configuration file is in a directory that you set with `--resources-path`. For a file in a different location, use [SIGHUP](#reloading-configuration-with-sighup). To opt out, disable the `HotReload` feature in the [Dapr application configuration]({{% ref "configuration-overview.md" %}}).
 
 See [Updating resources]({{% ref "component-updates.md" %}}) for more information.
 
