@@ -26,7 +26,7 @@ Before airgap initialization, it is required to download a Dapr Installer Bundle
 Dapr can be initialized in an airgap environment with or without Docker containers.
  ### Initialize Dapr with Docker
 
-([Prerequisite](#Prerequisites): Docker is available in the environment)
+(Prerequisite: Docker is available in the environment)
 
 Move to the bundle directory and run the following command:
 ``` bash
@@ -45,19 +45,20 @@ The output should look similar to the following:
 ✅  Extracted binaries and completed components set up.
 ℹ️  daprd binary has been installed to $HOME/.dapr/bin.
 ℹ️  dapr_placement container is running.
+ℹ️  dapr_scheduler container is running.
 ℹ️  Use `docker ps` to check running containers.
 ✅  Success! Dapr is up and running. To get started, go here: https://aka.ms/dapr-getting-started
 ```
 
-> Note: To emulate *online* Dapr initialization using `dapr init`, you can also run Redis and Zipkin containers as follows:
+> Note: To emulate *online* Dapr initialization using `dapr init`, you can also run Redis and Zipkin containers as follows. The installer bundle does not contain these images. If the environment has no network access, load the images with `docker load` first. `dapr init --from-dir` does not create the Redis component files. Add them to `$HOME/.dapr/components`.
 ```
-1. docker run --name "dapr_zipkin" --restart always -d -p 9411:9411 openzipkin/zipkin
-2. docker run --name "dapr_redis" --restart always -d -p 6379:6379 redislabs/rejson
+docker run --name "dapr_zipkin" --restart always -d -p 9411:9411 openzipkin/zipkin
+docker run --name "dapr_redis" --restart always -d -p 6379:6379 redis:6
 ```
 
  ### Initialize Dapr without Docker
 
- Alternatively to have the CLI not install any default configuration files or run any Docker containers, use the `--slim` flag with the `init` command. Only the Dapr binaries will be installed.
+ Alternatively to have the CLI not run any Docker containers, use the `--slim` flag with the `init` command. Only the Dapr binaries and a default `config.yaml` file will be installed.
 
 ``` bash
 dapr init --slim --from-dir .
@@ -72,5 +73,6 @@ The output should look similar to the following:
 ✅  Extracted binaries and completed components set up.
 ℹ️  daprd binary has been installed to $HOME.dapr/bin.
 ℹ️  placement binary has been installed to $HOME/.dapr/bin.
+ℹ️  scheduler binary has been installed to $HOME/.dapr/bin.
 ✅  Success! Dapr is up and running. To get started, go here: https://aka.ms/dapr-getting-started
 ```

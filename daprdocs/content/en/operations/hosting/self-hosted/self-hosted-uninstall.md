@@ -11,12 +11,12 @@ The following CLI command removes the Dapr sidecar binaries and the placement co
 ```bash
 dapr uninstall
 ```
-The above command will not remove the Redis or Zipkin containers that were installed during `dapr init` by default, just in case you were using them for other purposes. To remove Redis, Zipkin, Actor Placement container, as well as the default Dapr directory located at `$HOME/.dapr` or `%USERPROFILE%\.dapr\`, run:
+The above command will not remove the Redis or Zipkin containers that were installed during `dapr init` by default, just in case you were using them for other purposes. To remove Redis, Zipkin, Actor Placement and Scheduler containers, the `dapr_scheduler` volume with all scheduled jobs, as well as the default Dapr directory located at `$HOME/.dapr` or `%USERPROFILE%\.dapr\`, run:
 
 ```bash
 dapr uninstall --all
 ```
 
 {{% alert title="Note" color="primary" %}}
-For Linux/MacOS users, if you run your docker cmds with sudo or the install path is `/usr/local/bin`(default install path), you need to use `sudo dapr uninstall` to remove dapr binaries and/or the containers.
+For Linux/MacOS users, if you run your docker cmds with sudo, you need to use `sudo dapr uninstall` to remove dapr binaries and/or the containers.
 {{% /alert %}}

@@ -43,7 +43,7 @@ The host networking driver for Docker is only supported on Linux hosts.
 If you are running your Docker daemon on a Linux host, you can run the following to launch Dapr:
 
 ```shell
-docker run --net="host" --mount type=bind,source="$(pwd)"/components,target=/components daprio/daprd:edge ./daprd -app-id <my-app-id> -app-port <my-app-port>
+docker run --net="host" --mount type=bind,source="$(pwd)"/components,target=/components daprio/daprd:edge ./daprd -app-id <my-app-id> -app-port <my-app-port> -resources-path /components
 ```
 
 Then you can run your app on the host and they should connect over the localhost network interface.
@@ -74,7 +74,7 @@ WORKDIR /app
 COPY python .
 RUN pip install requests
 ENTRYPOINT ["dapr"]
-CMD ["run", "--app-id", "nodeapp", "--app-port", "3000", "node", "app.js"]
+CMD ["run", "--app-id", "pythonapp", "--app-port", "3000", "--", "python", "app.py"]
 ```
 
 Remember that if Dapr needs to communicate with other components i.e. Redis, these also need to
@@ -132,13 +132,20 @@ services:
       - nodeapp
     network_mode: "service:nodeapp" # Attach the nodeapp-dapr service to the nodeapp network namespace
 
-  ... # Deploy other daprized services and components (i.e. Redis)
+  # Deploy other daprized services and components here
+
+  redis:
+    image: "redis:6"
+    networks:
+      - hello-dapr
 
   placement:
     image: "daprio/placement"
     command: ["./placement", "--port", "50006"]
     ports:
       - "50006:50006"
+    networks:
+      - hello-dapr
 
   scheduler:
     image: "daprio/scheduler"
@@ -148,16 +155,18 @@ services:
     user: root
     volumes:
     - "./dapr-etcd-data/:/data"
-  
-  networks:
-    hello-dapr: null
+    networks:
+      - hello-dapr
+
+networks:
+  hello-dapr: null
 ```
 
 > For those running the Docker daemon on a Linux host, you can also use `network_mode: host` to leverage host networking if needed.
 
 To further learn how to run Dapr with Docker Compose, see the [Docker-Compose Sample](https://github.com/dapr/samples/tree/master/hello-docker-compose).
 
-The above example also includes a scheduler definition that uses a non-persistent data store for testing and development purposes.
+The above example also includes a scheduler definition that stores its data in the `./dapr-etcd-data` directory on the host, so that jobs persist when the scheduler container is recreated.
 
 ## Run on Kubernetes
 
@@ -188,7 +197,7 @@ There are published Docker images for each of the Dapr components available on [
 - `major.minor.patch`: A release version.
 - `major.minor.patch-rc.iteration`: A release candidate.
 #### Linux/arm/v7
-- `latest-arm`: The latest release version for ARM, **ONLY** use for development purposes.
-- `edge-arm`: The latest edge build for ARM (master).
-- `major.minor.patch-arm`: A release version for ARM.
-- `major.minor.patch-rc.iteration-arm`: A release candidate for ARM.
+- `latest`: The latest release version, **ONLY** use for development purposes. This tag also supports ARM.
+- `edge-linux-arm`: The latest edge build for ARM (master).
+- `major.minor.patch-linux-arm`: A release version for ARM.
+- `major.minor.patch-rc.iteration-linux-arm`: A release candidate for ARM.
