@@ -10,11 +10,15 @@ The dispatch between a Dapr sidecar and the workflow SDK is a single bidirection
 
 The workflow worker in the SDK also limits the size of a message that it receives. The workers in Python SDK v1.19.0, Java SDK v1.19.0, Go SDK v1.16.0 (durabletask-go v0.15.1) and later releases accept a work item of any size. Earlier releases of these SDKs refuse a work item larger than 4 MB and request it again, and the workflow does not continue.
 
-A Go worker on an earlier release (durabletask-go before v0.15.1) also closes its work item stream each time it refuses a work item. The sidecar then cancels the workflow and activity work on that stream that has not finished, and that work runs again. If no other worker is connected to the sidecar, the sidecar also cancels every workflow and activity on the sidecar that waits for a result. This repeats until you upgrade the SDK or set `--max-body-size` to `4Mi`.
+A Go, Python or Java worker on an earlier release also closes its work item stream each time it refuses a work item. The sidecar then cancels the workflow and activity work on that stream that has not finished, and that work runs again. Activities of other workflows can run many times. If no other worker is connected to the sidecar, the sidecar also cancels every workflow and activity on the sidecar that waits for a result. A Java worker waits 5 seconds before it connects again, and new workflow starts can fail during that time.
+
+This repeats until you upgrade the SDK or set `--max-body-size` to `4Mi`. After an SDK upgrade, the workflow continues. With `4Mi`, a workflow that is already too large stalls, and the other workflows continue.
 
 {{% alert title="Warning" color="warning" %}}
 If a workflow history can grow above 4 MB, upgrade the SDK before you upgrade the sidecar to Dapr v1.20. Otherwise, set `--max-body-size` to `4Mi`.
 {{% /alert %}}
+
+The workflow clients in the Go, Python and Java SDKs accept a response of at most 4 MB by default. If the input and output of a workflow are larger, the workflow completes, but the client cannot read them. The Python and Java clients return `RESOURCE_EXHAUSTED`. The Go client waits until its context ends. To check such a workflow, get its status without the payloads.
 
 {{% alert title="Note" color="primary" %}}
 With the [stateful workflow client]({{% ref "workflow-stateful-client.md" %}}), a warm worker is sent only the history events added since its previous turn, so what actually crosses the stream is usually far smaller than the workflow's full history. This does not raise the limit described on this page. The size check below is applied to the workflow's full history as held in state, before the work item is reduced to a delta, so a workflow stalls at the same point either way, even when the message that would actually have been sent was a small delta. The check has to be conservative: when it runs, the sidecar does not yet know which worker will receive the turn, and a worker that is cold for that instance is always sent the full history.
