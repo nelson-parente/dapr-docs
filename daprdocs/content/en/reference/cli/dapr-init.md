@@ -44,8 +44,12 @@ dapr init [flags]
 |        N/A            | DAPR_HELM_REPO_PASSWORD | A password for a private Helm chart  |The password required to access the private Dapr Helm chart. If it can be accessed publicly, this env variable does not need to be set| |
 |  `--container-runtime`  |              |    `docker`      | Used to pass in a different container runtime other than Docker. Supported container runtimes are: `docker`, `podman` |
 |  `--dev`  |              |          | Creates Redis and Zipkin deployments when run in Kubernetes. |
-|  `--scheduler-volume`  |              |          | Self-hosted only. Optionally, you can specify a volume for the scheduler service data directory. By default, without this flag, scheduler data is not persisted and not resilient to restarts. |
+| `--ca-root-certificate` |                    |               | Kubernetes only. Path to your own PEM root certificate. Use it together with `--issuer-private-key` and `--issuer-public-certificate` |
+| `--issuer-private-key` |                     |               | Kubernetes only. Path to the PEM private key of your own issuer certificate |
+| `--issuer-public-certificate` |              |               | Kubernetes only. Path to your own PEM issuer certificate |
+|  `--scheduler-volume`  |              | `dapr_scheduler` | Self-hosted only. The volume for the scheduler service data directory. |
 |  `--scheduler-override-broadcast-host-port`  |  |  localhost:50006 (6060 for Windows)  | Self-hosted only. Specify the scheduler broadcast host and port, for example: 192.168.42.42:50006. |
+|  `--redis-stack`  |              |  `false`  | Self-hosted only. Use the `redis-stack-server` image instead of the standard Redis image, for RediSearch support. |
 |  `--scheduler-placement`  |              |  `false`  | Self-hosted only. Serve actor placement from the scheduler service instead of running the placement service. Requires Dapr 1.19 or later. Cannot be combined with `--slim`. |
 
 
@@ -83,7 +87,7 @@ dapr init --runtime-version 1.13.4
 
 **Install with image variant**
 
-You can also install Dapr with a particular image variant, for example: [mariner]({{% ref "kubernetes-deploy.md#using-mariner-based-images" %}}).
+You can also install Dapr with a particular image variant, for example: [mariner]({{% ref "kubernetes-deploy.md#use-mariner-based-images" %}}).
 
 ```bash
 dapr init --image-variant mariner
@@ -203,13 +207,13 @@ Use the `--set` flag to configure a set of [Helm Chart values](https://github.co
 dapr init -k --set global.tag=1.0.0 --set dapr_operator.logLevel=error
 ```
 
-You can also specify a private registry to pull container images from. As of now `dapr init -k` does not use specific images for sentry, operator, placement, scheduler, and sidecar. It relies on only Dapr runtime container image `dapr` for all these images.
+You can also specify a private registry to pull container images from. The registry must contain the `operator`, `sentry`, `placement`, `scheduler`, `injector`, and `daprd` images for the Dapr version that you install.
 
-Scenario 1 : dapr image hosted directly under root folder in private registry -
+Scenario 1 : dapr images hosted directly under root folder in private registry -
 ```bash
 dapr init -k --image-registry docker.io/username
 ```
-Scenario 2 : dapr image hosted under a new/different directory in private registry -
+Scenario 2 : dapr images hosted under a new/different directory in private registry -
 ```bash
 dapr init -k --image-registry docker.io/username/<directory-name>
 ```

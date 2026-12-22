@@ -23,9 +23,9 @@ dapr logs [flags]
 
  | Name                 | Environment Variable | Default   | Description                                                                              |
  | -------------------- | -------------------- | --------- | ---------------------------------------------------------------------------------------- |
- | `--app-id`, `-a`     | `APP_ID`             |           | The application id for which logs are needed                                             |
+ | `--app-id`, `-a`     |                      |           | The application id for which logs are needed (required)                                  |
  | `--help`, `-h`       |                      |           | Print this help message                                                                  |
- | `--kubernetes`, `-k` |                      | `true`    | Get logs from a Kubernetes cluster                                                       |
+ | `--kubernetes`, `-k` |                      |           | Get logs from a Kubernetes cluster (required)                                            |
  | `--namespace`, `-n`  |                      | `default` | The Kubernetes namespace in which your application is deployed                           |
  | `--pod-name`, `-p`   |                      |           | The name of the pod in Kubernetes, in case your application has multiple pods (optional) |
 

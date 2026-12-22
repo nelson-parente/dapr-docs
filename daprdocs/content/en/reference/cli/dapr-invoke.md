@@ -23,12 +23,13 @@ dapr invoke [flags]
 
 | Name                | Environment Variable | Default | Description                                           |
 | ------------------- | -------------------- | ------- | ----------------------------------------------------- |
-| `--app-id`, `-a`    | `APP_ID`             |         | The application id to invoke                          |
+| `--app-id`, `-a`    |                      |         | The application id to invoke (required)               |
 | `--help`, `-h`      |                      |         | Print this help message                               |
-| `--method`, `-m`    |                      |         | The method to invoke                                  |
+| `--method`, `-m`    |                      |         | The method to invoke (required)                       |
 | `--data`, `-d`      |                      |         | The JSON serialized data string (optional)            |
 | `--data-file`, `-f` |                      |         | A file containing the JSON serialized data (optional) |
 | `--verb`, `-v`      |                      | `POST`  | The HTTP verb to use                                  |
+| `--unix-domain-socket`, `-u` |             |         | The path to the unix domain socket directory of the app's sidecar. Not available on Windows (optional) |
 
 ### Examples
 

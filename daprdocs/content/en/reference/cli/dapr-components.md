@@ -25,7 +25,7 @@ dapr components [flags]
 | Name | Environment Variable | Default | Description
 | --- | --- | --- | --- |
 | `--kubernetes`, `-k` | | `false` | List all Dapr components in a Kubernetes cluster (required) |
-| `--all-namespaces`, `-A` | | `true` | If true, list all Dapr components in all namespaces |
+| `--all-namespaces`, `-A` | | `false` | If true, list all Dapr components in all namespaces. This is also the result when you do not set `--namespace` |
 | `--help`, `-h` | | | Print this help message |
 | `--name`, `-n` | |  | The components name to be printed (optional) |
 | `--namespace` | | | List all components in the specified namespace |

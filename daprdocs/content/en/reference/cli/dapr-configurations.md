@@ -25,7 +25,7 @@ dapr configurations [flags]
 | Name | Environment Variable | Default | Description
 | --- | --- | --- | --- |
 | `--kubernetes`, `-k` | | `false` | List all Dapr configurations in Kubernetes cluster (required).
-| `--all-namespaces`, `-A` | | `true` | If true, list all Dapr configurations in all namespaces (optional)
+| `--all-namespaces`, `-A` | | `false` | If true, list all Dapr configurations in all namespaces. This is also the result when you do not set `--namespace` (optional)
 | `--namespace` | | | List Dapr configurations in specific namespace.
 | `--name`, `-n` | | | Print specific Dapr configuration. (optional)
 | `--output`, `-o` | | `list`| Output format (options: json or yaml or list)

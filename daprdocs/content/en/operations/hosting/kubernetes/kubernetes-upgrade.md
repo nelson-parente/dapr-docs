@@ -33,7 +33,7 @@ dapr upgrade -k --runtime-version={{% dapr-latest-version long="true" %}}
 [You can provide all the available Helm chart configurations using the Dapr CLI.](https://github.com/dapr/cli#supplying-helm-values)
 
 {{% alert title="Set your Helm values again on each upgrade" color="warning" %}}
-`dapr upgrade -k` keeps the mTLS certificates and high availability mode. It resets all other Helm values to the chart defaults, for example `global.logAsJson` or resource settings. To see your current values, run `helm get values dapr -n dapr-system`. Add each value to the upgrade command with `--set`.
+`dapr upgrade -k` keeps the mTLS certificates and high availability mode. It resets all other Helm values to the chart defaults, for example `global.logAsJson` or resource settings. To see your current values, run `helm get values dapr -n dapr-system`. The output can contain the private key of the issuer certificate, so do not share it. Add each value to the upgrade command with `--set`.
 {{% /alert %}}
 
 ### Troubleshoot upgrading via the CLI
@@ -98,7 +98,7 @@ As of version 1.0.0 onwards, existing certificate values will automatically be r
    ```bash
    helm upgrade dapr dapr/dapr --version {{% dapr-latest-version long="true" %}} --namespace dapr-system --wait
    ```
-   > If you use a values file, add the `--values` option to the upgrade command. If you add `--values` or `--set`, Helm resets every value that you do not pass to the chart default. This includes `global.ha.enabled`. To see your current values, run `helm get values dapr -n dapr-system`.
+   > If you use a values file, add the `--values` option to the upgrade command. If you add `--values` or `--set`, Helm resets every value that you do not pass to the chart default. This includes `global.ha.enabled`. To see your current values, run `helm get values dapr -n dapr-system`. The output can contain the private key of the issuer certificate, so do not share it.
 
 1. Ensure all pods are running:
 

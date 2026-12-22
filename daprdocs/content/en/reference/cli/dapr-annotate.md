@@ -46,8 +46,9 @@ dapr annotate [flags] CONFIG-FILE
 | `--liveness-probe-threshold` | | `-1` | The threshold used by the sidecar for the liveness probe. Read more [here](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-probes). |
 | `--liveness-probe-timeout` | | `-1` | The timeout used by the sidecar for the liveness probe. Read more [here](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-probes). |
 | `--log-level` | | | The log level to use |
-| `--max-request-body-size` | | `-1` | The maximum request body size to use |
-| `--http-read-buffer-size` | | `-1` | The maximum size of HTTP header read buffer in kilobytes | 
+| `--max-body-size` | | `4Mi` | The maximum request body size to use, for example `8Mi`. A number without a unit is a number of bytes |
+| `--read-buffer-size` | | `4Ki` | The maximum size of the HTTP header read buffer, for example `16Ki`. A number without a unit is a number of bytes |
+| `--http-stream-request-body` | | `false` | Enable streaming of the HTTP request body |
 | `--memory-limit` | | | The memory limit to set for the sidecar. See valid values [here](https://kubernetes.io/docs/tasks/administer-cluster/manage-resources/quota-memory-cpu-namespace/) |
 | `--memory-request`| | | The memory request to set for the sidecar |
 | `--metrics-port` | | `-1` | The port to expose the metrics on |
@@ -66,6 +67,8 @@ dapr annotate [flags] CONFIG-FILE
 
 {{% alert title="Warning" color="warning" %}}
 If an application ID is not provided using `--app-id, -a`, an ID is generated using the format `<namespace>-<kind>-<name>`.
+
+By default, `dapr annotate` writes the `dapr.io/max-body-size` and `dapr.io/read-buffer-size` annotations, and replaces existing values with `4Mi` and `4Ki`. To keep the existing values, set `--max-body-size=-1` and `--read-buffer-size=-1`.
 {{% /alert %}}
 
 ### Examples

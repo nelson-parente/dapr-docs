@@ -98,9 +98,6 @@ Expected output:
 NAME                              READY   STATUS    RESTARTS   AGE
 dapr-dev-zipkin-bfb4b45bb-sttz7   1/1     Running   0          159m
 dapr-dev-redis-master-0           1/1     Running   0          159m
-dapr-dev-redis-replicas-0         1/1     Running   0          159m
-dapr-dev-redis-replicas-1         1/1     Running   0          159m
-dapr-dev-redis-replicas-2         1/1     Running   0          158m 
  ```
 
 #### Install Dapr from a private Dapr Helm chart
@@ -156,6 +153,8 @@ Run the following command on your local machine to uninstall Dapr on your cluste
 ```bash
 dapr uninstall -k
 ```
+
+This command keeps the Dapr CRDs, your Dapr resources, the namespace, and the persistent volume claims of the Scheduler service. If you installed Dapr in a custom namespace, add `-n <namespace>`. Without it, the command only prints a warning, and Dapr stays installed.
 
 {{% /tab %}}
 

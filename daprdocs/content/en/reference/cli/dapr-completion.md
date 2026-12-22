@@ -111,6 +111,7 @@ dapr completion powershell >> $PROFILE
 
 ```txt
 bash        Generates bash completion scripts
+fish        Generates fish completion scripts
 powershell  Generates powershell completion scripts
 zsh         Generates zsh completion scripts
 ```

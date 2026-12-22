@@ -7,7 +7,7 @@ weight: 3000
 ---
 
 ### Description
-This command can be used to renew expiring Dapr certificates. For example the Dapr Sentry service can generate default root and issuer certificates used by applications. For more information see [secure Dapr to Dapr communication]({{% ref "#secure-dapr-to-dapr-communication" %}})
+This command can be used to renew expiring Dapr certificates. For example the Dapr Sentry service can generate default root and issuer certificates used by applications. For more information see [secure Dapr to Dapr communication]({{% ref "security-concept.md#secure-dapr-to-dapr-communication" %}})
 
 When it generates new certificates, the command creates the root key as ECDSA P-256, whatever algorithm Sentry uses for a CA it generates itself. A key passed with `--private-key` must be an ECDSA private key in SEC 1 PEM format (`-----BEGIN EC PRIVATE KEY-----`).
 
@@ -26,19 +26,20 @@ dapr mtls renew-certificate [flags]
 | Name           | Environment Variable | Default           | Description                                 |
 | -------------- | -------------------- | ----------------- | ------------------------------------------- |
 | `--help`, `-h` |                      |                   | help for renew-certificate
-| `--kubernetes`, `-k` |                      | `false` | supported platform|                             |
+| `--kubernetes`, `-k` |                      | `false` | Renew the certificates of Dapr in a Kubernetes cluster (required) |
 | `--valid-until`  |                      | 365 days |  Validity for newly created certificates |
-| `--restart`  |                      | false |  Restarts Dapr control plane services (Sentry service, Operator service and Placement server) |
+| `--restart`  |                      | false |  Restarts the Dapr control plane services (Sentry, Operator, sidecar injector, Placement, and Scheduler) |
 | `--timeout`  |                      | 300 sec |  The timeout for the certificate renewal process |
 | `--ca-root-certificate`  |                      |  |  File path to user provided PEM root certificate|
 | `--issuer-public-certificate`  |                      |  |  File path to user provided PEM issuer certificate|
 | `--issuer-private-key`  |                      |  |  File path to user provided PEM issue private key|
 | `--private-key`  |                      |  |  User provided root.key file which is used to generate root certificate|
+| `--image-variant`  |                      |  |  The image variant that the control plane uses, for example: `mariner` |
 
 ### Examples
 
 #### Renew certificates by generating brand new certificates
-Generates new root and issuer certificates for the Kubernetes cluster with a default validity of 365 days. The certificates are not applied to the Dapr control plane.
+Generates new root and issuer certificates for the Kubernetes cluster with a default validity of 365 days. The Sentry service loads them after about one minute. The other Dapr control plane services are not restarted. Restart them before you restart your applications, or use `--restart`.
 ```bash
 dapr mtls renew-certificate -k
 ```
@@ -64,6 +65,8 @@ Rotates certificates for the Kubernetes cluster with the provided ca.pem, issuer
 dapr mtls renew-certificate -k --ca-root-certificate <ca.pem> --issuer-private-key <issuer.key> --issuer-public-certificate <issuer.pem>
 ```
 #### Renew certificates by generating brand new certificates using the provided root private key
+The CLI creates the root certificate with the subject `O=cluster.local`. If your current root certificate has a different subject, sidecars that have the current root do not trust the new certificates, even with the same private key. See [Setup & configure mTLS certificates]({{% ref "mtls.md#root-and-issuer-certificate-upgrade-using-cli-recommended" %}}).
+
 Uses existing private root.key to generate new root and issuer certificates for the Kubernetes cluster with a given validity time for created certs.
 ```bash
 dapr mtls renew-certificate -k --private-key myprivatekey.key --valid-until <no of days>

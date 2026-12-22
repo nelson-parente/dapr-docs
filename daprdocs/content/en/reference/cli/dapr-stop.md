@@ -23,13 +23,17 @@ dapr stop [flags]
 
 | Name                 | Environment Variable | Default | Description                      |
 | -------------------- | -------------------- | ------- | -------------------------------- |
-| `--app-id`, `-a`     | `APP_ID`             |         | The application id to be stopped |
+| `--app-id`, `-a`     |                      |         | The application id to be stopped |
 | `--help`, `-h`       |                      |         | Print this help message          |
 | `--run-file`, `-f`   |                      |         | Stop running multiple applications at once using a Multi-App Run template file. Currently in [alpha]({{% ref "support-preview-features.md" %}}) and only available in Linux/MacOS |
+| `--kubernetes`, `-k` |                      | `false` | Stop the deployments in Kubernetes that a Multi-App Run template file defines. Use it with `--run-file` |
 
 ### Examples
 
 ```bash
 # Stop Dapr application
 dapr stop --app-id <ID>
+
+# Stop the apps of a multi-app run template file on Kubernetes
+dapr stop -k -f dapr.yaml
 ```

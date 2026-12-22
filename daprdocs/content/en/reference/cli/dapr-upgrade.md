@@ -15,6 +15,10 @@ Version steps should be done incrementally, including minor versions as you upgr
 Prior to downgrading, confirm components are backwards compatible and application code does ultilize APIs that are not supported in previous versions of Dapr.
 {{% /alert %}}
 
+{{% alert title="Custom Helm values are not kept" color="warning" %}}
+`dapr upgrade` resets the Helm values of the Dapr release. It keeps only high availability mode, the mTLS root and issuer certificates, and whether mTLS is enabled. Set all other custom values again with `--set`, for example `--set global.logAsJson=true`, and set a private registry again with `--image-registry`. To see your current values before the upgrade, run `helm get values dapr -n dapr-system`. The output contains the private issuer key.
+{{% /alert %}}
+
 ### Supported platforms
 
 - [Kubernetes]({{% ref kubernetes %}})
@@ -31,16 +35,15 @@ dapr upgrade [flags]
 | -------------------- | -------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
 | `--help`, `-h`       |                      |          | Print this help message                                                                                   |
 | `--kubernetes`, `-k` |                      | `false`  | Upgrade/Downgrade Dapr in a Kubernetes cluster                                                            |
-| `--runtime-version`  |                      | `latest` | The version of the Dapr runtime to upgrade/downgrade to, for example: `1.0.0`                             |
+| `--runtime-version`  |                      |          | The version of the Dapr runtime to upgrade/downgrade to, for example: `1.0.0` (required)                  |
 | `--set`              |                      |          | Set values on the command line (can specify multiple or separate values with commas: key1=val1,key2=val2) |
 |  `--image-registry`  |                    |          | Pulls container images required by Dapr from the given image registry |
+| `--image-variant`    |                      |          | The image variant to use for the Dapr runtime, for example: `mariner`                                     |
+| `--timeout`          |                      | `300`    | The timeout for the Kubernetes upgrade, in seconds                                                        |
 
 ### Examples
 
 ```bash
-# Upgrade Dapr in Kubernetes to latest version
-dapr upgrade -k
-
 # Upgrade or downgrade to a specified version of Dapr runtime in Kubernetes
 dapr upgrade -k --runtime-version {{% dapr-latest-version long="true" %}}
 
@@ -49,10 +52,10 @@ dapr upgrade -k --runtime-version {{% dapr-latest-version long="true" %}} --set 
 ```
 ```bash
 # Upgrade or downgrade using private registry, if you are using private registry for hosting dapr images and have used it while doing `dapr init -k`
-# Scenario 1 : dapr image hosted directly under root folder in private registry - 
-dapr init -k --image-registry docker.io/username
-# Scenario 2 : dapr image hosted under a new/different directory in private registry - 
-dapr init -k --image-registry docker.io/username/<directory-name>
+# Scenario 1 : dapr images hosted directly under root folder in private registry
+dapr upgrade -k --runtime-version {{% dapr-latest-version long="true" %}} --image-registry docker.io/username
+# Scenario 2 : dapr images hosted under a new/different directory in private registry
+dapr upgrade -k --runtime-version {{% dapr-latest-version long="true" %}} --image-registry docker.io/username/<directory-name>
 ```
 
 ### Warning messages
