@@ -34,7 +34,7 @@ docker run --name js-config-redis -p 127.0.0.1:6380:6379 -d redis:7
 
 The Redis configuration component enables the keyspace notifications it needs when a subscription starts, so no extra Redis flags are required. This example has no authentication and binds Redis to loopback for local development only. For production, configure authentication and TLS as described in the [Redis configuration store reference]({{% ref redis-configuration-store.md %}}).
 
-Create a `components` directory in your application directory and save the following as `components\configstore.yaml`:
+Create a `components` directory in your application directory and save the following as `components/configstore.yaml`:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -96,7 +96,7 @@ try {
 Run it with a Dapr sidecar:
 
 ```sh
-dapr run --app-id js-config-reader --dapr-grpc-port 50001 --resources-path .\components -- node get-configuration.mjs
+dapr run --app-id js-config-reader --dapr-grpc-port 50001 --resources-path ./components -- node get-configuration.mjs
 ```
 
 For the seeded values, the application prints:
@@ -157,7 +157,7 @@ try {
 Run the subscriber after the reader has exited:
 
 ```sh
-dapr run --app-id js-config-watcher --dapr-grpc-port 50001 --resources-path .\components -- node watch-configuration.mjs
+dapr run --app-id js-config-watcher --dapr-grpc-port 50001 --resources-path ./components -- node watch-configuration.mjs
 ```
 
 In a separate terminal, change a watched key while the subscriber is running:

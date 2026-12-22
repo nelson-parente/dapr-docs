@@ -27,7 +27,7 @@ The examples use JavaScript ES modules and run as a `.mjs` file without a TypeSc
 
 ## Configure an in-memory binary store
 
-Create a `components` directory in your application directory and save the following as `components\filestore.yaml`:
+Create a `components` directory in your application directory and save the following as `components/filestore.yaml`:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -87,7 +87,7 @@ try {
 Start the application with a Dapr sidecar, loading the component from `components`:
 
 ```sh
-dapr run --app-id binary-store-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path .\components -- node app.mjs
+dapr run --app-id binary-store-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path ./components -- node app.mjs
 ```
 
 The example uploads `report.pdf` under the store-relative name `uploads/report.pdf` and downloads it to `downloaded-report.pdf`. `getBinaryFile` waits for the destination stream to finish and ends it on success.

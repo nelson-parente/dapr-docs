@@ -27,7 +27,7 @@ The examples use JavaScript ES modules in an `.mjs` file. The same APIs are avai
 
 ## Configure a state store
 
-Create a `components` directory and save this component as `components\statestore.yaml`:
+Create a `components` directory and save this component as `components/statestore.yaml`:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -90,7 +90,7 @@ try {
 Start the application with a Dapr sidecar:
 
 ```sh
-dapr run --app-id state-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path .\components -- node app.mjs
+dapr run --app-id state-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path ./components -- node app.mjs
 ```
 
 To use gRPC, change `communicationProtocol` to `CommunicationProtocolEnum.GRPC` and `daprPort` to `"50001"`. The explicit `JsonSerializer` makes value serialization consistent across the examples, including object-valued transactions and query results. It is optional, but opting in can change how existing values are interpreted. Read the [serialization guidance]({{% ref "js-state-management-client-usage.md#serialization" %}}) before changing an existing application's configuration.

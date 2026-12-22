@@ -38,7 +38,7 @@ Create a file named `secrets.json` in your application's working directory:
 }
 ```
 
-Create a `components` directory and save the following as `components\local-secret-store.yaml`:
+Create a `components` directory and save the following as `components/local-secret-store.yaml`:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -109,7 +109,7 @@ try {
 Start the application and its sidecar from the directory containing `secrets.json`:
 
 ```sh
-dapr run --app-id secrets-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path .\components -- node app.mjs
+dapr run --app-id secrets-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path ./components -- node app.mjs
 ```
 
 This is a client-only application; it does not need a `DaprServer`, an application port, or an inbound secrets handler.

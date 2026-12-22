@@ -39,8 +39,8 @@ const serverPort = "50051"; // App Port of this Example Server
 // HTTP Example
 const client = new DaprClient({ daprHost, daprPort });
 
-// GRPC Example
-const client = new DaprClient({ daprHost, daprPort, communicationProtocol: CommunicationProtocolEnum.GRPC });
+// GRPC Example, uses the gRPC port of the Dapr Sidecar
+const client = new DaprClient({ daprHost, daprPort: "50001", communicationProtocol: CommunicationProtocolEnum.GRPC });
 ```
 
 ## Running
@@ -56,7 +56,7 @@ const client = new DaprClient({ daprHost, daprPort });
 
 ```bash
 # Using dapr run
-dapr run --app-id example-sdk --app-protocol http -- npm run start
+dapr run --app-id example-sdk --app-protocol http --dapr-http-port 3500 -- npm run start
 
 # or, using npm script
 npm run start:dapr-http
@@ -68,12 +68,12 @@ Since HTTP is the default, you will have to adapt the communication protocol to 
 
 ```typescript
 import { DaprClient, CommunicationProtocolEnum } from "@dapr/dapr";
-const client = new DaprClient({ daprHost, daprPort, communicationProtocol: CommunicationProtocolEnum.GRPC });
+const client = new DaprClient({ daprHost, daprPort: "50001", communicationProtocol: CommunicationProtocolEnum.GRPC });
 ```
 
 ```bash
 # Using dapr run
-dapr run --app-id example-sdk --app-protocol grpc -- npm run start
+dapr run --app-id example-sdk --app-protocol grpc --dapr-grpc-port 50001 -- npm run start
 
 # or, using npm script
 npm run start:dapr-grpc
@@ -440,10 +440,10 @@ This example requires a configured `crypto-local` component and a compatible `sy
 
 ```typescript
 import { CommunicationProtocolEnum, DaprClient } from "@dapr/dapr";
-import { LockStatus } from "@dapr/dapr/types/lock/UnlockResponse";
+import { LockStatus } from "@dapr/dapr/types/lock/UnlockResponse.js";
 
 const daprHost = "127.0.0.1";
-const daprPortDefault = "3500";
+const daprPort = "3500";
 
 async function start() {
   const client = new DaprClient({ daprHost, daprPort });
@@ -485,7 +485,7 @@ start().catch((e) => {
 
 ### Workflow API
 
-`DaprClient.workflow` exposes the basic workflow management API over HTTP or gRPC. For
+`DaprClient.workflow` exposes the basic workflow management API over HTTP. It does not support gRPC. For
 `@dapr/dapr` **3.19.0 or later**, use `scheduleNewWorkflow`, `getWorkflowState`, and `raiseEvent`;
 the older `start`, `get`, and `raise` names are deprecated aliases.
 
@@ -529,6 +529,13 @@ async function start() {
   // Terminate a workflow instance
   await client.workflow.terminate(instanceId);
   console.log(`Terminated workflow instance ${instanceId}`);
+
+  // Termination is asynchronous. Wait until the instance stops before you purge it.
+  let status: string;
+  do {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    status = (await client.workflow.getWorkflowState(instanceId)).runtimeStatus;
+  } while (["PENDING", "RUNNING", "SUSPENDED"].includes(status));
 
   // Purge a workflow instance
   await client.workflow.purge(instanceId);

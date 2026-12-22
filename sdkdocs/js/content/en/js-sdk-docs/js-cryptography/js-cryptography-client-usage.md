@@ -68,7 +68,7 @@ The SDK's `keyWrapAlgorithm` type accepts `"A256KW"`, `"A128CBC"`, `"A192CBC"`, 
 TypeScript applications can import the request types from the package's type module:
 
 ```typescript
-import type { DecryptRequest, EncryptRequest } from "@dapr/dapr/types/crypto/Requests";
+import type { DecryptRequest, EncryptRequest } from "@dapr/dapr/types/crypto/Requests.js";
 
 const encryptOptions: EncryptRequest = {
   componentName: "crypto-local",

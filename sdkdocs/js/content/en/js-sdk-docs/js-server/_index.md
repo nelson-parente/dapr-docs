@@ -54,7 +54,7 @@ const server = new DaprServer({
   communicationProtocol: CommunicationProtocolEnum.GRPC,
   clientOptions: {
     daprHost,
-    daprPort,
+    daprPort: "50001", // gRPC port of the Dapr Sidecar
   },
 });
 ```
@@ -83,7 +83,7 @@ await server.start();
 
 ```bash
 # Using dapr run
-dapr run --app-id example-sdk --app-port 50051 --app-protocol http -- npm run start
+dapr run --app-id example-sdk --app-port 50051 --app-protocol http --dapr-http-port 3500 -- npm run start
 
 # or, using npm script
 npm run start:dapr-http
@@ -114,8 +114,8 @@ const daprServer = new DaprServer({
       serverPort: "50002", // App Port
       serverHttp: myApp,
       clientOptions: {
-        daprHost
-        daprPort
+        daprHost,
+        daprPort,
       }
     });
 
@@ -144,7 +144,7 @@ const server = new DaprServer({
   communicationProtocol: CommunicationProtocolEnum.GRPC,
   clientOptions: {
     daprHost,
-    daprPort,
+    daprPort: "50001", // gRPC port of the Dapr Sidecar
   },
 });
 // initialize subscribtions, ... before server start
@@ -154,7 +154,7 @@ await server.start();
 
 ```bash
 # Using dapr run
-dapr run --app-id example-sdk --app-port 50051 --app-protocol grpc -- npm run start
+dapr run --app-id example-sdk --app-port 50051 --app-protocol grpc --dapr-grpc-port 50001 -- npm run start
 
 # or, using npm script
 npm run start:dapr-grpc

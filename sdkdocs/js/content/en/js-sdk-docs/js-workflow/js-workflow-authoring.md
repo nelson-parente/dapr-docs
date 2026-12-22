@@ -175,9 +175,23 @@ function* approval(ctx) {
 ```
 
 From a client, call `await client.raiseEvent(instanceId, "approval", { approved: true })`.
-From another workflow in the same app, use `ctx.sendEvent(instanceId, "approval", { approved: true })`;
-`sendEvent` does not return a task and is not yielded. Do not expose the client or make client RPCs inside
-workflow code.
+Do not expose the client or make client RPCs inside workflow code. To send an event from another workflow in
+the same app, call the client from an activity:
+
+```javascript
+async function raiseApproval(_ctx, instanceId) {
+  await client.raiseEvent(instanceId, "approval", { approved: true });
+}
+
+function* approver(ctx, instanceId) {
+  yield ctx.callActivity(raiseApproval, instanceId);
+}
+```
+
+{{% alert title="Do not use `ctx.sendEvent`" color="warning" %}}
+The Dapr 1.19 runtime does not support the action that `ctx.sendEvent` records. The target instance does not
+receive the event, and the workflow that calls `sendEvent` cannot make progress.
+{{% /alert %}}
 
 ## Use durable timers and cancellation
 

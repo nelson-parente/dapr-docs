@@ -33,7 +33,7 @@ Start a local Meilisearch instance:
 docker run -d --name meilisearch -p 7700:7700 -e MEILI_MASTER_KEY=masterKey getmeili/meilisearch:v1.43
 ```
 
-Create a `components` directory in your application directory and save the following as `components\search.yaml`:
+Create a `components` directory in your application directory and save the following as `components/search.yaml`:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -139,7 +139,7 @@ try {
 Start the application with a Dapr sidecar, loading the component from `components`:
 
 ```sh
-dapr run --app-id search-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path .\components -- node app.mjs
+dapr run --app-id search-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path ./components -- node app.mjs
 ```
 
 To use gRPC instead, change `communicationProtocol` to `CommunicationProtocolEnum.GRPC` and `daprPort` to `"50001"`. No other search code changes are required.

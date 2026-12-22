@@ -28,7 +28,7 @@ The examples use JavaScript ES modules and run as `.mjs` files without a TypeScr
 
 ## Configure a conversation component
 
-Create a `components` directory and save the following as `components\conversation.yaml`:
+Create a `components` directory and save the following as `components/conversation.yaml`:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1

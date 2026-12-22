@@ -92,7 +92,7 @@ The runtime saves tracked state changes after a successful method and post-metho
 
 ## Step 4: Configure the state store
 
-Create a `components` directory and save the following as `components\statestore.yaml`:
+Create a `components` directory and save the following as `components/statestore.yaml`:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1

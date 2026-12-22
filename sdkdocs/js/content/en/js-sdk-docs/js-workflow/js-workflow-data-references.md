@@ -49,7 +49,7 @@ to JavaScript; measure your own workload.
 
 ### Configure a binary-store component
 
-For a disposable local experiment, save this as `components\workflow-payloads.yaml`:
+For a disposable local experiment, save this as `components/workflow-payloads.yaml`:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -139,7 +139,7 @@ try {
 Combine this snippet with the imports and resolver setup above in `app.mjs`, then run:
 
 ```sh
-dapr run --app-id document-workflow --dapr-grpc-port 50001 --resources-path .\components -- node app.mjs
+dapr run --app-id document-workflow --dapr-grpc-port 50001 --resources-path ./components -- node app.mjs
 ```
 
 The document exceeds the threshold and is offloaded at eligible boundaries. The workflow still receives an
@@ -351,7 +351,8 @@ the entire topology before enabling it; do not mix payload-aware and payload-una
 
 ## Events and continuation
 
-`client.raiseEvent` and workflow `ctx.sendEvent` apply the `ExternalEvent` write policy.
+`client.raiseEvent` and workflow `ctx.sendEvent` apply the `ExternalEvent` write policy. The Dapr 1.19 runtime
+[does not support `ctx.sendEvent`]({{% ref js-workflow-authoring.md %}}).
 `ctx.waitForExternalEvent(name)` resolves an offloaded event as an ordinary value; use
 `ctx.waitForExternalEvent(name, { asReference: true })` to receive an envelope without downloading.
 The sender must actually supply a reference or produce an offloaded event for that contract.

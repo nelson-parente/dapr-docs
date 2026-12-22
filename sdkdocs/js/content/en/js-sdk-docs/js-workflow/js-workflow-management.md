@@ -25,7 +25,7 @@ Call `await client.stop()` when the application shuts down.
 
 `DaprWorkflowClient` is separate from `DaprClient.workflow`, the
 [basic workflow API]({{% ref "developing-applications/sdks/js/js-client/_index.md" %}}#workflow-api).
-The basic API supports HTTP or gRPC with `scheduleNewWorkflow`, `getWorkflowState`, `raiseEvent`, `pause`,
+The basic API supports only HTTP, with `scheduleNewWorkflow`, `getWorkflowState`, `raiseEvent`, `pause`,
 `resume`, `terminate`, and `purge`. Its old `start`, `get`, and `raise` names are deprecated aliases.
 It returns a plain `WorkflowGetResponseType` with `properties`, rather than the `WorkflowState` described here.
 

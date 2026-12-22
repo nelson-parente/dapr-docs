@@ -35,7 +35,7 @@ node -e "const fs = require('node:fs'); fs.mkdirSync('keys', { recursive: true }
 
 Run this command only for initial setup. Rerunning it replaces the key, preventing you from decrypting data encrypted with the previous key unless you retained a copy.
 
-Create a separate `components` directory and save the following as `components\crypto.yaml`:
+Create a separate `components` directory and save the following as `components/crypto.yaml`:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -47,7 +47,7 @@ spec:
   version: v1
   metadata:
     - name: path
-      value: '.\keys'
+      value: './keys'
 ```
 
 The path is resolved from the sidecar's working directory. Run the commands below from your application directory; for other deployments, set the path to a directory accessible to the sidecar.
@@ -95,7 +95,7 @@ try {
 Start the application with a sidecar that loads the component:
 
 ```sh
-dapr run --app-id crypto-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path .\components -- node app.mjs
+dapr run --app-id crypto-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path ./components -- node app.mjs
 ```
 
 Passing data and options returns a `Promise<Buffer>` for both encryption and decryption. Encryption also accepts a string, encoded as UTF-8. Decryption uses the key reference embedded in the encrypted document by default, so this example does not need to supply `keyName` again.
@@ -145,7 +145,7 @@ try {
 Run it with the same component and ports:
 
 ```sh
-dapr run --app-id crypto-files-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path .\components -- node files.mjs
+dapr run --app-id crypto-files-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path ./components -- node files.mjs
 ```
 
 Await each pipeline so failures propagate and encryption finishes before decryption starts. Use new streams for each operation. Do not combine encryption and decryption in one pipeline on runtimes affected by the [concurrent cryptography limitation]({{% ref js-cryptography-client-usage.md %}}#concurrent-operations).
