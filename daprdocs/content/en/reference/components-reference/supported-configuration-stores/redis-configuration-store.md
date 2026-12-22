@@ -21,15 +21,15 @@ spec:
   version: v1
   metadata:
   - name: redisHost
-    value: <address>:6379
+    value: "<address>:6379"
   - name: redisPassword
-    value: **************
-  - name: useEntraID
-    value: "true"
+    value: "**************"
+  - name: useEntraID # Optional. If "true", do not set redisPassword.
+    value: "false"
   - name: enableTLS
-    value: <bool>
+    value: "<bool>"
   - name: insecureSkipTLSVerify
-    value: <bool>
+    value: "<bool>"
 ```
 
 {{% alert title="Warning" color="warning" %}}
@@ -39,11 +39,13 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 ## Spec metadata fields
 
-| Field              | Required | Details | Example |
-|--------------------|:--------:|---------|---------|
+| Field              | Required | Binding support | Details | Example |
+|--------------------|:--------:|-----------------|---------|---------|
 | redisHost | Y | Output |  Connection-string for the redis host. If `"redisType"` is `"cluster"`, it can be multiple hosts separated by commas or just a single host. When using Redis Sentinel (`"failover"` is `"true"`), multiple sentinel addresses can also be provided as comma-separated values. | `localhost:6379`, `redis-master.default.svc.cluster.local:6379`, `sentinel1:26379,sentinel2:26379,sentinel3:26379` |
+| redisPort | N | Output | The port of the Redis host, added to each address in `redisHost` that has no port. If an address in `redisHost` already has a different port, the component does not start. Defaults to `"6379"`. | `"6379"` |
 | redisPassword | N | Output | The Redis password | `"password"` |
 | redisUsername | N | Output | Username for Redis host. Defaults to empty. Make sure your Redis server version is 6 or above, and have created acl rule correctly. | `"username"` |
+| useEntraID | N | Output | Implements EntraID support for Azure Cache for Redis. Before enabling this: <ul><li>The `redisHost` name must be specified in the form of `"server:port"`</li><li>TLS must be enabled</li></ul> Must not be combined with `redisPassword` or `redisUsername`. Learn more about this setting under [Setup Redis > Azure]({{% ref "#setup-redis" %}}) | `"true"`, `"false"` |
 | useOIDC | N | Output | Authenticate using OpenID Connect with the `private_key_jwt` client authentication method (RFC 7523). The OAuth2 access token obtained from the identity provider is used as the password for the Redis `AUTH` command and refreshed automatically before expiry. Must not be combined with `redisPassword` or `useEntraID`. This component supports the full list of `oidc*` metadata fields documented in the [Redis state store documentation]({{% ref "setup-redis.md#oidc-private_key_jwt-authentication" %}}) | `"true"`, `"false"` |
 | enableTLS | N | Output |  If the Redis instance supports TLS with public certificates it can be configured to enable or disable TLS. Defaults to `"false"` | `"true"`, `"false"` |
 | insecureSkipTLSVerify | N | Output | Skip TLS certificate verification when `enableTLS` is `"true"`. Only use for testing. Defaults to `"false"` | `"true"`, `"false"` |
@@ -55,9 +57,9 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | sentinelPassword   | N | Output         | Password for Redis Sentinel. Applicable only when "failover" is true, and Redis Sentinel has authentication enabled | `"password"`
 | redisType        | N | Output        | The type of Redis. There are two valid values, one is `"node"` for single node mode, the other is `"cluster"` for Redis cluster mode. Defaults to `"node"`. | `"cluster"`
 | redisDB        | N | Output        | Database selected after connecting to Redis. If `"redisType"` is `"cluster"`, this option is ignored. Defaults to `"0"`. | `"0"`
-| redisMaxRetries        | N | Output        | Maximum number of times to retry commands before giving up. Default is to not retry failed commands.  | `"5"`
+| redisMaxRetries        | N | Output        | Maximum number of times to retry commands before giving up. Defaults to `3`. `"-1"` disables retries.  | `"5"`
 | redisMinRetryInterval        | N | Output        | Minimum backoff for Redis commands between each retry. Default is `"8ms"`;  `"-1"` disables backoff. | `"8ms"`
-| redisMaxRetryInterval        | N | Output        | Maximum backoff for Redis commands between each retry. Default is `"512ms"`;`"-1"` disables backoff. | `"5s"`
+| redisMaxRetryInterval        | N | Output        | Maximum backoff for Redis commands between each retry. Default is `"2s"`;`"-1"` disables backoff. | `"5s"`
 | dialTimeout        | N | Output        | Dial timeout for establishing new connections. Defaults to `"5s"`.  | `"5s"`
 | readTimeout        | N | Output        | Timeout for socket reads. If reached, Redis commands fail with a timeout instead of blocking. Defaults to `"3s"`, `"-1"` for no timeout. | `"3s"`
 | writeTimeout        | N | Output        | Timeout for socket writes. If reached, Redis commands fail with a timeout instead of blocking. Defaults is readTimeout. | `"3s"`
@@ -65,8 +67,8 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | poolTimeout        | N | Output        | Amount of time client waits for a connection if all connections are busy before returning an error. Default is readTimeout + 1 second. | `"5s"`
 | maxConnAge        | N | Output        | Connection age at which the client retires (closes) the connection. Default is to not close aged connections. | `"30m"`
 | minIdleConns        | N | Output        | Minimum number of idle connections to keep open in order to avoid the performance degradation associated with creating new connections. Defaults to `"0"`. | `"2"`
-| idleCheckFrequency        | N | Output        | Frequency of idle checks made by idle connections reaper. Default is `"1m"`. `"-1"` disables idle connections reaper. | `"-1"`
-| idleTimeout        | N | Output        | Amount of time after which the client closes idle connections. Should be less than server's timeout. Default is `"5m"`. `"-1"` disables idle timeout check. | `"10m"`
+| idleCheckFrequency        | N | Output        | Frequency of idle checks made by idle connections reaper. Default is `"1m"`. `"-1"` disables idle connections reaper. Only used with Redis versions lower than 7. | `"-1"`
+| idleTimeout        | N | Output        | Amount of time after which the client closes idle connections. Should be less than server's timeout. Default is `"5m"` for Redis versions lower than 7, and `"30m"` for later versions. `"-1"` disables idle timeout check. | `"10m"`
 
 ## Setup Redis
 
@@ -127,13 +129,13 @@ You can use [Helm](https://helm.sh/) to quickly create a Redis instance in our K
    - If you're running a sample, add the host and key to the provided `redis.yaml`. 
    - If you're creating a project from the ground up, create a `redis.yaml` file as specified in [the Component format section](#component-format). 
    
-1. Set the `redisHost` key to `[HOST NAME FROM PREVIOUS STEP]:6379` and the `redisPassword` key to the key you saved earlier. 
+1. Set the `redisHost` key to `[HOST NAME FROM PREVIOUS STEP]:6380` and the `redisPassword` key to the key you saved earlier. 
    
    **Note:** In a production-grade application, follow [secret management]({{% ref component-secrets.md %}}) instructions to securely manage your secrets.
 
 1. Enable EntraID support:
    - Enable Entra ID authentication on your Azure Redis server. This may takes a few minutes.
-   - Set `useEntraID` to `"true"` to implement EntraID support for Azure Cache for Redis.
+   - Set `useEntraID` to `"true"` to implement EntraID support for Azure Cache for Redis. Then remove `redisPassword` and `redisUsername`. The component does not start if you set them together with `useEntraID`.
 
 1. Set `enableTLS` to `"true"` to support TLS. 
 
@@ -151,24 +153,24 @@ You can use [Helm](https://helm.sh/) to quickly create a Redis instance in our K
 
 When using Redis Sentinel for high availability, set `redisType` to `"node"`, enable failover mode with `failover: "true"`, and provide the sentinel master name. Multiple sentinel addresses can be specified as a comma-separated list in the `redisHost` field for redundancy.
 
-    ```yaml
-    apiVersion: dapr.io/v1alpha1
-    kind: Component
-    metadata:
-      name: redis-pubsub
-    spec:
-      type: pubsub.redis
-      version: v1
-      metadata:
-      - name: redisHost
-        value: "sentinel1:26379,sentinel2:26379,sentinel3:26379"
-      - name: redisType
-        value: "node"
-      - name: failover
-        value: "true"
-      - name: sentinelMasterName
-        value: "mymaster"
-    ```
+```yaml
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: redis-configuration
+spec:
+  type: configuration.redis
+  version: v1
+  metadata:
+  - name: redisHost
+    value: "sentinel1:26379,sentinel2:26379,sentinel3:26379"
+  - name: redisType
+    value: "node"
+  - name: failover
+    value: "true"
+  - name: sentinelMasterName
+    value: "mymaster"
+```
 
 ## Related links
 - [Basic schema for a Dapr component]({{% ref component-schema %}})

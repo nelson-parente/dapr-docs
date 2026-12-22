@@ -24,7 +24,7 @@ spec:
     # Request headers are not passed to the policy by default. Include to receive incoming request headers in
     # the input
     - name: includedHeaders
-      value: "x-my-custom-header, x-jwt-header"
+      value: "x-my-custom-header, x-jwt-header, authorization"
 
     # `defaultStatus` is the status code to return for denied responses
     - name: defaultStatus
@@ -78,8 +78,8 @@ You can prototype and experiment with policies using the [official OPA playgroun
 | Field  | Details | Example |
 |--------|---------|---------|
 | `rego` | The Rego policy language | See above |
-| `defaultStatus`   | The status code to return for denied responses | `"https://accounts.google.com"`, `"https://login.salesforce.com"`
-| `readBody`   | If set to `true` (the default value), the body of each request is read fully in-memory and can be used to make policy decisions. If your policy doesn't depend on inspecting the request body, consider disabling this (setting to `false`) for significant performance improvements. | `"false"`
+| `defaultStatus`   | The status code to return for denied responses. Defaults to `403` | `401` |
+| `readBody`   | If set to `true`, the body of each request is read fully in-memory and can be used to make policy decisions. If `false` (the default value), the body in the policy input is empty. If your policy doesn't depend on inspecting the request body, keep this disabled for significant performance improvements. | `"true"` |
 | `includedHeaders` | A comma-separated set of case-insensitive headers to include in the request input. Request headers are not passed to the policy by default. Include to receive incoming request headers in the input | `"x-my-custom-header, x-jwt-header"`
 
 ## Dapr configuration
@@ -118,7 +118,7 @@ type HTTPRequest struct {
   path string
   // The path broken down into parts for easy consumption (e.g. ["v2", "my-path"])
   path_parts string[]
-  // The raw query string (e.g. "?a=1&b=2")
+  // The raw query string (e.g. "a=1&b=2")
   raw_query string
   // The query broken down into keys and their values
   query map[string][]string
@@ -128,7 +128,8 @@ type HTTPRequest struct {
   headers map[string]string
   // The request scheme (e.g. http, https)
   scheme string
-  // The request body (e.g. http, https)
+  // The request body
+  // NOTE: By default, the body is empty. To receive it, set `readBody` to `true` (see above)
   body string
 }
 ```
@@ -192,8 +193,8 @@ package http
 default allow = false
 
 allow = { "allow": true, "additional_headers": { "X-JWT-Payload": payload } } {
-  not input.path[0] == "forbidden"
-  // Where `jwt` is the result of another rule
+  not input.request.path_parts[0] == "forbidden"
+  # Where `jwt` is the result of another rule
   payload := base64.encode(json.marshal(jwt.payload))
 }
 ```

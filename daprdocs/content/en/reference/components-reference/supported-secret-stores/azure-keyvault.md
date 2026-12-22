@@ -49,7 +49,7 @@ The Azure Key Vault secret store component supports authentication with Microsof
 |--------------------|:--------:|---------|---------|
 | `vaultName` | Y | The name of the Azure Key Vault | `"mykeyvault"` |
 | `azureEnvironment` | N | Optional name for the Azure environment if using a different Azure cloud | `"AZUREPUBLICCLOUD"` (default value), `"AZURECHINACLOUD"`, `"AZUREUSGOVERNMENTCLOUD"`, `"AZUREGERMANCLOUD"` |
-| Auth metadata | | See [Authenticating to Azure]({{% ref authenticating-azure.md %}}) for more information
+| Auth metadata | | See [Authenticating to Azure]({{% ref authenticating-azure.md %}}) for more information | |
 
 Additionally, you must provide the authentication fields as explained in the [Authenticating to Azure]({{% ref authenticating-azure.md %}}) document.
 
@@ -60,7 +60,7 @@ The following [optional query parameters]({{% ref "secrets_api#query-parameters"
 Query Parameter | Description
 --------- | -----------
 `metadata.version_id` | Version for the given secret key.
-`metadata.maxresults` | (For bulk requests only) Number of secrets to return, after which the request will be truncated.
+`metadata.maxresults` | (For bulk requests only) Number of secrets after which the store stops. The store reads complete pages of secrets, so the response can contain more secrets than this number.
 
 ## Example
 

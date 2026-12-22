@@ -48,15 +48,15 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 
 | Field | Details | Example |
 |-------|---------|---------|
-| clientId | The client ID of your application that is created as part of a credential hosted by a OAuth-enabled platform
-| clientSecret | The client secret of your application that is created as part of a credential hosted by a OAuth-enabled platform
+| clientId | The client ID of your application that is created as part of a credential hosted by a OAuth-enabled platform| `"<your client ID>"` |
+| clientSecret | The client secret of your application that is created as part of a credential hosted by a OAuth-enabled platform| `"<your client secret>"` |
 | scopes | A list of space-delimited, case-sensitive strings of [scopes](https://tools.ietf.org/html/rfc6749#section-3.3) which are typically used for authorization in the application | `"https://www.googleapis.com/auth/userinfo.email"`
 | authURL | The endpoint of the OAuth2 authorization server | `"https://accounts.google.com/o/oauth2/v2/auth"`
 | tokenURL | The endpoint is used by the client to obtain an access token by presenting its authorization grant or refresh token | `"https://accounts.google.com/o/oauth2/token"`
 | redirectURL | The URL of your web application that the authorization server should redirect to once the user has authenticated | `"https://myapp.com"`
 | authHeaderName | The authorization header name to forward to your application | `"authorization"`
-| forceHTTPS | If true, enforces the use of TLS/SSL | `"true"`,`"false"`                                           |
-| pathFilter | Applies the middleware only to requests matching the given path pattern | `".*/users/.*"`
+| forceHTTPS | If true, Dapr changes the scheme of the original URL to `https` when it redirects the user back after the login. It does not reject requests that use HTTP. Defaults to `"false"` | `"true"`,`"false"`                                           |
+| pathFilter | Applies the middleware only to requests matching the given path pattern. The pattern is a regular expression that is matched against the full path of the request, for example `/v1.0/invoke/myapp/method/users/1` | `".*/users/.*"`|
 
 ## Dapr configuration
 
@@ -107,7 +107,7 @@ spec:
   - name: redirectURL
     value: "http://myapp.com/callback"
   - name: pathFilter
-    value: "^/api/users/.*"
+    value: ".*/api/users/.*"
 ---
 # User with full admin access scope
 apiVersion: dapr.io/v1alpha1
@@ -131,7 +131,7 @@ spec:
   - name: redirectURL
     value: "http://myapp.com/callback"
   - name: pathFilter
-    value: "^/api/admin/.*"
+    value: ".*/api/admin/.*"
 ```
 
 

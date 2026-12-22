@@ -28,14 +28,14 @@ metadata:
 spec:
   type: secretstores.kubernetes
   version: v1
-  metadata:[]
+  metadata: []
 ```
 
 ## Spec metadata fields
 
 | Field              | Required |  Details | Example |
-|--------------------|:--------:|------------|-----|---------|
-| `defaultNamespace` | N | Default namespace to retrieve secrets from. If unset, the `namespace` must be specified in each request metadata or via environment variable `NAMESPACE` | `"default-ns"` |
+|--------------------|:--------:|------------|---------|
+| `defaultNamespace` | N | Default namespace to retrieve secrets from. The store uses this value only if the request has no `namespace` metadata and the environment variable `NAMESPACE` is not set. The Dapr sidecar injector sets `NAMESPACE` to the namespace of the pod. If none of the three is set, the request fails | `"default-ns"` |
 | `kubeconfigPath` | N | The path to the kubeconfig file. If not specified, the store uses the default in-cluster config value | `"/path/to/kubeconfig"`
 
 

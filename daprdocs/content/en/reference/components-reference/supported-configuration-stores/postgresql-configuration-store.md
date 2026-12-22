@@ -45,15 +45,9 @@ spec:
     # Timeout for database operations, in seconds (optional)
     #- name: timeoutInSeconds
     #  value: 20
-    # Name of the table where to store the state (optional)
-    #- name: tableName
-    #  value: "state"
-    # Name of the table where to store metadata used by Dapr (optional)
-    #- name: metadataTableName
-    #  value: "dapr_metadata"
-    # Cleanup interval in seconds, to remove expired rows (optional)
-    #- name: cleanupIntervalInSeconds
-    #  value: 3600
+    # Name of the channel to listen on for configuration changes (optional)
+    #- name: notifyChannel
+    #  value: "config"
     # Maximum number of connections pooled by this component (optional)
     #- name: maxConns
     #  value: 0
@@ -62,10 +56,7 @@ spec:
     #  value: 0
     # Controls the default mode for executing queries. (optional)
     #- name: queryExecMode
-    #  value: ""
-    # Uncomment this if you wish to use PostgreSQL as a state store for actors (optional)
-    #- name: actorStateStore
-    #  value: "true"
+    #  value: "exec"
 ```
 
 {{% alert title="Warning" color="warning" %}}
@@ -89,7 +80,7 @@ In addition to using a connection string, you can optionally specify individual 
 | Field  | Required | Details | Example |
 |--------|:--------:|---------|---------|
 | `host` | Y | The host name or IP address of the PostgreSQL server | `"localhost"` |
-| `hostaddr` | N | The IP address of the PostgreSQL server (alternative to host) | `"127.0.0.1"` |
+| `hostaddr` | N | The IP address of the PostgreSQL server. Use it only if `connectionString` is a URL (`postgres://...`), where it replaces the host. In all other cases, set `host`, which also accepts an IP address. | `"127.0.0.1"` |
 | `port` | Y | The port number of the PostgreSQL server | `"5432"` |
 | `database` | Y | The name of the database to connect to | `"my_db"` |
 | `user` | Y | The PostgreSQL user to connect as | `"postgres"` |
@@ -123,18 +114,21 @@ The AWS authentication token will be dynamically rotated before it's expiration 
 |--------|:--------:|---------|---------|
 | `useAWSIAM` | Y | Must be set to `true` to enable the component to retrieve access tokens from AWS IAM. This authentication method only works with AWS Relational Database Service for PostgreSQL databases. | `"true"` |
 | `connectionString` | Y | The connection string for the PostgreSQL database.<br>This must contain an already existing user, which corresponds to the name of the user created inside PostgreSQL that maps to the AWS IAM policy. This connection string should not contain any password. Note that the database name field is denoted by dbname with AWS. | `"host=mydb.postgres.database.aws.com user=myapplication port=5432 dbname=my_db sslmode=require"`|
-| `awsRegion` | N | This maintains backwards compatibility with existing fields. It will be deprecated as of Dapr 1.17. Use 'region' instead. The AWS Region where the AWS Relational Database Service is deployed to. | `"us-east-1"` |
+| `region` | Y | The AWS Region where the AWS Relational Database Service is deployed to. The old name `awsRegion` also works. | `"us-east-1"` |
 | `awsAccessKey` | N | This maintains backwards compatibility with existing fields. It will be deprecated as of Dapr 1.17. Use 'accessKey' instead. AWS access key associated with an IAM account | `"AKIAIOSFODNN7EXAMPLE"` |
 | `awsSecretKey` | N | This maintains backwards compatibility with existing fields. It will be deprecated as of Dapr 1.17. Use 'secretKey' instead. The secret key associated with the access key | `"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"` |
-| `awsSessionToken` | N | This maintains backwards compatibility with existing fields. It will be deprecated as of Dapr 1.17. Use 'sessionToken' instead. AWS session token to use. A session token is only required if you are using temporary security credentials. | `"TOKEN"` |
+| `sessionToken` | N | AWS session token to use. A session token is only required if you are using temporary security credentials. | `"TOKEN"` |
+| `assumeRoleArn` | N | IAM role to assume when no access key and secret key are set. | `"arn:aws:iam::123456789:role/myRole"` |
+| `sessionName` | N | The session name for assuming a role. Defaults to `"DaprDefaultSession"`. | `"MyAppSession"` |
 
 ### Other metadata options
 
 | Field | Required | Details | Example |
 |--------------------|:--------:|---------|---------|
 | `table` | Y | Table name for configuration information, must be lowercased. | `configtable`
+| `notifyChannel` | N | Name of the PostgreSQL channel to listen on for configuration changes, must be lowercased. If you do not set it, each subscribe request must set the `pgNotifyChannel` metadata field. If you set it, `pgNotifyChannel` in the request is ignored. | `"config"`
 | `timeout` | N | Timeout for operations on the database, as a [Go duration](https://pkg.go.dev/time#ParseDuration). Integers are interpreted as number of seconds. Defaults to `20s` | `"30s"`, `30` |
-| `maxConns` | N | Maximum number of connections pooled by this component. Set to 0 or lower to use the default value, which is the greater of 4 or the number of CPUs. | `"4"`
+| `maxConns` | N | Maximum number of connections pooled by this component. Set to 1 or lower to use the default value, which is the greater of 4 or the number of CPUs. | `"4"`
 | `connectionMaxIdleTime` | N | Max idle time before unused connections are automatically closed in the connection pool. By default, there's no value and this is left to the database driver to choose. | `"5m"`
 | `queryExecMode` | N | Controls the default mode for executing queries. By default Dapr uses the extended protocol and automatically prepares and caches prepared statements. However, this may be incompatible with proxies such as PGBouncer. In this case it may be preferrable to use `exec` or `simple_protocol`. | `"simple_protocol"`
 
@@ -204,17 +198,17 @@ The AWS authentication token will be dynamically rotated before it's expiration 
        FOR EACH ROW EXECUTE PROCEDURE notify_event();
    ```
 
-7. In the subscribe request add an additional metadata field with key as `pgNotifyChannel` and value should be set to same `channel name` mentioned in `pg_notify`. From the above example, it should be set to `config`
+7. Set the component metadata field `notifyChannel` to the `channel name` mentioned in `pg_notify`. Or, in the subscribe request add an additional metadata field with key as `pgNotifyChannel` and value should be set to same `channel name` mentioned in `pg_notify`. From the above example, it should be set to `config`
 
 {{% alert title="Note" color="primary" %}}
-When calling `subscribe` API, `metadata.pgNotifyChannel` should be used to specify the name of the channel to listen for notifications from PostgreSQL configuration store. 
+If the component metadata does not set `notifyChannel`, use `metadata.pgNotifyChannel` when you call the `subscribe` API to specify the name of the channel to listen for notifications from PostgreSQL configuration store. 
 
 Any number of keys can be added to a subscription request. Each subscription uses an exclusive database connection. It is strongly recommended to subscribe to multiple keys within a single subscription. This helps optimize the number of connections to the database.
 
 Example of subscribe HTTP API:
 
 ```sh
-curl -l 'http://<host>:<dapr-http-port>/configuration/mypostgresql/subscribe?key=<keyname1>&key=<keyname2>&metadata.pgNotifyChannel=<channel name>'
+curl -l 'http://<host>:<dapr-http-port>/v1.0/configuration/mypostgresql/subscribe?key=<keyname1>&key=<keyname2>&metadata.pgNotifyChannel=<channel name>'
 ```
 {{% /alert %}}
 

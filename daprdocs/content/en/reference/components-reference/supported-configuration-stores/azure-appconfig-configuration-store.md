@@ -22,8 +22,9 @@ spec:
   metadata:
   - name: host # host should be used when Azure Authentication mechanism is used.
     value: <HOST>
-  - name: connectionString # connectionString should not be used when Azure Authentication mechanism is used.
-    value: <CONNECTIONSTRING>
+  # Set either host or connectionString. If you set both, the component does not start.
+  # - name: connectionString # connectionString should not be used when Azure Authentication mechanism is used.
+  #   value: <CONNECTIONSTRING>
   - name: maxRetries
     value: # Optional
   - name: retryDelay
@@ -57,7 +58,8 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | maxRetries                 | N        | Maximum number of retries before giving up. Defaults to `3`                                                                                                                                                                                                                                                                   | `5`, `10`
 | retryDelay                 | N        | RetryDelay specifies the initial amount of delay to use before retrying an operation. The delay increases exponentially with each retry up to the maximum specified by MaxRetryDelay. Defaults to `4` seconds; `"-1"` disables delay between retries.                                                                         | `4s`
 | maxRetryDelay              | N        | MaxRetryDelay specifies the maximum delay allowed before retrying an operation. Typically the value is greater than or equal to the value specified in RetryDelay. Defaults to `120` seconds; `"-1"` disables the limit                                                                                                       | `120s`
-| subscribePollInterval      | N        | subscribePollInterval specifies the poll interval in nanoseconds for polling the subscribed keys for any changes. This will be updated in the future to Go Time format. Default polling interval is set to `24` hours.                                                                                                        | `24h`
+| subscribePollInterval      | N        | subscribePollInterval specifies the poll interval for polling the subscribed keys for any changes, as a [Go duration](https://pkg.go.dev/time#ParseDuration). Default polling interval is set to `24` hours.                                                                                                        | `24h`
+| requestTimeout             | N        | Timeout for requests to Azure App Configuration, as a [Go duration](https://pkg.go.dev/time#ParseDuration). Defaults to `15s` | `15s` |
 
 **Note**: either `host` or `connectionString` must be specified.
 
@@ -100,7 +102,15 @@ The Azure App Configuration store component supports the following optional `lab
 The label can be populated using query parameters in the request URL:
 
 ```bash
-GET curl http://localhost:<daprPort>/v1.0/configuration/<store-name>?key=<key name>&metadata.label=<label value>
+curl "http://localhost:<daprPort>/v1.0/configuration/<store-name>?key=<key name>&metadata.label=<label value>"
+```
+
+To subscribe to configuration changes, you must also set the `sentinelKey` metadata property. Without it, the subscribe request fails.
+
+`sentinelKey`: The name of a key in App Configuration that you update after you change other keys. Dapr polls this key at each `subscribePollInterval`. When this key changes, Dapr sends the values of the subscribed keys. If you also set `label`, the sentinel key must have the same label.
+
+```bash
+curl "http://localhost:<daprPort>/v1.0/configuration/<store-name>/subscribe?key=<key name>&metadata.sentinelKey=<sentinel key name>"
 ```
 
 ## Azure App Configuration response metadata

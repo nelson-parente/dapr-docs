@@ -120,7 +120,7 @@ If using TinyGo, compile as shown below and set the spec metadata field named
 "url" to the location of the output (for example, `file://router.wasm`):
 
 ```bash
-tinygo build -o router.wasm -scheduler=none --no-debug -target=wasi router.go`
+tinygo build -o router.wasm -scheduler=none --no-debug -target=wasi router.go
 ```
 
 ### Wasm `guestConfig` example
@@ -138,7 +138,7 @@ spec:
   metadata:
   - name: url
     value: "file://router.wasm"
-  - guestConfig
+  - name: guestConfig
     value: {"environment":"production"}
 ```
 Here's an example in TinyGo:

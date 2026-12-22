@@ -46,7 +46,7 @@ FAIL /v1.0/invoke/demo.default/method/"$(curl
 
 | Field | Details | Example |
 |-------|---------|---------|
-| rule | the regexp expression to be used by the HTTP request RouterChecker | `^[A-Za-z0-9/._-]+$`|
+| rule | the regexp expression to be used by the HTTP request RouterChecker. The expression is matched against the URL-encoded path and the query string of the request. To accept requests with a query string, the expression must also allow characters such as `?`, `=`, and `&` | `^[A-Za-z0-9/._-]+$`|
 
 ## Dapr configuration
 
