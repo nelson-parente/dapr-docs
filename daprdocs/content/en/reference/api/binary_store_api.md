@@ -41,7 +41,7 @@ http://localhost:<daprPort>/v1.0-alpha1/binarystore/<storeName>/<fileName>
 | `storeName` | The `metadata.name` of a configured binary store component. |
 | `fileName` | The file name or relative path within the store. |
 
-File names may contain nested relative paths. Do not use a leading or trailing slash, empty path segments, `.` or `..` path segments, or the characters `\`, `*`, `?`, `[`, `]`, and `#`. These names are rejected by the runtime.
+File names may contain nested relative paths. In the request URL, encode each `/` in the file name as `%2F`, for example `reports%2F2026.pdf`. Do not use a leading or trailing slash, empty path segments, `.` or `..` path segments, or the characters `\`, `*`, `?`, `[`, `]`, and `#`. These names are rejected by the runtime.
 
 ### Upload a file without replacing an existing file
 

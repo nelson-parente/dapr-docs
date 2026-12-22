@@ -35,7 +35,7 @@ GET http://localhost:<daprPort>/v1.0/secrets/<secret-store-name>/<name>?metadata
 ```
 
 Observe that not all secret stores support the same set of parameters. For example:
-- Hashicorp Vault, GCP Secret Manager and AWS Secret Manager support the `version_id` parameter
+- Hashicorp Vault, GCP Secret Manager, AWS Secret Manager and Azure Key Vault support the `version_id` parameter
 - Only AWS Secret Manager supports the `version_stage` parameter 
 - Only Kubernetes Secrets supports the `namespace` parameter
 Check each [secret store's documentation]({{% ref supported-secret-stores.md %}}) for the list of supported parameters.
@@ -87,10 +87,10 @@ The above example demonstrates a response from a secret store with name/value se
 Code | Description
 ---- | -----------
 200  | OK
-204  | Secret not found
-400  | Secret store is missing or misconfigured
+204  | The secret store returned no data
+401  | Secret store not found
 403  | Access denied
-500  | Failed to get secret or no secret stores defined
+500  | Failed to get secret (for example, the secret does not exist) or no secret stores defined
 
 ### Examples
 
@@ -99,7 +99,7 @@ curl http://localhost:3500/v1.0/secrets/mySecretStore/db-secret
 ```
 
 ```shell
-curl http://localhost:3500/v1.0/secrets/myAwsSecretStore/db-secret?metadata.version_id=15&metadata.version_stage=production
+curl "http://localhost:3500/v1.0/secrets/myAwsSecretStore/db-secret?metadata.version_id=15&metadata.version_stage=production"
 ```
 
 ## Get Bulk Secret
@@ -152,9 +152,10 @@ curl http://localhost:3500/v1.0/secrets/kubernetes/bulk
 Code | Description
 ---- | -----------
 200  | OK
-400  | Secret store is missing or misconfigured
-403  | Access denied
+401  | Secret store not found
 500  | Failed to get secret or no secret stores defined
+
+> If a [secret scope]({{% ref secret-scope.md %}}) denies access to a secret, the response does not contain that secret.
 
 ### Examples
 

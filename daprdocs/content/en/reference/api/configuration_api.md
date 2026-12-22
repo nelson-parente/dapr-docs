@@ -48,7 +48,8 @@ None
 
 Code | Description
 ---- | -----------
-`204`  | Get operation successful
+`200`  | Get operation successful
+`204`  | No configuration items found
 `400`  | Configuration store is missing or misconfigured or malformed request
 `500`  | Failed to get configuration
 
@@ -201,7 +202,6 @@ In case of unsuccessful operation:
 
 ```json
 {
-  "ok": false,
   "message": "<dapr returned error message>"
 }
 ```
@@ -210,7 +210,7 @@ In case of unsuccessful operation:
 
 ### Provide a route for Dapr to send configuration changes
 
-subscribing to configuration changes, Dapr invokes the application whenever a configuration item changes. Your application can have a `/configuration` endpoint that is called for all key updates that are subscribed to. The endpoint(s) can be made more specific for a given configuration store by adding `/<store-name>` and for a specific key by adding `/<store-name>/<key>` to the route.
+After your application subscribes to configuration changes, Dapr invokes the application whenever a configuration item changes. Dapr sends one request for each changed key to the `/configuration/<store-name>/<key>` route. To handle all keys with one handler, use route parameters for the store name and the key.
 
 #### HTTP Request
 
@@ -228,16 +228,17 @@ Parameter | Description
 
 #### Request Body
 
-A list of configuration items for a given subscription id. Configuration items can have a version associated with them, which is returned in the notification.
+The configuration items for a given subscription id, as an object with the configuration key as the field name. Configuration items can have a version associated with them, which is returned in the notification.
 
 ```json
 {
     "id": "<subscription-id>",
-    "items": [
-        "key": "<key-of-configuration-item>",
-        "value": "<new-value>",
-        "version": "<version-of-item>"
-    ]
+    "items": {
+        "<key-of-configuration-item>": {
+            "value": "<new-value>",
+            "version": "<version-of-item>"
+        }
+    }
 }
 ```
 
@@ -246,11 +247,12 @@ A list of configuration items for a given subscription id. Configuration items c
 ```json
 {
     "id": "bf3aa454-312d-403c-af95-6dec65058fa2",
-    "items": [
-        "key": "config-1",
-        "value": "abcdefgh",
-        "version": "1.1"
-    ]
+    "items": {
+        "config-1": {
+            "value": "abcdefgh",
+            "version": "1.1"
+        }
+    }
 }
 ```
 

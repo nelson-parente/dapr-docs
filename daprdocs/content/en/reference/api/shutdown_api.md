@@ -27,7 +27,7 @@ This endpoint takes no path or query parameters.
 
 | Header | Required | Description |
 | --- | :---: | --- |
-| `Dapr-Force-Shutdown` | N | When present (any non-empty value), causes daprd to skip the graceful shutdown sequence and exit immediately via `os.Exit(1)` after flushing the HTTP response. |
+| `Dapr-Force-Shutdown` | N | When set to `true` (not case-sensitive), causes daprd to skip the graceful shutdown sequence and exit immediately via `os.Exit(1)` after flushing the HTTP response. |
 
 ### Response
 
@@ -41,10 +41,10 @@ Trigger a graceful shutdown:
 curl -X POST http://localhost:3500/v1.0/shutdown
 ```
 
-Force an immediate shutdown without draining:
+Force an immediate shutdown without draining. Any header value other than `true` starts a graceful shutdown:
 
 ```bash
-curl -X POST -H "Dapr-Force-Shutdown: 1" http://localhost:3500/v1.0/shutdown
+curl -X POST -H "Dapr-Force-Shutdown: true" http://localhost:3500/v1.0/shutdown
 ```
 
 ## gRPC request
@@ -55,7 +55,7 @@ The gRPC equivalent is `dapr.proto.runtime.v1.Dapr/Shutdown` (GA at `v1`).
 
 | Metadata key | Required | Description |
 | --- | :---: | --- |
-| `dapr-force-shutdown` | N | When present, daprd skips graceful shutdown and exits via `os.Exit(1)` after a short delay. Equivalent to the `Dapr-Force-Shutdown` HTTP header (the HTTP handler bridges the header onto the gRPC metadata context so `Universal.Shutdown` keeps a single code path). |
+| `dapr-force-shutdown` | N | When set to `true` (not case-sensitive), daprd skips graceful shutdown and exits via `os.Exit(1)` after a short delay. Equivalent to the `Dapr-Force-Shutdown` HTTP header (the HTTP handler bridges the header onto the gRPC metadata context so `Universal.Shutdown` keeps a single code path). |
 
 ## When to use which mode
 

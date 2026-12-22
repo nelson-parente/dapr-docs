@@ -43,6 +43,8 @@ POST http://localhost:<daprPort>/v1.0-alpha2/conversation/<llm-name>/converse
 | `responseFormat` | Structured output described using a JSON Schema object. Use this when you want typed structured output. Supported by Deepseek, Google AI, Hugging Face, OpenAI, and Anthropic components. Optional |
 | `promptCacheRetention` | Retention duration for the prompt cache. When set, enables extended prompt caching so cached prefixes stay active longer. With OpenAI, supports up to 24 hours. See [OpenAI prompt caching](https://platform.openai.com/docs/guides/prompt-caching#prompt-cache-retention). Optional |
 
+In a JSON request, set `promptCacheRetention` as a number of seconds with the `s` suffix, for example `"86400s"` for 24 hours. Dapr rejects a value such as `"24h"` with a `400` error.
+
 #### Input body
 
 | Field | Description |
@@ -107,18 +109,7 @@ This field is **not** a mechanism for overriding component configuration or pass
 }
 ```
 
-In addition to passing metadata in the request body, you can also pass metadata as URL query parameters without modifying the request payload. Here is the format:
-
-- **Prefix**: All metadata parameters must be prefixed with `metadata.`
-- **Format**: `?metadata.<field_name>=<value>`
-- **Multiple parameters**: Separate with `&` (e.g., `?metadata.user_id=user-1234&metadata.session_id=session-abcd`)
-
-Example:
-```text
-POST http://localhost:3500/v1.0-alpha2/conversation/openai/converse?metadata.user_id=user-1234
-```
-
-URL metadata parameters are merged with request body metadata; URL parameters take precedence if conflicts exist.
+Pass metadata only in the request body. The conversation API ignores URL query parameters such as `?metadata.user_id=user-1234`.
 
 ### Request content examples
 
@@ -207,7 +198,7 @@ curl -X POST http://localhost:3500/v1.0-alpha2/conversation/openai/converse \
 
 Code | Description
 ---- | -----------
-`202`  | Accepted
+`200`  | OK
 `400`  | Request was malformed
 `500`  | Request formatted correctly, error in Dapr code or underlying component
 
@@ -230,7 +221,7 @@ Each item in `outputs` can include:
 
 #### Usage metrics
 
-When present, `usage` contains:
+When present, `usage` contains the following fields. In HTTP responses, token counts are JSON strings, and counts of zero are omitted.
 
 | Field | Description |
 | ----- | ----------- |
@@ -256,19 +247,9 @@ When present, `usage` contains:
       ],
       "model": "gpt-4o",
       "usage": {
-        "promptTokens": 12,
-        "completionTokens": 8,
-        "totalTokens": 20,
-        "promptTokensDetails": {
-          "audioTokens": 0,
-          "cachedTokens": 0
-        },
-        "completionTokensDetails": {
-          "acceptedPredictionTokens": 0,
-          "audioTokens": 0,
-          "reasoningTokens": 0,
-          "rejectedPredictionTokens": 0
-        }
+        "promptTokens": "12",
+        "completionTokens": "8",
+        "totalTokens": "20"
       }
     }
   ]
@@ -299,19 +280,9 @@ When present, `usage` contains:
       ],
       "model": "gpt-4o",
       "usage": {
-        "promptTokens": 25,
-        "completionTokens": 18,
-        "totalTokens": 43,
-        "promptTokensDetails": {
-          "audioTokens": 0,
-          "cachedTokens": 0
-        },
-        "completionTokensDetails": {
-          "acceptedPredictionTokens": 0,
-          "audioTokens": 0,
-          "reasoningTokens": 0,
-          "rejectedPredictionTokens": 0
-        }
+        "promptTokens": "25",
+        "completionTokens": "18",
+        "totalTokens": "43"
       }
     }
   ]
@@ -324,7 +295,7 @@ When present, `usage` contains:
 The previous Alpha1 version of the API is still supported for backward compatibility but is deprecated. For new implementations, use the Alpha2 version described above.
 
 ```
-POST http://localhost:<daprPort>/v1.0-alpha2/conversation/<llm-name>/converse
+POST http://localhost:<daprPort>/v1.0-alpha1/conversation/<llm-name>/converse
 ```
 
 ## Next steps

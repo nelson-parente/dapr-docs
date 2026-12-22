@@ -10,7 +10,7 @@ weight: 1100
 The standalone Placement service is planned for deprecation in Dapr v1.21, when the [Scheduler service]({{% ref scheduler %}}) serves actor placement by default. Until then, scheduler placement is enabled by the opt-in flag `global.scheduler.placement.enabled=true` (`false` by default). This API is not served by the Scheduler.
 {{% /alert %}}
 
-Dapr has an HTTP API `/placement/state` for Placement service that exposes placement table information. The API is exposed on the sidecar on the same port as the healthz. This is an unauthenticated endpoint, and is disabled by default. 
+Dapr has an HTTP API `/placement/state` for Placement service that exposes placement table information. The Placement service exposes the API on the same port as its healthz endpoint (`8080` by default). This is an unauthenticated endpoint, and is disabled by default.
 
 To enable the placement metadata in self-hosted mode you can either set`DAPR_PLACEMENT_METADATA_ENABLED` environment variable or `metadata-enabled` command line args on the Placement service to `true` to. See [how to run the Placement service in self-hosted mode]({{% ref "self-hosted-no-docker.md#enable-actors" %}}).
 
@@ -45,17 +45,25 @@ Code | Description
 
 Name                   | Type                                                                  | Description
 ----                   | ----                                                                  | -----------
-tableVersion           | int                                                                   | The placement table version
-hostList               | [Actor Host Info](#actorhostinfo)[]                                   | A json array of registered actors host info.
+tables                 | map of string to [Placement Table](#placementtable)                    | The placement tables. The key is the namespace.
+
+<a id="placementtable"></a>**Placement Table**
+
+Name    | Type    | Description
+----    | ----    | -----------
+hosts   | [Actor Host Info](#actorhostinfo)[] | A json array of registered actors host info.
+version | int     | The placement table version.
 
 <a id="actorhostinfo"></a>**Actor Host Info**
 
 Name  | Type    | Description
 ----  | ----    | -----------
 name  | string  | The host:port address of the actor.
-appId | string  | app id.
-actorTypes | json string array | List of actor types it hosts.
-updatedAt | timestamp | Timestamp of the actor registered/updated.
+id    | string  | app id.
+namespace | string | The namespace of the app.
+entities | json string array | List of actor types it hosts.
+api_level | int  | The actor API level of the sidecar.
+operation | int  | The placement operation that the host is responding to, for example `1` (report).
 
 ## Examples
 
@@ -65,28 +73,38 @@ updatedAt | timestamp | Timestamp of the actor registered/updated.
 
 ```json
 {
-    "hostList": [{
-            "name": "198.18.0.1:49347",
-            "namespace": "ns1",
-            "appId": "actor1",
-            "actorTypes": ["testActorType1", "testActorType3"],
-            "updatedAt": 1690274322325260000
+    "tables": {
+        "ns1": {
+            "hosts": [{
+                "name": "198.18.0.1:49347",
+                "entities": ["testActorType1", "testActorType3"],
+                "id": "actor1",
+                "api_level": 20,
+                "namespace": "ns1",
+                "operation": 1
+            }],
+            "version": 1
         },
-        {
-            "name": "198.18.0.2:49347",
-            "namespace": "ns2",
-            "appId": "actor2",
-            "actorTypes": ["testActorType2"],
-            "updatedAt": 1690274322325260000
-        },
-        {
-            "name": "198.18.0.3:49347",
-            "namespace": "ns2",
-            "appId": "actor2",
-            "actorTypes": ["testActorType2"],
-            "updatedAt": 1690274322325260000
+        "ns2": {
+            "hosts": [{
+                    "name": "198.18.0.2:49347",
+                    "entities": ["testActorType2"],
+                    "id": "actor2",
+                    "api_level": 20,
+                    "namespace": "ns2",
+                    "operation": 1
+                },
+                {
+                    "name": "198.18.0.3:49347",
+                    "entities": ["testActorType2"],
+                    "id": "actor2",
+                    "api_level": 20,
+                    "namespace": "ns2",
+                    "operation": 1
+                }
+            ],
+            "version": 2
         }
-    ],
-    "tableVersion": 1
+    }
 }
 ```
