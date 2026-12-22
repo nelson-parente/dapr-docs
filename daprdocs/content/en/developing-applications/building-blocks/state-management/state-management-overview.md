@@ -155,7 +155,7 @@ SELECT * FROM StateTable WHERE Id='<app-id>||<actor-type>||<actor-id>||<key>'
 You can also avoid the common turn-based concurrency limitations of actor frameworks by performing aggregate queries across actor instances. For example, to calculate the average temperature of all thermometer actors, use:
 
 ```sql
-SELECT AVG(value) FROM StateTable WHERE Id LIKE '<app-id>||<thermometer>||*||temperature'
+SELECT AVG(value) FROM StateTable WHERE Id LIKE '<app-id>||<thermometer>||%||temperature'
 ```
 
 ### State Time-to-Live (TTL)

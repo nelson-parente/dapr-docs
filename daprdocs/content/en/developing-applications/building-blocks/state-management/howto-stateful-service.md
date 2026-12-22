@@ -47,7 +47,7 @@ import json
 
 store_name = "redis-store" # name of the state store as specified in state store component yaml file
 dapr_state_url = "http://localhost:3500/v1.0/state/{}".format(store_name)
-stateReq = '[{ "key": "k1", "value": "Some Data", "options": { "consistency": "strong" }}]'
+stateReq = [{ "key": "k1", "value": "Some Data", "options": { "consistency": "strong" }}]
 response = requests.post(dapr_state_url, json=stateReq)
 ```
 
@@ -59,7 +59,7 @@ import json
 
 store_name = "redis-store" # name of the state store as specified in state store component yaml file
 dapr_state_url = "http://localhost:3500/v1.0/state/{}".format(store_name)
-response = requests.get(dapr_state_url + "/key1", headers={"consistency":"strong"})
+response = requests.get(dapr_state_url + "/key1", params={"consistency":"strong"})
 print(response.headers['ETag'])
 ```
 
@@ -71,7 +71,7 @@ import json
 
 store_name = "redis-store" # name of the state store as specified in state store component yaml file
 dapr_state_url = "http://localhost:3500/v1.0/state/{}".format(store_name)
-response = requests.delete(dapr_state_url + "/key1", headers={"consistency":"strong"})
+response = requests.delete(dapr_state_url + "/key1", params={"consistency":"strong"})
 ```
 
 If the `concurrency` option hasn't been specified, the default is last-write concurrency mode.
@@ -106,12 +106,15 @@ import json
 
 store_name = "redis-store" # name of the state store as specified in state store component yaml file
 dapr_state_url = "http://localhost:3500/v1.0/state/{}".format(store_name)
-response = requests.get(dapr_state_url + "/key1", headers={"concurrency":"first-write"})
+response = requests.get(dapr_state_url + "/key1")
 etag = response.headers['ETag']
-newState = '[{ "key": "k1", "value": "New Data", "etag": {}, "options": { "concurrency": "first-write" }}]'.format(etag)
+newState = [{ "key": "key1", "value": "New Data", "etag": etag, "options": { "concurrency": "first-write" }}]
 
 requests.post(dapr_state_url, json=newState)
-response = requests.delete(dapr_state_url + "/key1", headers={"If-Match": "{}".format(etag)})
+
+# The save changes the ETag, so read it again before the delete
+etag = requests.get(dapr_state_url + "/key1").headers['ETag']
+response = requests.delete(dapr_state_url + "/key1", headers={"If-Match": etag})
 ```
 
 ### Handling version mismatch failures
@@ -128,7 +131,7 @@ def save_state(data):
         store_name = "redis-store" # name of the state store as specified in state store component yaml file
         dapr_state_url = "http://localhost:3500/v1.0/state/{}".format(store_name)
         response = requests.post(dapr_state_url, json=data)
-        if response.status_code == 200:
+        if response.status_code == 204:
             return True
     except:
         return False
@@ -136,7 +139,7 @@ def save_state(data):
 
 # This method gets the state and returns the response, with the ETag in the header -->
 def get_state(key):
-    response = requests.get("http://localhost:3500/v1.0/state/<state_store_name>/{}".format(key), headers={"concurrency":"first-write"})
+    response = requests.get("http://localhost:3500/v1.0/state/<state_store_name>/{}".format(key))
     return response
 
 # Exit when save state is successful. success will be False if there's an ETag mismatch -->
@@ -144,7 +147,7 @@ success = False
 while success != True:
     response = get_state("key1")
     etag = response.headers['ETag']
-    newState = '[{ "key": "key1", "value": "New Data", "etag": {}, "options": { "concurrency": "first-write" }}]'.format(etag)
+    newState = [{ "key": "key1", "value": "New Data", "etag": etag, "options": { "concurrency": "first-write" }}]
 
     success = save_state(newState)
 ```

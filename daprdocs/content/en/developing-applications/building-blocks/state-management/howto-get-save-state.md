@@ -80,6 +80,8 @@ using System.Text;
 using System.Threading.Tasks;
 using Dapr.Client;
 
+const string DAPR_STORE_NAME = "statestore";
+
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDaprClient();
 var app = builder.Build();
@@ -141,7 +143,7 @@ public class OrderProcessingServiceApplication {
 			client.saveState(STATE_STORE_NAME, "order_1", Integer.toString(orderId)).block();
 			client.saveState(STATE_STORE_NAME, "order_2", Integer.toString(orderId)).block();
 			Mono<State<String>> result = client.getState(STATE_STORE_NAME, "order_1", String.class);
-			log.info("Result after get" + result);
+			log.info("Result after get" + result.block().getValue());
 		}
 	}
 
@@ -365,7 +367,7 @@ var app = builder.Build();
 using var client = app.Services.GetRequiredService<DaprClient>();
 
 //Use the DaprClient to delete the state
-await client.DeleteStateAsync(DAPR_STORE_NAME, "order_1", cancellationToken: cancellationToken);
+await client.DeleteStateAsync(DAPR_STORE_NAME, "order_1");
 ```
 
 To launch a Dapr sidecar for the above example application, run a command similar to the following:
@@ -410,7 +412,8 @@ dapr run --app-id orderprocessing --app-port 6001 --dapr-http-port 3601 --dapr-g
 
 ```python
 #dependencies
-from dapr.clients.grpc._request import TransactionalStateOperation, TransactionOperationType
+import logging
+from dapr.clients import DaprClient
 
 #code
 logging.basicConfig(level = logging.INFO)
@@ -450,7 +453,7 @@ func main() {
     defer client.Close()
     ctx := context.Background()
 
-    if err := client.DeleteState(ctx, STATE_STORE_NAME, "order_1"); err != nil {
+    if err := client.DeleteState(ctx, STATE_STORE_NAME, "order_1", nil); err != nil {
         panic(err)
     }
 }
@@ -472,7 +475,7 @@ import { DaprClient, HttpMethod, CommunicationProtocolEnum } from '@dapr/dapr';
 
 //code
 const daprHost = "127.0.0.1"; 
-var main = function() {
+var main = async function() {
     const STATE_STORE_NAME = "statestore";
     //Using Dapr SDK to save and get state
     const client = new DaprClient({
@@ -580,7 +583,12 @@ record Widget(string Size, string Color);
 import io.dapr.client.DaprClient;
 import io.dapr.client.DaprClientBuilder;
 import io.dapr.client.domain.State;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import reactor.core.publisher.Mono;
 import java.util.Arrays;
+import java.util.List;
 
 //code
 @SpringBootApplication
@@ -610,6 +618,7 @@ dapr run --app-id orderprocessing --app-port 6001 --dapr-http-port 3601 --dapr-g
 
 ```python
 #dependencies
+import logging
 from dapr.clients import DaprClient
 from dapr.clients.grpc._state import StateItem
 
@@ -690,7 +699,7 @@ import { DaprClient, HttpMethod, CommunicationProtocolEnum } from '@dapr/dapr';
 
 //code
 const daprHost = "127.0.0.1"; 
-var main = function() {
+var main = async function() {
     const STATE_STORE_NAME = "statestore";
     var orderId = 100;
     //Using Dapr SDK to save and retrieve multiple states
@@ -710,7 +719,7 @@ var main = function() {
             value: orderId.toString()
         }
     ]);
-    result = await client.state.getBulk(STATE_STORE_NAME, ["order_1", "order_2"]);
+    const result = await client.state.getBulk(STATE_STORE_NAME, ["order_1", "order_2"]);
 }
 
 main();
@@ -772,6 +781,7 @@ Below are code examples that leverage Dapr SDKs for performing state transaction
 
 ```csharp
 using Dapr.Client;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 const string DAPR_STORE_NAME = "statestore";
@@ -800,7 +810,6 @@ while (true)
    //Use the DaprClient to perform the state transactions
    await client.ExecuteStateTransactionAsync(DAPR_STORE_NAME, requests, cancellationToken: cancellationToken);
    Console.WriteLine($"Order requested: {orderId}");
-   Console.WriteLine($"Result: {result}");
 }
 ```
 
@@ -897,10 +906,9 @@ while True:
             TransactionalStateOperation(key="order_2", data=str(orderId))
         ])
 
-    client.delete_state(store_name=DAPR_STORE_NAME, key="order_1")
+        client.delete_state(store_name=DAPR_STORE_NAME, key="order_1")
     logging.basicConfig(level = logging.INFO)
     logging.info('Order requested: ' + str(orderId))
-    logging.info('Result: ' + str(result))
 ```
 
 To launch a Dapr sidecar for the above example application, run a command similar to the following:

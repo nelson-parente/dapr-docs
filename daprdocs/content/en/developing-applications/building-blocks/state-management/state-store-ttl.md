@@ -24,7 +24,7 @@ Persisting state applies to all state stores that let you specify a default TTL 
 
 When no specific TTL is specified, the data expires after that global TTL period of time. This is not facilitated by Dapr.
 
-In addition, all state stores also support the option to _explicitly_ persist data. This means you can ignore the default database policy (which may have been set outside of Dapr or via a Dapr Component) to indefinitely retain a given database record. You can do this by setting `ttlInSeconds` to the value of `-1`. This value indicates to ignore any TTL value set.
+In addition, many state stores also support the option to _explicitly_ persist data. This means you can ignore the default database policy (which may have been set outside of Dapr or via a Dapr Component) to indefinitely retain a given database record. You can do this by setting `ttlInSeconds` to the value of `-1`. This value indicates to ignore any TTL value set. Some state stores do not support `-1`. For example, MongoDB and AWS DynamoDB treat the item as already expired, and Cloudflare Workers KV rejects the request.
 
 ## Supported components
 
@@ -48,6 +48,7 @@ from dapr.clients import DaprClient
 #code
 
 DAPR_STORE_NAME = "statestore"
+orderId = 100
 
 with DaprClient() as client:
         client.save_state(DAPR_STORE_NAME, "order_1", str(orderId), state_metadata={

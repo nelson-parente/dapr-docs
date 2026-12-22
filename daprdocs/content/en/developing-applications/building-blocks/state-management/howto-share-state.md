@@ -52,7 +52,7 @@ In the example below, a Dapr application with app id `myApp` is saving state int
 
 ```shell
 curl -X POST http://localhost:3500/v1.0/state/redis \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "darth",
@@ -69,7 +69,7 @@ A Dapr application running in namespace `production` with app id `myApp` is savi
 
 ```shell
 curl -X POST http://localhost:3500/v1.0/state/redis \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "darth",
@@ -86,7 +86,7 @@ In the example below, a Dapr application with app id `myApp` is saving state int
 
 ```shell
 curl -X POST http://localhost:3500/v1.0/state/redis \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "darth",
@@ -103,7 +103,7 @@ In the example below, a Dapr application with app id `myApp` is saving state int
 
 ```shell
 curl -X POST http://localhost:3500/v1.0/state/redis \
-  -H "Content-Type: application/json"
+  -H "Content-Type: application/json" \
   -d '[
         {
           "key": "darth",

@@ -20,8 +20,8 @@ spec:
   type: state.<TYPE>
   version: v1
   metadata:
-  - name:<KEY>
-    value:<VALUE>
+  - name: <KEY>
+    value: <VALUE>
   - name: <KEY>
     value: <VALUE>
 ```
@@ -254,12 +254,12 @@ curl http://localhost:3500/v1.0/state/myRedisStore/bulk \
 [
   {
     "key": "key1",
-    "value": "value1",
+    "data": "value1",
     "etag": "1"
   },
   {
     "key": "key2",
-    "value": "value2",
+    "data": "value2",
     "etag": "1"
   }
 ]
@@ -697,12 +697,11 @@ The following is an example walk-through of an ETag usage when *setting*/*deleti
                    "etag": "2"
                }
        ]'
-   {"errorCode":"ERR_STATE_SAVE","message":"failed saving state in state store statestore: possible etag mismatch. error from state store: ERR Error running script (call to f_83e03ec05d6a3b6fb48483accf5e594597b6058f): @user_script:1: user_script:1: failed to set key nodeapp||sampleData"}
+   {"errorCode":"ERR_STATE_SAVE","message":"failed saving state in state store statestore: possible etag mismatch. error from state store: ETAGMISMATCH nodeapp||sampleData"}
    
    # Delete
    curl -X DELETE -H 'If-Match: 5' http://localhost:3500/v1.0/state/statestore/sampleData
-   {"errorCode":"ERR_STATE_DELETE","message":"failed deleting state with key sampleData: possible etag mismatch. error from state store: ERR Error running script (call to f_9b5da7354cb61e2ca9faff50f6c43b81c73c0b94): @user_script:1: user_script:1: failed to delete node
-   app||sampleData"}
+   {"errorCode":"ERR_STATE_DELETE","message":"failed deleting state with key sampleData: possible etag mismatch. error from state store: ETAGMISMATCH nodeapp||sampleData"}
    ```
 
 1. Update or delete the object by simply matching the ETag in either the request body (update) or the `If-Match` header (delete). When the state is updated, it receives a new ETag that future updates or deletes will need to use.

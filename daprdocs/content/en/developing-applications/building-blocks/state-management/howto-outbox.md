@@ -79,8 +79,6 @@ This is the sequence of interactions:
 
    This way each outbox topic is uniquely identified per application and external topic, preventing routing conflicts in multi-tenant environments.
 
-   You can override the auto-generated name by setting the `outboxInternalTopic` metadata field. When set, this value is used as the complete internal topic name with no namespace, appID, or suffix appended.
-
    {{% alert title="Note" color="primary" %}}
    Ensure that the topic is created in advance, or Dapr has sufficient permissions to create the topic at startup time.
    {{% /alert %}}
@@ -106,8 +104,6 @@ spec:
     value: "newOrder"
   - name: outboxPubsub # Optional
     value: "myOutboxPubsub"
-  - name: outboxInternalTopic # Optional
-    value: "myapp-neworder-outbox"
   - name: outboxDiscardWhenMissingState #Optional. Defaults to false
     value: false
 ```
@@ -119,7 +115,6 @@ spec:
 | outboxPublishPubsub | Yes         | N/A           | Sets the name of the pub/sub component to deliver the notifications when publishing state changes
 | outboxPublishTopic  | Yes         | N/A           | Sets the topic that receives the state changes on the pub/sub configured with `outboxPublishPubsub`. The message body will be a state transaction item for an `insert` or `update` operation
 | outboxPubsub        | No          | `outboxPublishPubsub`           | Sets the pub/sub component used by Dapr to coordinate the state and pub/sub transactions. If not set, the pub/sub component configured with `outboxPublishPubsub` is used. This is useful if you want to separate the pub/sub component used to send the notification state changes from the one used to coordinate the transaction
-| outboxInternalTopic | No          | Auto-generated | Sets the internal outbox topic name. When set, this value is used as the complete topic name with no namespace, appID, or suffix appended. When empty, the default naming convention `{namespace}{appID}{topic}outbox` is used
 | outboxDiscardWhenMissingState  | No         | `false`           | By setting `outboxDiscardWhenMissingState` to `true`, Dapr discards the transaction if it cannot find the state in the database and does not retry. This setting can be useful if the state store data has been deleted for any reason before Dapr was able to deliver the message and you would like Dapr to drop the items from the pub/sub and stop retrying to fetch the state
 
 ## Additional configurations
@@ -166,9 +161,9 @@ spec:
 
 You can override the outbox pattern message published to the pub/sub broker by setting another transaction that is not be saved to the database and is explicitly mentioned as a projection. This transaction is added a metadata key named `outbox.projection` with a value set to `true`. When added to the state array saved in a transaction, this payload is ignored when the state is written and the data is used as the payload sent to the upstream subscriber.
 
-To use correctly, the `key` values must match between the operation on the state store and the message projection. If the keys do not match, the whole transaction fails.
+To use correctly, the `key` values must match between the operation on the state store and the message projection. If the keys do not match, Dapr ignores the projection and publishes the value from the state operation.
 
-If you have two or more `outbox.projection` enabled state items for the same key, the first one defined is used and the others are ignored. 
+Use only one `outbox.projection` enabled state item in each transaction.
 
 [Learn more about default and custom CloudEvent messages.]({{% ref pubsub-cloudevents.md %}})
 
@@ -181,9 +176,12 @@ If you have two or more `outbox.projection` enabled state items for the same key
 In the following Python SDK example of a state transaction, the value of `"2"` is saved to the database, but the value of `"3"` is published to the end-user topic.
 
 ```python
+from dapr.clients import DaprClient
+from dapr.clients.grpc._request import TransactionalStateOperation
+
 DAPR_STORE_NAME = "statestore"
 
-async def main():
+def main():
     client = DaprClient()
 
     client.execute_state_transaction(
@@ -201,6 +199,9 @@ async def main():
     )
 
     print("State transaction executed.")
+
+if __name__ == "__main__":
+    main()
 ```
 
 By setting the metadata item `"outbox.projection"` to `"true"` and making sure the `key` values match (`key1`):
@@ -477,39 +478,38 @@ You can override the [Dapr-generated CloudEvent fields]({{% ref "pubsub-cloudeve
 <!--python-->
 
 ```python
-async def execute_state_transaction():
-    async with DaprClient() as client:
+from dapr.clients import DaprClient
+from dapr.clients.grpc._request import TransactionalStateOperation
+
+def execute_state_transaction():
+    with DaprClient() as client:
         # Define state operations
         ops = []
 
-        op1 = {
-            'operation': 'upsert',
-            'request': {
-                'key': 'key1',
-                'value': b'2',  # Convert string to byte array
-                'metadata': {
-                    'cloudevent.id': 'unique-business-process-id',
-                    'cloudevent.source': 'CustomersApp',
-                    'cloudevent.type': 'CustomerCreated',
-                    'cloudevent.subject': '123',
-                    'my-custom-ce-field': 'abc'
-                }
+        op1 = TransactionalStateOperation(
+            key='key1',
+            data='2',
+            # Override CloudEvent metadata
+            metadata={
+                'source': 'CustomersApp',
+                'type': 'CustomerCreated',
+                'subject': '123',
+                'my-custom-ce-field': 'abc'
             }
-        }
+        )
 
         ops.append(op1)
 
         # Execute state transaction
         store_name = 'your-state-store-name'
         try:
-            await client.execute_state_transaction(store_name, ops)
+            client.execute_state_transaction(store_name=store_name, operations=ops)
             print('State transaction executed.')
         except Exception as e:
             print('Error executing state transaction:', e)
 
-# Run the async function
 if __name__ == "__main__":
-    asyncio.run(execute_state_transaction())
+    execute_state_transaction()
 ```
 {{% /tab %}}
 
@@ -518,7 +518,7 @@ if __name__ == "__main__":
 <!--javascript-->
 
 ```javascript
-const { DaprClient } = require('dapr-client');
+const { DaprClient } = require('@dapr/dapr');
 
 async function executeStateTransaction() {
     // Initialize Dapr client
@@ -528,12 +528,11 @@ async function executeStateTransaction() {
     const ops = [];
 
     const op1 = {
-        operationType: 'upsert',
+        operation: 'upsert',
         request: {
             key: 'key1',
-            value: Buffer.from('2'),
+            value: '2',
             metadata: {
-                'id': 'unique-business-process-id',
                 'source': 'CustomersApp',
                 'type': 'CustomerCreated',
                 'subject': '123',
@@ -546,7 +545,8 @@ async function executeStateTransaction() {
 
     // Execute state transaction
     const storeName = 'your-state-store-name';
-    const metadata = {};
+    await daprClient.state.transaction(storeName, ops);
+    console.log('State transaction executed.');
 }
 
 executeStateTransaction();
@@ -572,10 +572,9 @@ public class StateOperationExample
        // Override Cloudevent metadata
         var metadata = new Dictionary<string, string>
         {
-            { "cloudevent.id", "unique-business-process-id" },
-            { "cloudevent.source", "CustomersApp" },
-            { "cloudevent.type", "CustomerCreated" },
-            { "cloudevent.subject", "123" },
+            { "source", "CustomersApp" },
+            { "type", "CustomerCreated" },
+            { "subject", "123" },
             { "my-custom-ce-field", "abc" }
         };
 
@@ -621,10 +620,9 @@ public class StateOperationExample {
 
       // Override CloudEvent metadata
       Map<String, String> metadata = new HashMap<>();
-      metadata.put("cloudevent.id", "unique-business-process-id");
-      metadata.put("cloudevent.source", "CustomersApp");
-      metadata.put("cloudevent.type", "CustomerCreated");
-      metadata.put("cloudevent.subject", "123");
+      metadata.put("source", "CustomersApp");
+      metadata.put("type", "CustomerCreated");
+      metadata.put("subject", "123");
       metadata.put("my-custom-ce-field", "abc");
 
       State<String> state = new State<>(
@@ -680,11 +678,10 @@ func main() {
 			Value: []byte("2"),
 			// Override Cloudevent metadata
 			Metadata: map[string]string{
-				"cloudevent.id":                "unique-business-process-id",
-				"cloudevent.source":            "CustomersApp",
-				"cloudevent.type":              "CustomerCreated",
-				"cloudevent.subject":           "123",
-				"my-custom-ce-field":           "abc",
+				"source":             "CustomersApp",
+				"type":               "CustomerCreated",
+				"subject":            "123",
+				"my-custom-ce-field": "abc",
 			},
 		},
 	}
@@ -717,17 +714,16 @@ curl -X POST http://localhost:3500/v1.0/state/starwars/transaction \
             "operation": "upsert",
             "request": {
               "key": "key1",
-              "value": "2"
+              "value": "2",
+              "metadata": {
+                "source": "CustomersApp",
+                "type": "CustomerCreated",
+                "subject": "123",
+                "my-custom-ce-field": "abc"
+              }
             }
-          },
-        ],
-        "metadata": {
-          "id": "unique-business-process-id",
-          "source": "CustomersApp",
-          "type": "CustomerCreated",
-          "subject": "123",
-          "my-custom-ce-field": "abc",
-        }
+          }
+        ]
       }'
 ```
 
@@ -737,7 +733,7 @@ curl -X POST http://localhost:3500/v1.0/state/starwars/transaction \
 
 
 {{% alert title="Note" color="primary" %}}
-The `data` CloudEvent field is reserved for Dapr's use only, and is non-customizable.
+The `id` and `data` CloudEvent fields are reserved for Dapr's use only, and are non-customizable.
 
 {{% /alert %}}
 

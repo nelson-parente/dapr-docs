@@ -70,7 +70,7 @@ KEYS mypets||cat||leroy*
 To get a specific actor state such as "food", use the command:
 
 ```bash
-HGET mypets||cat||leroy||food value
+HGET mypets||cat||leroy||food data
 ```
 
 {{% alert title="Warning" color="warning" %}}

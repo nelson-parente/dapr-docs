@@ -66,13 +66,13 @@ To support key rotation, Dapr provides a way to specify a secondary encryption k
 ```yaml
 metadata:
 - name: primaryEncryptionKey
-    secretKeyRef:
-      name: mysecret
-      key: mykey
+  secretKeyRef:
+    name: mysecret
+    key: mykey
 - name: secondaryEncryptionKey
-    secretKeyRef:
-      name: mysecret2
-      key: mykey2
+  secretKeyRef:
+    name: mysecret2
+    key: mykey2
 ```
 
 When Dapr starts, it fetches the secrets containing the encryption keys listed in the `metadata` section. Dapr automatically knows which state item has been encrypted with which key, as it appends the `secretKeyRef.name` field to the end of the actual state key.
