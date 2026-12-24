@@ -62,7 +62,7 @@ returns an array of bytes with the encrypted payload.
 curl http://localhost:3500/v1.0-alpha1/crypto/myAzureKeyVault/encrypt \
     -X PUT \
     -H "dapr-key-name: myCryptoKey" \
-    -H "dapr-key-wrap-algorithm: aes-gcm" \ 
+    -H "dapr-key-wrap-algorithm: RSA-OAEP-256" \
     -H "Content-Type: application/octet-stream" \
     --data-binary "hello world" \
     --output encrypted.bin
