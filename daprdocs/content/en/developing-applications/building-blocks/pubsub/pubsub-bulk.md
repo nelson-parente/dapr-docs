@@ -222,7 +222,11 @@ func main() {
 
   req.Header.Add("Content-Type", "application/json")
   res, err := client.Do(req)
-  // ...
+  if err != nil {
+    panic(err)
+  }
+  defer res.Body.Close()
+  fmt.Println(res.Status)
 }
 ```
 

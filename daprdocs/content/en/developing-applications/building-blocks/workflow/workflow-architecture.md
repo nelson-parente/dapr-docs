@@ -58,7 +58,7 @@ These traces are captured automatically by the Dapr sidecar and exported to the 
 Each workflow instance managed by the engine is represented as one or more spans.
 There is a single parent span representing the full workflow execution and child spans for the various tasks, including spans for activity task execution and durable timers.
 
-> Workflow activity code can read the trace context in the Java SDK (`getTraceParent()`) and in the Go SDK (`GetTraceContext()`).
+> Workflow activity code can read the trace context in the Java SDK (`getTraceParent()`), in the Go SDK (`GetTraceContext()`), and in the .NET SDK (`Activity.Current`). In the Python SDK, the activity runs in a span of this trace if OpenTelemetry is installed.
 
 ## Workflow actors
 

@@ -9,7 +9,7 @@ aliases:
 
 ## Component format
 
-To set up MQTT pub/sub, create a component of type `pubsub.mqtt`. This type is an alias of [`pubsub.mqtt3`]({{% ref setup-mqtt3.md %}}), and both use the same implementation. See the [pub/sub broker component file]({{% ref setup-pubsub.md %}}) to learn how ConsumerID is automatically generated. Read the [How-to: Publish and Subscribe guide]({{% ref "howto-publish-subscribe.md#step-1-setup-the-pubsub-component" %}}) on how to create and apply a pub/sub configuration.
+To set up MQTT pub/sub, create a component of type `pubsub.mqtt`. This type is an alias of [`pubsub.mqtt3`]({{% ref setup-mqtt3.md %}}), and both use the same implementation. See the [pub/sub broker component file]({{% ref setup-pubsub.md %}}) to learn how ConsumerID is automatically generated. Read the [How-to: Publish and Subscribe guide]({{% ref "howto-publish-subscribe.md#set-up-the-pubsub-component" %}}) on how to create and apply a pub/sub configuration.
 
 ```yaml
 apiVersion: dapr.io/v1alpha1

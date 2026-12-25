@@ -212,6 +212,7 @@ public class ChainWorkflow implements Workflow {
     }
 }
 
+    // Declare each activity as a public class in its own file.
     public class Step1 implements WorkflowActivity {
 
         @Override
@@ -1129,7 +1130,7 @@ async function start() {
     const timeoutEvent = ctx.createTimer(24 * 60 * 60);
     tasks.push(approvalEvent);
     tasks.push(timeoutEvent);
-    const winner = ctx.whenAny(tasks);
+    const winner = yield ctx.whenAny(tasks);
 
     if (winner == timeoutEvent) {
       return "Cancelled";
@@ -1300,7 +1301,7 @@ func PurchaseOrderWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 		return "Auto-approved", nil
 	}
 	// Orders of $1000 or more require manager approval
-	if err := ctx.CallActivity(SendApprovalRequest, workflow.ActivityInput(order)).Await(nil); err != nil {
+	if err := ctx.CallActivity(SendApprovalRequest, workflow.WithActivityInput(order)).Await(nil); err != nil {
 		return "", err
 	}
 	// Approvals must be received within 24 hours or they will be cancelled
@@ -1310,7 +1311,7 @@ func PurchaseOrderWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 		return "error/cancelled", err
 	}
 	// The order was approved
-	if err := ctx.CallActivity(PlaceOrder, workflow.ActivityInput(order)).Await(nil); err != nil {
+	if err := ctx.CallActivity(PlaceOrder, workflow.WithActivityInput(order)).Await(nil); err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("Approved by %s", approval.Approver), nil

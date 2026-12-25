@@ -61,7 +61,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 |--------------------|:--------:|------------|-----|---------|
 | `bucket` | Y | Output | The bucket name | `"mybucket"` |
 | `project_id`     | Y | Output | GCP project ID | `projectId` |
-| `type` | N | Output | The GCP credentials type | `"service_account"` |
+| `type` | N | Output | The GCP credentials type. Required if using explicit credentials | `"service_account"` |
 | `private_key_id` | N | Output | If using explicit credentials, this field should contain the `private_key_id` field from the service account json document. If this field is empty, Dapr ignores the other credential fields and uses Application Default Credentials | `"privateKeyId"` |
 | `private_key`    | N | Output | If using explicit credentials, this field should contain the `private_key` field from the service account json (a private key in PEM format) | `"-----BEGIN PRIVATE KEY-----..."` |
 | `client_email`   | N | Output | If using explicit credentials, this field should contain the `client_email` field from the service account json  | `"client@email.com"` |

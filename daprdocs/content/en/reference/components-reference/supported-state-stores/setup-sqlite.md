@@ -9,7 +9,7 @@ aliases:
 
 This component allows using SQLite 3 as state store for Dapr.
 
-> The component is currently compiled with SQLite version 3.46.0.
+> The component is currently compiled with SQLite version 3.50.4.
 
 ## Create a Dapr component
 

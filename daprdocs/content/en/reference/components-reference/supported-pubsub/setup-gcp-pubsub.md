@@ -10,7 +10,7 @@ aliases:
 
 ## Create a Dapr component
 
-To set up GCP pub/sub, create a component of type `pubsub.gcp.pubsub`. See the [pub/sub broker component file]({{% ref setup-pubsub.md %}}) to learn how ConsumerID is automatically generated. Read the [How-to: Publish and Subscribe guide]({{% ref "howto-publish-subscribe.md#step-1-setup-the-pubsub-component" %}}) on how to create and apply a pub/sub configuration.
+To set up GCP pub/sub, create a component of type `pubsub.gcp.pubsub`. See the [pub/sub broker component file]({{% ref setup-pubsub.md %}}) to learn how ConsumerID is automatically generated. Read the [How-to: Publish and Subscribe guide]({{% ref "howto-publish-subscribe.md#set-up-the-pubsub-component" %}}) on how to create and apply a pub/sub configuration.
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -93,7 +93,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | orderingKey |N | The key for published messages. To set a key for one message, use the publish metadata key `orderingKey`, which takes precedence. It's used when `enableMessageOrdering` is set to `true` to order messages based on such key. | "my-orderingkey"|
 | maxReconnectionAttempts | N  |Defines the maximum number of reconnect attempts. Default: `30` | `30`
 | connectionRecoveryInSec | N  |Time in seconds to wait between connection recovery attempts. Default: `2` | `2`
-| deadLetterTopic | N  | Name of the GCP Pub/Sub topic for messages that cannot be delivered. Dapr creates the topic if it does not exist. When `disableEntityManagement` is `"true"`, Dapr does not use this field: set the dead-letter topic on the subscription yourself | `"myapp-dlq"`|
+| deadLetterTopic | N  | Name of the GCP Pub/Sub topic for messages that cannot be delivered. Dapr creates the topic if it does not exist. Dapr sets the dead-letter topic only on a subscription that it creates, and does not change a subscription that exists. In Dapr 1.19, if one sidecar creates more than one subscription, only the first one can get the dead-letter topic. Check each subscription, and set the dead-letter topic yourself where it is missing. When `disableEntityManagement` is `"true"`, Dapr does not use this field: set the dead-letter topic on the subscription yourself | `"myapp-dlq"`|
 | maxDeliveryAttempts | N  | Maximum number of attempts to deliver the message. If `deadLetterTopic` is specified, `maxDeliveryAttempts` is the maximum number of attempts for failed processing of messages. Once that number is reached, the message will be moved to the dead-letter topic. Default: `5` | `5`
 | type           | N | **DEPRECATED** GCP credentials type. Only `service_account` is supported. Defaults to `service_account`  | `service_account`
 | maxOutstandingMessages | N | Maximum number of outstanding messages a given [streaming-pull](https://cloud.google.com/pubsub/docs/pull#streamingpull_api) connection can have. Default: `1000` | `50`

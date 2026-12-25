@@ -60,7 +60,7 @@ Every state entry is represented by a record in the database table. The `key` pr
 For example, the following operation 
 
 ```shell
-curl -X POST http://localhost:3500/v1.0/state \
+curl -X POST http://localhost:3500/v1.0/state/<store_name> \
   -H "Content-Type: application/json" \
   -d '[
         {
@@ -91,7 +91,7 @@ The Oracle Database does not have native support for a Time-To-Live setting. The
 The following operation : 
 
 ```shell
-curl -X POST http://localhost:3500/v1.0/state \
+curl -X POST http://localhost:3500/v1.0/state/<store_name> \
   -H "Content-Type: application/json" \
   -d '[
         {

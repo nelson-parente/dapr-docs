@@ -52,7 +52,7 @@ If you wish to use Cosmos DB as an actor store, append the following to the yam
 | masterKey          | Y*        | The key to authenticate to the Cosmos DB account. Only required when not using Microsoft Entra ID authentication. | `"key"`
 | database           | Y        | The name of the database  | `"db"`
 | collection         | Y        | The name of the collection (container) | `"collection"`
-| contentType        | N        | Default content type of the data. With `application/json`, a JSON object is stored as JSON. With a text type such as `text/plain`, the data is stored as a string. All other data is stored Base64-encoded. A `contentType` in the request metadata overrides this value. Defaults to `"application/json"` | `"application/json"`
+| contentType        | N        | Controls how Dapr stores a value that it receives as bytes, for example from a gRPC request without `contentType` request metadata. With `application/json`, a JSON object is stored as JSON. With a text type such as `text/plain`, the bytes are stored as a string. All other bytes are stored Base64-encoded. Values from the HTTP API, and from gRPC requests with the request metadata `contentType` set to `application/json`, are always stored as JSON. Defaults to `"application/json"` | `"application/json"`
 | actorStateStore    | N        | Consider this state store for actors. Defaults to `"false"` | `"true"`, `"false"`
 
 ### Microsoft Entra ID authentication

@@ -93,7 +93,7 @@ In addition to using a connection string, you can optionally specify individual 
 | Field  | Required | Details | Example |
 |--------|:--------:|---------|---------|
 | `host` | Y | The host name or IP address of the PostgreSQL server | `"localhost"` |
-| `hostaddr` | N | The IP address of the PostgreSQL server. Use it only if `connectionString` is a URL (`postgres://...`), where it replaces the host. In all other cases, set `host`, which also accepts an IP address. | `"127.0.0.1"` |
+| `hostaddr` | N | The IP address of the PostgreSQL server. Use it only if `connectionString` is a URL (`postgres://...`), where it replaces the host and the port. Then also set `port`, unless the port is `5432`. In all other cases, set `host`, which also accepts an IP address. | `"127.0.0.1"` |
 | `port` | Y | The port number of the PostgreSQL server | `"5432"` |
 | `database` | Y | The name of the database to connect to | `"my_db"` |
 | `user` | Y | The PostgreSQL user to connect as | `"postgres"` |

@@ -67,6 +67,7 @@ spec:
         jwt = { "payload": payload } {
             auth_header := input.request.headers["Authorization"]
             [_, jwt] := split(auth_header, " ")
+            # `io.jwt.decode` does not verify the signature. In production, use `io.jwt.decode_verify`.
             [_, payload, _] := io.jwt.decode(jwt)
         }
 ```
@@ -193,6 +194,7 @@ package http
 default allow = false
 
 allow = { "allow": true, "additional_headers": { "X-JWT-Payload": payload } } {
+  # For calls to `/v1.0/invoke/...`, the first item of `path_parts` is `v1.0`
   not input.request.path_parts[0] == "forbidden"
   # Where `jwt` is the result of another rule
   payload := base64.encode(json.marshal(jwt.payload))

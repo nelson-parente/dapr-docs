@@ -107,7 +107,7 @@ curl "http://localhost:<daprPort>/v1.0/configuration/<store-name>?key=<key name>
 
 To subscribe to configuration changes, you must also set the `sentinelKey` metadata property. Without it, the subscribe request fails.
 
-`sentinelKey`: The name of a key in App Configuration that you update after you change other keys. Dapr polls this key at each `subscribePollInterval`. When this key changes, Dapr sends the values of the subscribed keys. If you also set `label`, the sentinel key must have the same label.
+`sentinelKey`: The name of a key in App Configuration that you update after you change other keys. Dapr polls this key at each `subscribePollInterval`. Dapr sends the values of the subscribed keys when the subscription starts, and again when this key changes. If you also set `label`, the sentinel key must have the same label.
 
 ```bash
 curl "http://localhost:<daprPort>/v1.0/configuration/<store-name>/subscribe?key=<key name>&metadata.sentinelKey=<sentinel key name>"

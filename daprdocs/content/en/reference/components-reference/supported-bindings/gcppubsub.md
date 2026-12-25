@@ -58,7 +58,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 |--------------------|:--------:|-----------| -----|---------|
 | `topic` | Y | Output | GCP Pub/Sub topic name | `"topic1"` |
 | `subscription` | N | Input | GCP Pub/Sub subscription name. Required for the input binding | `"name1"` |
-| `type`           | N | Input/Output | GCP credentials type. Used only with explicit credentials | `service_account`
+| `type`           | N | Input/Output | GCP credentials type. Required for explicit credentials | `service_account`
 | `project_id`     | Y | Input/Output | GCP project id| `projectId`
 | `private_key_id` | N | Input/Output | GCP private key ID. Required for explicit credentials. If this field is empty, Dapr ignores the other credential fields and uses [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials) | `"privateKeyId"`
 | `private_key`    | N | Input/Output | GCP credentials private key, in PEM format. Required for explicit credentials | `"-----BEGIN PRIVATE KEY-----..."`

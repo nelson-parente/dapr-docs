@@ -15,8 +15,8 @@ Below is a table that describes Dapr's default retries and the policy keywords t
 | Capability | Override Keyword | Default Retry Behavior | Description |
 | ------------------ | ------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | Service Invocation | DaprBuiltInServiceRetries | Per call retries are performed with a backoff interval of 1 second, up to a threshold of 3 times. | Sidecar-to-sidecar requests (a service invocation method call) that fail and result in a gRPC code `Unavailable` or `Unauthenticated` |
-| Actors | None. You cannot override this policy. | Per call retries are performed with a backoff interval of 1 second, up to a threshold of 5 times. | Actor calls that fail because Dapr cannot find the actor host, or that result in a gRPC code `Unavailable` from the remote sidecar |
-| Workflow start | DaprBuiltInActorRetries | Per call retries are performed with a backoff interval of 1 second, up to a threshold of 3 times. | Requests to the Dapr workflow API to start a workflow that fail |
+| Actors | None. If the actor type is defined as a target, Dapr does not use this policy. It uses the policies of the target instead. | Per call retries are performed with a backoff interval of 1 second, up to a threshold of 5 times. | Actor calls that fail because Dapr cannot find the actor host, or that result in a gRPC code `Unavailable` from the remote sidecar |
+| Workflow start | DaprBuiltInActorRetries | Per call retries are performed with a backoff interval of 1 second, up to a threshold of 3 times. | Requests to the Dapr workflow API to start a workflow that fail. Dapr does not retry if the workflow instance already exists or if no workflow worker is connected |
 | Initialization Retries | DaprBuiltInInitializationRetries | Per call retries are performed 3 times with an exponential backoff, an initial interval of 500ms and for a duration of 10s | Failures when making a request to an application to retrieve a given spec. For example, failure to retrieve a subscription, component or resiliency specification |
 
 

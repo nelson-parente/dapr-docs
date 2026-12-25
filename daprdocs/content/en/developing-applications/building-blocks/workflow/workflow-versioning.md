@@ -174,7 +174,7 @@ The following is what the `dapr workflow history` command would look like when a
 > dapr workflow history <ID> -k -o wide
 PLAY  TYPE                 NAME      TIMESTAMP    ELAPSED    STATUS   DETAILS        ROUTER     EXECUTION ID  ATTRS
 0     ExecutionStarted     workflow  <TIMESTAMP>  Age:15.8h  RUNNING  workflowStart  workflows  <EXEC_ID>     input=2026-01-22T14:44:02.728101
-1     OrchestratorStarted            <TIMESTAMP>  25.3ms     RUNNING  replay                                  versionName=workflow_v1
+1     WorkflowStarted                <TIMESTAMP>  25.3ms     RUNNING  replay                                  versionName=workflow_v1
 1     ExecutionStalled               <TIMESTAMP>  8.9m       STALLED                                          reason=VERSION_NOT_AVAILABLE;description=Version not available: workflow_v1
 ```
 

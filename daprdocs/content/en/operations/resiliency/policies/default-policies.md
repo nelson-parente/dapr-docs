@@ -29,7 +29,8 @@ Below is a table of all possible default policy keywords and how they translate 
 | `BindingComponentOutbound`       | All outbound binding (invoke) component operations.  | `DefaultBindingComponentOutboundCircuitBreakerPolicy`       |
 | `BindingComponentInbound`        | All inbound binding (read) component operations.     | `DefaultBindingComponentInboundRetryPolicy`                 |
 | `SecretstoreComponentOutbound`   | All secretstore component operations.                | `DefaultSecretstoreComponentOutboundTimeoutPolicy`          |
-| `ConfigurationComponentOutbound` | All configuration component operations.              | `DefaultConfigurationComponentOutboundCircuitBreakerPolicy` |
+| `ConfigurationComponentOutbound` | All outbound configuration component operations.     | `DefaultConfigurationComponentOutboundCircuitBreakerPolicy` |
+| `ConfigurationComponentInbound`  | All configuration updates that Dapr sends to the app. | `DefaultConfigurationComponentInboundRetryPolicy`          |
 | `CryptoComponentOutbound`        | All cryptography component operations.               | `DefaultCryptoComponentOutboundRetryPolicy`                 |
 | `ConversationComponentOutbound`  | All conversation component operations.               | `DefaultConversationComponentOutboundTimeoutPolicy`         |
 | `SearchComponentOutbound`        | All search component operations.                     | `DefaultSearchComponentOutboundRetryPolicy`                 |

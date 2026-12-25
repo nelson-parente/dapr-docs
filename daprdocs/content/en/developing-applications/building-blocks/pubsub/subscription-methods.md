@@ -149,6 +149,8 @@ public Mono<Void> getCheckout(@RequestBody(required = false) CloudEvent<String> 
 {{% tab "Python" %}}
 
 ```python
+import logging
+
 from flask import request
 
 #Subscribe to a topic 

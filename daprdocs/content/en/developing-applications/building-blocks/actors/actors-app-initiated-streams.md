@@ -26,7 +26,7 @@ The app-initiated approach is useful when NetworkPolicies restrict inbound traff
 |---|---|---|
 | **Connection direction** | sidecar → app | app → sidecar |
 | **App server port required** | Yes | No |
-| **NetworkPolicy / firewall** | Must allow sidecar→app inbound | Only app→sidecar outbound needed |
+| **NetworkPolicy / firewall** | Not on Kubernetes (one pod). If the app and the sidecar are on different hosts, allow sidecar→app | Not on Kubernetes (one pod). If the app and the sidecar are on different hosts, allow app→sidecar |
 | **Callback types** | Separate endpoints per type | All four types on one stream |
 | **SDK support** | All SDKs | Go SDK helper; other SDKs via generated gRPC client |
 | **Stability** | Stable | Alpha (v1.18+) |
@@ -75,7 +75,7 @@ app pod → daprd sidecar (gRPC port, default 50001)
 On Kubernetes, the app and its injected sidecar share one pod. A NetworkPolicy applies to the whole pod and does not filter the traffic between its containers, so the stream does not need an ingress or egress rule.
 
 {{% alert title="Operator note" color="primary" %}}
-If you previously locked down actor-hosting pods by denying all inbound traffic from the sidecar, you can remove that inbound rule for pods that use `SubscribeActorEventsAlpha1`. Keep the rule in place for pods that still use traditional HTTP actor callbacks. One sidecar uses only one mode: daprd accepts the stream only when it has no app port, or when the app protocol is `grpc`. Pods in different modes can coexist during migration.
+One sidecar uses only one mode: daprd accepts the stream only when it has no app port, or when the app protocol is `grpc`. Pods in different modes can coexist during migration.
 
 The daprd gRPC port is configurable via the `dapr.io/grpc-port` annotation (default: `50001`).
 {{% /alert %}}

@@ -100,7 +100,7 @@ Every state entry is represented by an object in OCI Object Storage. The OCI Obj
 For example, the following operation 
 
 ```shell
-curl -X POST http://localhost:3500/v1.0/state \
+curl -X POST http://localhost:3500/v1.0/state/<store_name> \
   -H "Content-Type: application/json" \
   -d '[
         {
@@ -121,14 +121,14 @@ Dapr uses a fixed key scheme with *composite keys* to partition state across app
 `App-ID||state key`
 The OCI Object Storage state store maps the first key segment (for App-ID) to a directory within a bucket, using the [Prefixes and Hierarchy used for simulating a directory structure as described in the OCI Object Storage documentation](https://docs.oracle.com/en-us/iaas/Content/Object/Tasks/managingobjects.htm#nameprefix). 
 
-The following operation therefore (notice the composite key) 
+The following operation, sent by an app with the App ID `myApplication`,
 
 ```shell
-curl -X POST http://localhost:3500/v1.0/state \
+curl -X POST http://localhost:3500/v1.0/state/<store_name> \
   -H "Content-Type: application/json" \
   -d '[
         {
-          "key": "myApplication||nihilus",
+          "key": "nihilus",
           "value": "darth"
         }
       ]'
@@ -148,10 +148,10 @@ The OCI Object Storage state store supports Dapr's Time To Live logic that ensur
 
 OCI Object Storage does not have native support for a Time To Live setting. The implementation in this component uses a meta data tag put on each object for which a TTL has been specified. The tag is called **expiry-time-from-ttl** and it contains a string in ISO date time format with the UTC based expiry time. When state is retrieved through a call to Get, this component checks if it has the **expiry-time-from-ttl** set and if so it checks whether it is in the past. In that case, no state is returned. 
 
-The following operation therefore (notice the composite key) 
+The following operation, sent by an app with the App ID `myApplication`,
 
 ```shell
-curl -X POST http://localhost:3500/v1.0/state \
+curl -X POST http://localhost:3500/v1.0/state/<store_name> \
   -H "Content-Type: application/json" \
   -d '[
         {
@@ -166,7 +166,7 @@ creates the following object:
 
 | Bucket | Directory | Object Name  | Object Content | Meta Tags |
 | ------------ | ------- | ----- | ----- | ---- |
-| as specified with **bucketName** in components.yaml | -  | nihilus | darth | category: dapr-state-store , expiry-time-from-ttl: 2022-01-06T08:34:32 
+| as specified with **bucketName** in components.yaml | myApplication  | temporary | ephemeral | category: dapr-state-store , expiry-time-from-ttl: 2022-01-06T08:34:32 
 
 The exact value of the expiry-time-from-ttl depends of course on the time at which the state was created and will be 120 seconds later than that moment.
 

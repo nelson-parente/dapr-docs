@@ -75,7 +75,7 @@ The Dapr actor runtime provides a simple turn-based access model for accessing a
 
 A single actor instance cannot process more than one request at a time. An actor instance can cause a throughput bottleneck if it is expected to handle concurrent requests.
 
-Actors can deadlock on each other if there is a circular request between two actors while an external request is made to one of the actors simultaneously. By default, the Dapr actor runtime does not time out actor calls. To interrupt possible deadlock situations, set a timeout in the caller, or apply a [resiliency policy]({{% ref "targets.md#actors" %}}) with a timeout to the actor type.
+Actors can deadlock on each other if there is a circular request between two actors while an external request is made to one of the actors simultaneously. By default, the Dapr actor runtime has no separate timeout for actor calls. It cancels a call only if the call still runs when the `actorIdleTimeout` of the actor ends (default: 60 minutes). To interrupt possible deadlock situations, set a timeout in the caller, or apply a [resiliency policy]({{% ref "targets.md#actors" %}}) with a timeout to the actor type.
 
 {{< diagram name="actors-communication" width="80" >}}
 

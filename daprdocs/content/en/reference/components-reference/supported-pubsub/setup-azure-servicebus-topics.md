@@ -10,7 +10,7 @@ aliases:
 
 ## Component format
 
-To set up Azure Service Bus Topics pub/sub, create a component of type `pubsub.azure.servicebus.topics`. See the [pub/sub broker component file]({{% ref setup-pubsub.md %}}) to learn how ConsumerID is automatically generated. Read the [How-to: Publish and Subscribe guide]({{% ref "howto-publish-subscribe.md#step-1-setup-the-pubsub-component" %}}) on how to create and apply a pub/sub configuration.
+To set up Azure Service Bus Topics pub/sub, create a component of type `pubsub.azure.servicebus.topics`. See the [pub/sub broker component file]({{% ref setup-pubsub.md %}}) to learn how ConsumerID is automatically generated. Read the [How-to: Publish and Subscribe guide]({{% ref "howto-publish-subscribe.md#set-up-the-pubsub-component" %}}) on how to create and apply a pub/sub configuration.
 
 > This component uses topics on Azure Service Bus; see the official documentation for the differences between [topics and queues](https://learn.microsoft.com/azure/service-bus-messaging/service-bus-queues-topics-subscriptions).  
 > For using queues, see the [Azure Service Bus Queues pubsub component]({{% ref "setup-azure-servicebus-queues" %}}).
@@ -137,7 +137,7 @@ To set Azure Service Bus metadata when sending a message, set the query paramete
 - `metadata.ContentType`
 - `metadata.ScheduledEnqueueTimeUtc`
 
-The names are case-sensitive. Dapr adds all other metadata to the `ApplicationProperties` of the Azure Service Bus message. If you set both `metadata.SessionId` and `metadata.PartitionKey`, the two values must be equal.
+The names are case-sensitive. Except for `ttlInSeconds`, which sets the time to live, and the aliases `id` (`MessageId`) and `correlationID` (`CorrelationId`), Dapr adds all other metadata that is not empty to the `ApplicationProperties` of the Azure Service Bus message. If you set both `metadata.SessionId` and `metadata.PartitionKey`, the two values must be equal.
 
 > **Note:** The `metadata.MessageId` property does not set the `id` property of the cloud event returned by Dapr and should be treated in isolation.
 

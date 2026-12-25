@@ -79,7 +79,7 @@ spec:
 | `consumeRetryInterval` | N | Input | The interval between attempts to connect to the topics again after the consumer session ends or fails. Treats numbers without a suffix as milliseconds. Defaults to `"100ms"`. | `"200ms"` |
 | `backOffPolicy` | N | Input | The policy for the interval between redeliveries when `consumeRetryEnabled` is `"true"`. Supported values: `constant`, `exponential`. Defaults to `constant`. | `"exponential"` |
 | `backOffDuration` | N | Input | The interval between redeliveries when `backOffPolicy` is `constant`. Defaults to `"5s"`. | `"10s"` |
-| `backOffMaxRetries` | N | Input | The maximum number of redeliveries of a message. `-1` means no limit. Defaults to `-1`. | `"3"` |
+| `backOffMaxRetries` | N | Input | The maximum number of redeliveries of a message. `-1` means no limit on the number. When `backOffPolicy` is `exponential`, redeliveries also stop after 15 minutes. Defaults to `-1`. | `"3"` |
 | `publishTopic` | N | Output | The topic to publish to. Required for output bindings. | `"mytopic"` |
 | `authRequired` | N | *Deprecated* | Enable [SASL](https://en.wikipedia.org/wiki/Simple_Authentication_and_Security_Layer) authentication with the Kafka brokers. | `"true"`, `"false"` |
 | `authType`            | Y | Input/Output | Configure or disable authentication. Supported values: `none`, `password`, `certificate`, `mtls`, `oidc`, `oidc_private_key_jwt` or `awsiam` | `"password"`, `"none"` |

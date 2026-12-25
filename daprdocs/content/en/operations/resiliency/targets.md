@@ -17,11 +17,7 @@ Named policies are applied to targets. Dapr supports three target types that app
 
 With the `apps` target, you can apply `retry`, `timeout`, and `circuitBreaker` policies to service invocation calls between Dapr apps. Under `targets/apps`, policies are applied to each target service's `app-id`. The policies are invoked when a failure occurs in communication between sidecars, as shown in the diagram below. To apply policies to calls that include the namespace of the target app, such as `appB.production`, use the same `appB.production` value as the target name.
 
-> Dapr provides [built-in service invocation retries]({{% ref "service-invocation-overview.md#resiliency-including-retries" %}}), which Dapr does not use for an app that is defined as a target. A [default retry policy]({{% ref default-policies.md %}}) is additional to the built-in retries.
-
-> For HTTP service invocation, `retry` policies are automatically bypassed for streaming requests (those without a known `Content-Length`). Circuit breakers continue to apply. See [Streaming requests and resiliency]({{% ref "service-invocation-overview#streaming-requests-and-resiliency" %}}).
-
-> For HTTP service invocation, `retry` policies are automatically bypassed for streaming requests (those without a known `Content-Length`). Circuit breakers continue to apply. See [Streaming requests and resiliency]({{% ref "service-invocation-overview#streaming-requests-and-resiliency" %}}).
+> Dapr provides [built-in service invocation retries]({{% ref "service-invocation-overview.md#resiliency-including-retries" %}}), which Dapr does not use for an app whose app ID, without a namespace, is defined as a target. If the target name includes the namespace, such as `appB.production`, Dapr uses the built-in retries in addition to the policies of the target. A [default retry policy]({{% ref default-policies.md %}}) is also additional to the built-in retries.
 
 > For HTTP service invocation, `retry` policies are automatically bypassed for streaming requests (those without a known `Content-Length`). Circuit breakers continue to apply. See [Streaming requests and resiliency]({{% ref "service-invocation-overview#streaming-requests-and-resiliency" %}}).
 
@@ -30,7 +26,7 @@ With the `apps` target, you can apply `retry`, `timeout`, and `circuitBreaker` p
 Example of policies to a target app with the `app-id` "appB":
 
 ```yaml
-specs:
+spec:
   targets:
     apps:
       appB: # app-id of the target service

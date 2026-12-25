@@ -29,8 +29,7 @@ spec:
     value: <REPLACE-WITH-ACL-TOKEN> # Optional. default: ""
   - name: scheme
     value: <REPLACE-WITH-SCHEME> # Optional. default: "http"
-  - name: keyPrefixPath
-    value: <REPLACE-WITH-TABLE> # Optional. default: "dapr"
+  # Do not set keyPrefixPath in Dapr 1.19. See the table below.
 ```
 
 {{% alert title="Warning" color="warning" %}}
@@ -45,7 +44,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | httpAddr           | Y        | Address of the Consul server          | `"consul.default.svc.cluster.local:8500"`
 | aclToken           | N        | Per Request ACL Token. Default is `""` | `"token"`
 | scheme             | N        | Scheme is the URI scheme for the Consul server. Default is `"http"` | `"http"`
-| keyPrefixPath      | N        | Key prefix path in Consul. Default is `"dapr"` | `"dapr"`
+| keyPrefixPath      | N        | Key prefix path in Consul. Default is `"dapr"`. Do not set this field in Dapr 1.19: because of a bug, Dapr ignores the value and uses an empty prefix, and each save operation fails | `"dapr"`
 
 ## Setup HashiCorp Consul
 

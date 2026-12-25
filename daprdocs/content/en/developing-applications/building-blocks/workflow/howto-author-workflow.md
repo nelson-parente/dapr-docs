@@ -1272,11 +1272,6 @@ curl -X POST "http://localhost:3500/v1.0/workflows/dapr/OrderProcessingWorkflow/
 dapr workflow list --app-id workflow-app -o wide
 ```
 
-#### Raise the waiting external event
-```bash
-curl -X POST "http://localhost:3500/v1.0/workflows/dapr/test-run/raiseEvent/incoming-purchase-order" -d '{"name": "Paperclips", "totalCost": 99.95}'
-```
-
 #### Check completed workflows
 ```bash
 dapr workflow list --app-id workflow-app --filter-status COMPLETED -o wide

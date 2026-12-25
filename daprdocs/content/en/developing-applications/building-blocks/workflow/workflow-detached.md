@@ -85,7 +85,7 @@ func AuditWorkflow(ctx *workflow.WorkflowContext) (any, error) {
 
 <!--dotnet-->
 
-`ScheduleNewDetachedWorkflowAsync` takes the workflow name and optional `instanceId`, `input`, and `startTime` arguments. When `instanceId` is omitted, the SDK generates a deterministic GUID. The .NET SDK does not take an app ID or app namespace for detached workflows.
+`ScheduleNewDetachedWorkflowAsync` takes the workflow name and optional `instanceId`, `input`, and `startTime` arguments. When `instanceId` is omitted, the SDK generates a deterministic GUID. To run the detached workflow on a different application, use the overload that takes `WorkflowTaskOptions` and set `TargetAppId`. The .NET SDK does not take an app namespace for detached workflows.
 
 ```csharp
 // ParentWorkflow schedules a detached workflow and continues immediately,
@@ -122,7 +122,7 @@ When scheduling a detached workflow, you can set the following options to contro
 
 | Option | Description |
 | --- | --- |
-| **Instance ID** | The instance ID of the detached workflow. When omitted, the SDK generates a deterministic ID. The Go SDK uses the form `<caller-instance-id>-<n>`, and the .NET SDK uses a GUID. |
+| **Instance ID** | The instance ID of the detached workflow. When omitted, the SDK generates a deterministic ID. The Go SDK uses the form `<caller-instance-id>-<n>`, and the .NET and JavaScript SDKs use a GUID. |
 | **Input** | The input passed to the detached workflow. |
 | **Start time** | Defers the start of the detached workflow until the given time. |
 | **App ID** | Schedules the detached workflow on a different application by target app ID, subject to the [multi-application workflow]({{% ref workflow-multi-app.md %}}) rules. |

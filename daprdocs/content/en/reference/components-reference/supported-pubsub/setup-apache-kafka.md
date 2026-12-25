@@ -9,7 +9,7 @@ aliases:
 
 ## Component format
 
-To set up Apache Kafka pub/sub, create a component of type `pubsub.kafka`. See the [pub/sub broker component file]({{% ref setup-pubsub.md %}}) to learn how ConsumerID is automatically generated. Read the [How-to: Publish and Subscribe guide]({{% ref "howto-publish-subscribe.md#step-1-setup-the-pubsub-component" %}}) on how to create and apply a pub/sub configuration.
+To set up Apache Kafka pub/sub, create a component of type `pubsub.kafka`. See the [pub/sub broker component file]({{% ref setup-pubsub.md %}}) to learn how ConsumerID is automatically generated. Read the [How-to: Publish and Subscribe guide]({{% ref "howto-publish-subscribe.md#set-up-the-pubsub-component" %}}) on how to create and apply a pub/sub configuration.
 
 All component metadata field values can carry [templated metadata values]({{% ref "component-schema.md#templated-metadata-values" %}}), which are resolved on Dapr sidecar startup.
 For example, you can choose to use `{namespace}` as the `consumerGroup` to enable using the same `appId` in different namespaces using the same topics as described in [this article]({{% ref "howto-namespace.md#with-namespace-consumer-groups"%}}).
@@ -99,7 +99,7 @@ spec:
 | consumeRetryEnabled | N | Disable consume retry by setting `"false"` | `"true"`, `"false"` |
 | backOffPolicy | N | The policy for the interval between redeliveries. Supported values: `constant`, `exponential`. Defaults to `constant`. | `"exponential"` |
 | backOffDuration | N | The interval between redeliveries when `backOffPolicy` is `constant`. Defaults to `"5s"`. | `"10s"` |
-| backOffMaxRetries | N | The maximum number of redeliveries of a message. `-1` means no limit. Defaults to `-1`. | `"3"` |
+| backOffMaxRetries | N | The maximum number of redeliveries of a message. `-1` means no limit on the number. If `backOffPolicy` is `exponential`, redeliveries also stop after `backOffMaxElapsedTime`, which defaults to `15m`. Defaults to `-1`. | `"3"` |
 | version               | N | Kafka cluster version. Defaults to 2.0.0. Note that this must be set to `1.0.0` if you are using Azure EventHubs with Kafka. | `0.10.2.0` |
 | caCert | N | Certificate authority certificate in PEM format. Required when `authType` is set to `certificate`. If not set, the system CA trust is used. Can be `secretKeyRef` to use a secret reference | `"-----BEGIN CERTIFICATE-----\n<base64-encoded DER>\n-----END CERTIFICATE-----"`|
 | clientCert | N | Client certificate, required for `authType` `mtls`. Can be `secretKeyRef` to use a secret reference | `"-----BEGIN CERTIFICATE-----\n<base64-encoded DER>\n-----END CERTIFICATE-----"`
@@ -145,7 +145,7 @@ spec:
 | metadataTimeout | N | The per-request timeout for metadata refresh operations. When `"0"` (default), Sarama computes the effective timeout from the Net timeouts and retry count. | `"5s"` |
 | producerRequiredAcks | N | The number of broker acknowledgements required before a produce request is considered successful. Accepted values: `"all"` (all in-sync replicas, highest durability), `"local"` (partition leader only), `"none"` (no acknowledgement). Default is `"all"`. | `"local"` |
 | producerRetryMax | N | The maximum number of times to retry sending a message before giving up. Default is `5`. | `3` |
-| compression | N | The compression to use for published messages. Supported values: `none`, `gzip`, `snappy`, `lz4`, `zstd`. Default is `none`. | `"gzip"` |
+| compression | N | The compression to use for published messages. Supported values: `none`, `gzip`, `snappy`, `lz4`, `zstd`. `zstd` requires `version` `2.1.0` or later. Default is `none`. | `"gzip"` |
 | producerTransactionsEnabled | N | When set to `"true"`, every publish (single or bulk) is wrapped in a [Kafka transaction](#kafka-transactions-and-exactly-once-processing) on an idempotent producer: an aborted publish is never visible to consumers reading with `read_committed`, and bulk publishes become atomic (all entries commit or none do). Requires `producerRequiredAcks: "all"`, `producerRetryMax` >= 1 and Kafka 0.11 or later. Transactions serialize publishes and add broker round trips, lowering publish throughput. Default is `"false"` | `"true"`, `"false"` |
 | consumerTransactionsEnabled | N | When set to `"true"`, every delivery is processed inside a Kafka transaction ([exactly-once consume-transform-produce](#exactly-once-consume-transform-produce)): publishes made by the handler that carry the delivery's transaction token join the transaction, and the consumer offset commits atomically with them on handler success. Forces `consumerIsolationLevel: "read_committed"`. Requires a consumer group (`consumerGroup`, or the `consumerID` Dapr sets for you), `producerRequiredAcks: "all"`, `producerRetryMax` >= 1 and Kafka 2.5 or later (set `version` accordingly). Default is `"false"` | `"true"`, `"false"` |
 | transactionalIdPrefix | N | Prefix for the `transactional.id` values this component registers with the broker when transactions are enabled. For the publish producer it defaults to `clientID`, then `consumerGroup`, then `"dapr"`; for consumer transactions it defaults to `clientID`, then `"dapr"`, and must resolve to the same value on every replica — see [scaling and fencing](#scaling-zombie-fencing-and-the-transactionalidprefix). | `"my-app"` |
@@ -1012,5 +1012,5 @@ To run Kafka on Kubernetes, you can use any Kafka operator, such as [Strimzi](ht
 
 ## Related links
 - [Basic schema for a Dapr component]({{% ref component-schema %}})
-- Read [this guide]({{% ref "howto-publish-subscribe.md##step-1-setup-the-pubsub-component" %}}) for instructions on configuring pub/sub components
+- Read [this guide]({{% ref "howto-publish-subscribe.md#set-up-the-pubsub-component" %}}) for instructions on configuring pub/sub components
 - [Pub/Sub building block]({{% ref pubsub %}})

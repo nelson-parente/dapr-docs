@@ -55,7 +55,7 @@ The above example uses secrets as plain strings. It is recommended to use a secr
 | tokenURL | The endpoint is used by the client to obtain an access token by presenting its authorization grant or refresh token | `"https://accounts.google.com/o/oauth2/token"`
 | redirectURL | The URL of your web application that the authorization server should redirect to once the user has authenticated | `"https://myapp.com"`
 | authHeaderName | The authorization header name to forward to your application | `"authorization"`
-| forceHTTPS | If true, Dapr changes the scheme of the original URL to `https` when it redirects the user back after the login. It does not reject requests that use HTTP. Defaults to `"false"` | `"true"`,`"false"`                                           |
+| forceHTTPS | If true, Dapr sets the scheme of the original URL to `https` when it redirects the user back after the login. It does not reject requests that use HTTP. Known issue in Dapr 1.19: the redirect URL then has no host (`https:///<path>`), and the redirect fails. Keep the default value `"false"`, which gives a relative redirect | `"true"`,`"false"`                                           |
 | pathFilter | Applies the middleware only to requests matching the given path pattern. The pattern is a regular expression that is matched against the full path of the request, for example `/v1.0/invoke/myapp/method/users/1` | `".*/users/.*"`|
 
 ## Dapr configuration
@@ -80,8 +80,12 @@ The `pathFilter` field allows you to selectively apply OAuth2 authentication bas
 
 ### Example: Separate read-only and admin user access
 In the following configuration:
-- Requests to `/api/users/*` endpoints receive tokens with a read-only user scopes
-- Requests to `/api/admin/*` endpoints receive tokens with full admin scopes
+- Requests to `/api/users/*` endpoints receive a token with read-only user scopes in the `x-users-token` header
+- Requests to `/api/admin/*` endpoints receive a token with full admin scopes in the `x-admin-token` header
+
+Set a different `authHeaderName` for each component. The components share one session for each user, and Dapr stores the token under the header name. If the names are the same, Dapr sends the token of the first login to all the paths.
+
+The path of `redirectURL` must match the `pathFilter` of the same component. If it does not match, the middleware does not receive the callback and the login does not complete.
 
 This reduces security risk by preventing unnecessary privilege access and limiting the blast radius of compromised tokens.
 ```yaml
@@ -105,7 +109,9 @@ spec:
   - name: tokenURL
     value: "https://accounts.google.com/o/oauth2/token"
   - name: redirectURL
-    value: "http://myapp.com/callback"
+    value: "http://myapp.com/v1.0/invoke/myapp/method/api/users/callback"
+  - name: authHeaderName
+    value: "x-users-token"
   - name: pathFilter
     value: ".*/api/users/.*"
 ---
@@ -129,7 +135,9 @@ spec:
   - name: tokenURL
     value: "https://accounts.google.com/o/oauth2/token"
   - name: redirectURL
-    value: "http://myapp.com/callback"
+    value: "http://myapp.com/v1.0/invoke/myapp/method/api/admin/callback"
+  - name: authHeaderName
+    value: "x-admin-token"
   - name: pathFilter
     value: ".*/api/admin/.*"
 ```

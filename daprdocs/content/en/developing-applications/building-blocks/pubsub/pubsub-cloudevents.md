@@ -121,8 +121,7 @@ with DaprClient() as client:
         'source': 'payment',
         'id': 'd99b228f-6c73-4e78-8c4d-3f80a043d317',
         'data': {'orderId': i},
-        'datacontenttype': 'application/json',
-        ...
+        'datacontenttype': 'application/json'
     }
 
     # Set the data content type to 'application/cloudevents+json'

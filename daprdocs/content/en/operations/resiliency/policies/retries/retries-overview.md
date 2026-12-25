@@ -134,7 +134,7 @@ spec:
           gRPCStatusCodes: "4,8-11,13,14" # retry gRPC status codes in these ranges and separate single codes.
 ```
 
-Retry filtering applies to service invocation, publishing and delivering pub/sub messages, input bindings over HTTP, and search and vector components. For actors, state stores and output bindings, the filter has no effect. For HTTP service invocation, a failure without a status code from the target app, such as a timeout or a failed connection, is also always retried.
+Retry filtering applies to service invocation, publishing and delivering pub/sub messages, input bindings over HTTP, and search and vector components. For actors, state stores and output bindings, the filter has no effect. The filter also has no effect on service invocation calls that use the deprecated gRPC `InvokeService` method, for example `InvokeMethod` in the Go SDK. For HTTP service invocation, a failure without a status code from the target app, such as a timeout or a failed connection, is also always retried.
 
 Retry filtering on status codes only filters on the transport-level status code of the call to your application. It does not apply to [bulk subscribe]({{% ref pubsub-bulk.md %}}), since that status isn't carried as an HTTP or gRPC status code. For instance, a bulk subscribe handler returning `RETRY` for an entry is always retried according to the policy's settings, regardless of what codes are configured.
 
