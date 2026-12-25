@@ -48,7 +48,7 @@ dapr annotate [flags] CONFIG-FILE
 | `--log-level` | | | The log level to use |
 | `--max-body-size` | | `4Mi` | The maximum request body size to use, for example `8Mi`. A number without a unit is a number of bytes |
 | `--read-buffer-size` | | `4Ki` | The maximum size of the HTTP header read buffer, for example `16Ki`. A number without a unit is a number of bytes |
-| `--http-stream-request-body` | | `false` | Enable streaming of the HTTP request body |
+| `--http-stream-request-body` | | `false` | Has no effect. It adds the annotation `dapr.io/http-stream-request-body`, which the Dapr sidecar injector ignores |
 | `--memory-limit` | | | The memory limit to set for the sidecar. See valid values [here](https://kubernetes.io/docs/tasks/administer-cluster/manage-resources/quota-memory-cpu-namespace/) |
 | `--memory-request`| | | The memory request to set for the sidecar |
 | `--metrics-port` | | `-1` | The port to expose the metrics on |

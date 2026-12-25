@@ -63,8 +63,8 @@ The following tables lists the different properties for access control, policies
 | Property | Type   | Description                                                  |
 | -------- | ------ | ------------------------------------------------------------ |
 | `name`     | string | Path name of the operations allowed on the called app. Wildcard "\*" can be used in a path to match. Wildcard "\**" can be used to match under multiple paths. |
-| `httpVerb` | list   | List specific http verbs that can be used by the calling app. Wildcard "\*" can be used to match any http verb. Unused for grpc invocation. |
-| `action`   | string | Access modifier. Accepted values "allow" or "deny". Always set this value: an operation without an `action` is denied. |
+| `httpVerb` | list   | List specific http verbs that can be used by the calling app. Wildcard "\*" can be used to match any http verb. Always set this value if the called app uses HTTP. Unused for grpc invocation. |
+| `action`   | string | Access modifier. Accepted values "allow" or "deny". Always set this value. On Kubernetes, the API server rejects an operation without an `action`. |
 
 ## Policy rules
 

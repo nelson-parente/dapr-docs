@@ -230,7 +230,7 @@ helm upgrade --install dapr dapr/dapr \
 
 ## Ephemeral Storage
 
-The Scheduler can be optionally made to use ephemeral storage, which is in-memory storage that is **not** resilient to restarts. All jobs data is lost when all three Scheduler instances restart.
+The Scheduler can be optionally made to use ephemeral storage, which is in-memory storage that is **not** resilient to restarts. A Scheduler pod that is replaced, for example by an upgrade or a node failure, starts without data. If two of the three pods are replaced, jobs can become unavailable or be lost. If all three pods are replaced, all jobs data is lost.
 This is useful in non-production deployments or for testing where storage is not available or required.
 
 {{% alert title="Note" color="primary" %}}

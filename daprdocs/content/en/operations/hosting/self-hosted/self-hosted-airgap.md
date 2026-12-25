@@ -50,7 +50,7 @@ The output should look similar to the following:
 ✅  Success! Dapr is up and running. To get started, go here: https://aka.ms/dapr-getting-started
 ```
 
-> Note: To emulate *online* Dapr initialization using `dapr init`, you can also run Redis and Zipkin containers as follows. The installer bundle does not contain these images. If the environment has no network access, load the images with `docker load` first. `dapr init --from-dir` does not create the Redis component files. Add them to `$HOME/.dapr/components`.
+> Note: To emulate *online* Dapr initialization using `dapr init`, you can also run Redis and Zipkin containers as follows. The installer bundle does not contain these images. If the environment has no network access, load the images with `docker load` first. `dapr init --from-dir` does not create the Redis component files. Add them to `$HOME/.dapr/components`. It also creates a `config.yaml` file without a Zipkin endpoint. To send traces to Zipkin, set `spec.tracing.samplingRate` to `"1"` and `spec.tracing.zipkin.endpointAddress` to `http://localhost:9411/api/v2/spans` in `$HOME/.dapr/config.yaml`.
 ```
 docker run --name "dapr_zipkin" --restart always -d -p 9411:9411 openzipkin/zipkin
 docker run --name "dapr_redis" --restart always -d -p 6379:6379 redis:6

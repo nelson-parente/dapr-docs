@@ -154,7 +154,7 @@ Run the following command on your local machine to uninstall Dapr on your cluste
 dapr uninstall -k
 ```
 
-This command keeps the Dapr CRDs, your Dapr resources, the namespace, and the persistent volume claims of the Scheduler service. If you installed Dapr in a custom namespace, add `-n <namespace>`. Without it, the command only prints a warning, and Dapr stays installed.
+This command keeps the Dapr CRDs, your Dapr resources, the namespace, and the persistent volume claims of the Scheduler service. If you installed Dapr in a custom namespace, add `-n <namespace>`. Without it, the command prints the warning `dapr release does not exist` and then `Dapr has been removed successfully`, but Dapr stays installed.
 
 {{% /tab %}}
 

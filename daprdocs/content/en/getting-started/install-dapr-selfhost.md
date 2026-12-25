@@ -74,7 +74,7 @@ If you run your Docker cmds with sudo, you need to use:
 sudo dapr init
 ```
 
-On most Linux systems, `sudo` puts the files in the `.dapr` directory of the `root` user, not in your `$HOME/.dapr`. If so, use `sudo` for the `dapr` commands in the next steps too.
+On most Linux systems, `sudo` puts the files in the `.dapr` directory of the `root` user, not in your `$HOME/.dapr`. If so, use `sudo` for the `dapr` commands in the next steps too. To list the files in step 5, use `sudo ls /root/.dapr`.
 
 If you are installing on **Mac OS Silicon** with Docker, you may need to perform the following workaround to enable `dapr init` to talk to Docker without using Kubernetes.
 1. Navigate to **Docker Desktop** > **Settings** > **Advanced**.

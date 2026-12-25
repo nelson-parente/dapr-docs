@@ -61,7 +61,7 @@ mTLS is useful in almost all scenarios, but especially for systems subject to re
 
 ## Secure Dapr to Dapr communication
 
-Dapr enables mTLS with no extra code or complex configuration inside your production systems. Equally, on Kubernetes, Dapr sidecars prevent all IP addresses by default other than `localhost` from calling the Dapr APIs, unless explicitly listed. In self-hosted mode, you must set this restriction yourself. See [Preventing IP addresses on Dapr](#preventing-ip-addresses-on-dapr).
+Dapr enables mTLS with no extra code or complex configuration inside your production systems. Equally, on Kubernetes, Dapr sidecars prevent all IP addresses by default other than `localhost` from calling the Dapr APIs, unless explicitly listed. The exception is port `3501`, which serves the read-only health and metadata endpoints on all IP addresses. In self-hosted mode, you must set this restriction yourself. See [Preventing IP addresses on Dapr](#preventing-ip-addresses-on-dapr).
 
 Dapr includes an "on by default", automatic mTLS that provides in-transit encryption for traffic between Dapr sidecars. To achieve this, Dapr leverages a system service named `Sentry`, which acts as a Certificate Authority (CA)/Identity Provider and signs workload (app) certificate requests originating from the Dapr sidecar.
 

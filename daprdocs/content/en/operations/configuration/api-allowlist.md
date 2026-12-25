@@ -21,7 +21,7 @@ If no API allowlist or denylist is specified, the default behavior is to allow a
 
 Dapr applies the lists to each protocol separately. For example, an allowlist that contains only `http` entries does not restrict the gRPC APIs. To restrict both protocols, add entries for `http` and for `grpc`.
 
-Each entry applies to one version of an API. To deny an API, add an entry for each version in the [list of Dapr APIs](#list-of-dapr-apis).
+Each entry applies to one version of an API. The [list of Dapr APIs](#list-of-dapr-apis) shows the versions of each API.
 
 For example, the following configuration enables all APIs for both HTTP and gRPC:
 

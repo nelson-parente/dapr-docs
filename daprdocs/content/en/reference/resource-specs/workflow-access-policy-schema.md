@@ -12,7 +12,7 @@ The `WorkflowAccessPolicy` is a Dapr resource that controls which applications c
 Workflows are always scoped to a single namespace. Cross-namespace workflow and activity calls are always denied, regardless of policy contents and regardless of whether any policy is loaded. All callers and targets in a multi-application workflow must be in the same namespace.
 {{% /alert %}}
 
-A policy requires [mTLS]({{% ref mtls %}}), because Dapr reads the App ID of the caller from the mTLS certificate. If a policy is loaded and mTLS is disabled, Dapr denies all cross-app calls. Dapr always allows calls from an application to itself.
+A policy requires [mTLS]({{% ref mtls %}}), because Dapr reads the App ID of the caller from the mTLS certificate. If a policy is loaded and mTLS is disabled, Dapr denies all cross-app calls. Dapr allows calls from an application to itself. If mTLS is disabled, this applies only to calls inside one sidecar: Dapr also denies calls between replicas of the same application.
 
 ## Format
 

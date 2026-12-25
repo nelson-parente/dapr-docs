@@ -16,7 +16,7 @@ Prior to downgrading, confirm components are backwards compatible and applicatio
 {{% /alert %}}
 
 {{% alert title="Custom Helm values are not kept" color="warning" %}}
-`dapr upgrade` resets the Helm values of the Dapr release. It keeps only high availability mode, the mTLS root and issuer certificates, and whether mTLS is enabled. Set all other custom values again with `--set`, for example `--set global.logAsJson=true`, and set a private registry again with `--image-registry`. To see your current values before the upgrade, run `helm get values dapr -n dapr-system`. The output contains the private issuer key.
+`dapr upgrade` resets the Helm values of the Dapr release. It keeps only high availability mode, the mTLS root and issuer certificates, and whether mTLS is enabled. Set all other custom values again with `--set`, for example `--set global.logAsJson=true`, and set a private registry again with `--image-registry`. To see your current values before the upgrade, run `helm get values dapr -n dapr-system`. The output can contain the private issuer key, so do not share it.
 {{% /alert %}}
 
 ### Supported platforms

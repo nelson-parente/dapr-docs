@@ -63,6 +63,8 @@ spec:
     enabled: true
     workloadCertTTL: "24h"
     allowedClockSkew: "15m"
+    controlPlaneTrustDomain: "cluster.local"
+    sentryAddress: "dapr-sentry.dapr-system.svc.cluster.local:443"
 ```
 
 {{% alert title="Keep allowedClockSkew shorter than workloadCertTTL" color="warning" %}}
@@ -217,7 +219,7 @@ Without `--private-key`, the CLI generates the new root key as ECDSA P-256 (`ECD
 
 1. The command below generates brand new root and issuer certificates, signed by a newly generated private root key.
 
-> **Note: The `Dapr sentry service` followed by rest of the control plane services must be restarted for them to be able to read the new certificates. This can be done by supplying `--restart` flag to the command.**
+> **Note: The Dapr Sentry service loads the new certificates without a restart. You must restart the rest of the control plane services, because this command creates a new private root key. To do this, add the `--restart` flag to the command.**
 
 ```bash
 dapr mtls renew-certificate -k --valid-until <days> --restart
@@ -591,7 +593,7 @@ To have Dapr generate new certificates, delete the existing certificates at `$HO
 
 To replace with your own certificates, first generate new certificates using the step above in [Bringing your own certificates](#bringing-your-own-certificates).
 
-Copy `ca.crt`, `issuer.crt` and `issuer.key` to the directory that the Sentry service reads (`--issuer-credentials`, by default `/var/run/secrets/dapr.io/credentials`). The examples above use `$HOME/.dapr/certs` as a custom location. The Sentry service detects the change and loads the new certificates.
+Copy `ca.crt`, `issuer.crt` and `issuer.key` to the directory that the Sentry service reads (`--issuer-credentials`, by default `/var/run/secrets/dapr.io/credentials`). The examples above use `$HOME/.dapr/certs` as a custom location. Copy the three files with one command. The Sentry service detects the change and loads the new certificates about two seconds later. If the files do not match at that time, the Sentry service stops, and you must start it again.
 
 Other system services only need the root certificate. Copy `ca.crt` to the path in their `--trust-anchors-file` flag (by default `/var/run/secrets/dapr.io/tls/ca.crt`). Do not copy `issuer.key` to them.
 

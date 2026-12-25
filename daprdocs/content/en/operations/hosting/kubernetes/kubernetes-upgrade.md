@@ -75,7 +75,7 @@ You can upgrade Dapr using a Helm v3 chart.
 
 ### Upgrade existing cluster to {{% dapr-latest-version long="true" %}}
 
-As of version 1.0.0 onwards, existing certificate values will automatically be reused when upgrading Dapr using Helm.
+As of version 1.0.0 onwards, certificates that the Sentry service generated are kept when you upgrade Dapr using Helm. Certificates that are in your Helm values are kept only if you pass no new values, or if you pass them again.
 
 > **Note** Helm does not handle upgrading resources, so you need to perform that manually. Resources are backward-compatible and should only be installed forward.
 
@@ -98,7 +98,9 @@ As of version 1.0.0 onwards, existing certificate values will automatically be r
    ```bash
    helm upgrade dapr dapr/dapr --version {{% dapr-latest-version long="true" %}} --namespace dapr-system --wait
    ```
-   > If you use a values file, add the `--values` option to the upgrade command. If you add `--values` or `--set`, Helm resets every value that you do not pass to the chart default. This includes `global.ha.enabled`. To see your current values, run `helm get values dapr -n dapr-system`. The output can contain the private key of the issuer certificate, so do not share it.
+   > If you use a values file, add the `--values` option to the upgrade command. If you add `--values` or `--set`, Helm resets every value that you do not pass to the chart default. This includes `global.ha.enabled` and the certificates in `dapr_sentry.tls`. If `helm get values dapr -n dapr-system` shows certificates in `dapr_sentry.tls`, pass them again. Otherwise Helm empties the `dapr-trust-bundle` secret, and Sentry creates a new root certificate that running sidecars do not trust. The output can contain the private key of the issuer certificate, so do not share it.
+   >
+   > If the output shows `global.tag`, for example because you installed or upgraded Dapr with the Dapr CLI, add `--set global.tag={{% dapr-latest-version long="true" %}}` and pass all your other values again. Otherwise the old images stay in use.
 
 1. Ensure all pods are running:
 
