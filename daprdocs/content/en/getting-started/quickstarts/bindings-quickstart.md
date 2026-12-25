@@ -127,11 +127,11 @@ Notice, as specified above, the code invokes the output binding with the `OrderI
 Your output binding's `print` statement output:
 
 ```
-== APP == Processing batch..
-== APP == insert into orders (orderid, customer, price) values (1, 'John Smith', 100.32)
-== APP == insert into orders (orderid, customer, price) values (2, 'Jane Bond', 15.4)
-== APP == insert into orders (orderid, customer, price) values (3, 'Tony James', 35.56)
-== APP == Finished processing batch
+Processing batch..
+insert into orders (orderid, customer, price) values (1, 'John Smith', 100.32)
+insert into orders (orderid, customer, price) values (2, 'Jane Bond', 15.4)
+insert into orders (orderid, customer, price) values (3, 'Tony James', 35.56)
+Finished processing batch
 ```
 
 In a new terminal, verify the same data has been inserted into the database. Navigate to the `bindings/db` directory.
@@ -334,10 +334,10 @@ Notice, as specified above, the code invokes the output binding with the `OrderI
 Your output binding's `print` statement output:
 
 ```
-== APP == Processing batch..
-== APP == insert into orders (orderid, customer, price) values(1, 'John Smith', 100.32)
-== APP == insert into orders (orderid, customer, price) values(2, 'Jane Bond', 15.4)
-== APP == insert into orders (orderid, customer, price) values(3, 'Tony James', 35.56)
+Processing batch..
+insert into orders (orderid, customer, price) values(1, 'John Smith', 100.32)
+insert into orders (orderid, customer, price) values(2, 'Jane Bond', 15.4)
+insert into orders (orderid, customer, price) values(3, 'Tony James', 35.56)
 ```
 
 In a new terminal, verify the same data has been inserted into the database. Navigate to the `bindings/db` directory.
@@ -541,11 +541,11 @@ Notice, as specified above, the code invokes the output binding with the `OrderI
 Your output binding's `print` statement output:
 
 ```
-== APP == Processing batch..
-== APP == insert into orders (orderid, customer, price) values (1, 'John Smith', 100.32);
-== APP == insert into orders (orderid, customer, price) values (2, 'Jane Bond', 15.4);
-== APP == insert into orders (orderid, customer, price) values (3, 'Tony James', 35.56);
-== APP == Finished processing batch
+Processing batch..
+insert into orders (orderid, customer, price) values (1, 'John Smith', 100.32);
+insert into orders (orderid, customer, price) values (2, 'Jane Bond', 15.4);
+insert into orders (orderid, customer, price) values (3, 'Tony James', 35.56);
+Finished processing batch
 ```
 
 In a new terminal, verify the same data has been inserted into the database. Navigate to the `bindings/db` directory.
@@ -755,11 +755,11 @@ Notice, as specified above, the code invokes the output binding with the `OrderI
 Your output binding's `print` statement output:
 
 ```
-== APP == 2022-06-22 16:39:17.012  INFO 35772 --- [nio-8080-exec-4] c.s.c.BatchProcessingServiceController   : Processing batch..
-== APP == 2022-06-22 16:39:17.268  INFO 35772 --- [nio-8080-exec-4] c.s.c.BatchProcessingServiceController   : insert into orders (orderid, customer, price) values (1, 'John Smith', 100.32);
-== APP == 2022-06-22 16:39:17.838  INFO 35772 --- [nio-8080-exec-4] c.s.c.BatchProcessingServiceController   : insert into orders (orderid, customer, price) values (2, 'Jane Bond', 15.4);
-== APP == 2022-06-22 16:39:17.844  INFO 35772 --- [nio-8080-exec-4] c.s.c.BatchProcessingServiceController   : insert into orders (orderid, customer, price) values (3, 'Tony James', 35.56);
-== APP == 2022-06-22 16:39:17.848  INFO 35772 --- [nio-8080-exec-4] c.s.c.BatchProcessingServiceController   : Finished processing batch
+2022-06-22 16:39:17.012  INFO 35772 --- [nio-8080-exec-4] c.s.c.BatchProcessingServiceController   : Processing batch..
+2022-06-22 16:39:17.268  INFO 35772 --- [nio-8080-exec-4] c.s.c.BatchProcessingServiceController   : insert into orders (orderid, customer, price) values (1, 'John Smith', 100.32);
+2022-06-22 16:39:17.838  INFO 35772 --- [nio-8080-exec-4] c.s.c.BatchProcessingServiceController   : insert into orders (orderid, customer, price) values (2, 'Jane Bond', 15.4);
+2022-06-22 16:39:17.844  INFO 35772 --- [nio-8080-exec-4] c.s.c.BatchProcessingServiceController   : insert into orders (orderid, customer, price) values (3, 'Tony James', 35.56);
+2022-06-22 16:39:17.848  INFO 35772 --- [nio-8080-exec-4] c.s.c.BatchProcessingServiceController   : Finished processing batch
 ```
 
 In a new terminal, verify the same data has been inserted into the database. Navigate to the `bindings/db` directory.
@@ -972,10 +972,10 @@ Notice, as specified above, the code invokes the output binding with the `OrderI
 Your output binding's `print` statement output:
 
 ```
-== APP == Processing batch..
-== APP == insert into orders (orderid, customer, price) values(1, 'John Smith', 100.32)
-== APP == insert into orders (orderid, customer, price) values(2, 'Jane Bond', 15.4)
-== APP == insert into orders (orderid, customer, price) values(3, 'Tony James', 35.56)
+Processing batch..
+insert into orders (orderid, customer, price) values(1, 'John Smith', 100.32)
+insert into orders (orderid, customer, price) values(2, 'Jane Bond', 15.4)
+insert into orders (orderid, customer, price) values(3, 'Tony James', 35.56)
 ```
 
 In a new terminal, verify the same data has been inserted into the database. Navigate to the `bindings/db` directory.

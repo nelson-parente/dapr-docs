@@ -85,18 +85,18 @@ Notice, as specified in the code above, the code saves application state in the 
 
 Order-processor output:
 ```
-== APP == INFO:root:Saving Order: {'orderId': '1'}
-== APP == INFO:root:Result after get: b"{'orderId': '1'}"
-== APP == INFO:root:Deleting Order: {'orderId': '1'}
-== APP == INFO:root:Saving Order: {'orderId': '2'}
-== APP == INFO:root:Result after get: b"{'orderId': '2'}"
-== APP == INFO:root:Deleting Order: {'orderId': '2'}
-== APP == INFO:root:Saving Order: {'orderId': '3'}
-== APP == INFO:root:Result after get: b"{'orderId': '3'}"
-== APP == INFO:root:Deleting Order: {'orderId': '3'}
-== APP == INFO:root:Saving Order: {'orderId': '4'}
-== APP == INFO:root:Result after get: b"{'orderId': '4'}"
-== APP == INFO:root:Deleting Order: {'orderId': '4'}
+== APP - order-processor == INFO:root:Saving Order: {'orderId': '1'}
+== APP - order-processor == INFO:root:Result after get: b"{'orderId': '1'}"
+== APP - order-processor == INFO:root:Deleting Order: {'orderId': '1'}
+== APP - order-processor == INFO:root:Saving Order: {'orderId': '2'}
+== APP - order-processor == INFO:root:Result after get: b"{'orderId': '2'}"
+== APP - order-processor == INFO:root:Deleting Order: {'orderId': '2'}
+== APP - order-processor == INFO:root:Saving Order: {'orderId': '3'}
+== APP - order-processor == INFO:root:Result after get: b"{'orderId': '3'}"
+== APP - order-processor == INFO:root:Deleting Order: {'orderId': '3'}
+== APP - order-processor == INFO:root:Saving Order: {'orderId': '4'}
+== APP - order-processor == INFO:root:Result after get: b"{'orderId': '4'}"
+== APP - order-processor == INFO:root:Deleting Order: {'orderId': '4'}
 ```
 
 ##### `dapr.yaml` Multi-App Run template file
@@ -215,23 +215,23 @@ Notice, as specified in the code above, the code saves application state in the 
 
 Order-processor output:
 ```
-== APP == > order-processor@1.0.0 start
-== APP == > node index.js
-== APP == Saving Order:  { orderId: 1 }
-== APP == Saving Order:  { orderId: 2 }
-== APP == Saving Order:  { orderId: 3 }
-== APP == Saving Order:  { orderId: 4 }
-== APP == Saving Order:  { orderId: 5 }
-== APP == Getting Order:  { orderId: 1 }
-== APP == Deleting Order:  { orderId: 1 }
-== APP == Getting Order:  { orderId: 2 }
-== APP == Deleting Order:  { orderId: 2 }
-== APP == Getting Order:  { orderId: 3 }
-== APP == Deleting Order:  { orderId: 3 }
-== APP == Getting Order:  { orderId: 4 }
-== APP == Deleting Order:  { orderId: 4 }
-== APP == Getting Order:  { orderId: 5 }
-== APP == Deleting Order:  { orderId: 5 }
+== APP - order-processor == > order-processor@1.0.0 start
+== APP - order-processor == > node index.js
+== APP - order-processor == Saving Order:  { orderId: 1 }
+== APP - order-processor == Saving Order:  { orderId: 2 }
+== APP - order-processor == Saving Order:  { orderId: 3 }
+== APP - order-processor == Saving Order:  { orderId: 4 }
+== APP - order-processor == Saving Order:  { orderId: 5 }
+== APP - order-processor == Getting Order:  { orderId: 1 }
+== APP - order-processor == Deleting Order:  { orderId: 1 }
+== APP - order-processor == Getting Order:  { orderId: 2 }
+== APP - order-processor == Deleting Order:  { orderId: 2 }
+== APP - order-processor == Getting Order:  { orderId: 3 }
+== APP - order-processor == Deleting Order:  { orderId: 3 }
+== APP - order-processor == Getting Order:  { orderId: 4 }
+== APP - order-processor == Deleting Order:  { orderId: 4 }
+== APP - order-processor == Getting Order:  { orderId: 5 }
+== APP - order-processor == Deleting Order:  { orderId: 5 }
 ```
 
 ##### `dapr.yaml` Multi-App Run template file
@@ -354,21 +354,21 @@ Notice, as specified in the code above, the code saves application state in the 
 
 Order-processor output:
 ```
-== APP == Saving Order: Order { orderId = 1 }
-== APP == Getting Order: {"orderId":1}
-== APP == Deleting Order: Order { orderId = 1 }
-== APP == Saving Order: Order { orderId = 2 }
-== APP == Getting Order: {"orderId":2}
-== APP == Deleting Order: Order { orderId = 2 }
-== APP == Saving Order: Order { orderId = 3 }
-== APP == Getting Order: {"orderId":3}
-== APP == Deleting Order: Order { orderId = 3 }
-== APP == Saving Order: Order { orderId = 4 }
-== APP == Getting Order: {"orderId":4}
-== APP == Deleting Order: Order { orderId = 4 }
-== APP == Saving Order: Order { orderId = 5 }
-== APP == Getting Order: {"orderId":5}
-== APP == Deleting Order: Order { orderId = 5 }
+== APP - order-processor == Saving Order: Order { OrderId = 1 }
+== APP - order-processor == Getting Order: {"orderId":1}
+== APP - order-processor == Deleting Order: Order { OrderId = 1 }
+== APP - order-processor == Saving Order: Order { OrderId = 2 }
+== APP - order-processor == Getting Order: {"orderId":2}
+== APP - order-processor == Deleting Order: Order { OrderId = 2 }
+== APP - order-processor == Saving Order: Order { OrderId = 3 }
+== APP - order-processor == Getting Order: {"orderId":3}
+== APP - order-processor == Deleting Order: Order { OrderId = 3 }
+== APP - order-processor == Saving Order: Order { OrderId = 4 }
+== APP - order-processor == Getting Order: {"orderId":4}
+== APP - order-processor == Deleting Order: Order { OrderId = 4 }
+== APP - order-processor == Saving Order: Order { OrderId = 5 }
+== APP - order-processor == Getting Order: {"orderId":5}
+== APP - order-processor == Deleting Order: Order { OrderId = 5 }
 ```
 
 ##### `dapr.yaml` Multi-App Run template file
@@ -476,15 +476,15 @@ try (DaprClient client = new DaprClientBuilder().build()) {
 
     // Save state into the state store
     client.saveState(DAPR_STATE_STORE, String.valueOf(orderId), order).block();
-    LOGGER.info("Saving Order: " + order.getOrderId());
+    System.out.println("Saving Order: " + order.getOrderId());
 
     // Get state from the state store
     State<Order> response = client.getState(DAPR_STATE_STORE, String.valueOf(orderId), Order.class).block();
-    LOGGER.info("Getting Order: " + response.getValue().getOrderId());
+    System.out.println("Getting Order: " + response.getValue().getOrderId());
 
     // Delete state from the state store
     client.deleteState(DAPR_STATE_STORE, String.valueOf(orderId)).block();
-    LOGGER.info("Deleting Order: " + orderId);
+    System.out.println("Deleting Order: " + orderId);
     TimeUnit.MILLISECONDS.sleep(1000);
   }
 ```
@@ -623,22 +623,22 @@ Notice, as specified in the code above, the code saves application state in the 
 
 Order-processor output:
 ```
-== APP == dapr client initializing for: 127.0.0.1:53689
-== APP == 2022/04/01 09:16:03 Saving Order: {"orderId":1}
-== APP == Getting Order: {"orderId":1}
-== APP == 2022/04/01 09:16:03 Deleting Order: {"orderId":1}
-== APP == 2022/04/01 09:16:03 Saving Order: {"orderId":2}
-== APP == Getting Order: {"orderId":2}
-== APP == 2022/04/01 09:16:03 Deleting Order: {"orderId":2}
-== APP == 2022/04/01 09:16:03 Saving Order: {"orderId":3}
-== APP == Getting Order: {"orderId":3}
-== APP == 2022/04/01 09:16:03 Deleting Order: {"orderId":3}
-== APP == 2022/04/01 09:16:03 Saving Order: {"orderId":4}
-== APP == Getting Order: {"orderId":4}
-== APP == 2022/04/01 09:16:03 Deleting Order: {"orderId":4}
-== APP == 2022/04/01 09:16:03 Saving Order: {"orderId":5}
-== APP == Getting Order: {"orderId":5}
-== APP == 2022/04/01 09:16:03 Deleting Order: {"orderId":5}
+== APP - order-processor == dapr client initializing for: 127.0.0.1:53689
+== APP - order-processor == 2022/04/01 09:16:03 Saving Order: {"orderId":1}
+== APP - order-processor == Getting Order: {"orderId":1}
+== APP - order-processor == 2022/04/01 09:16:03 Deleting Order: {"orderId":1}
+== APP - order-processor == 2022/04/01 09:16:03 Saving Order: {"orderId":2}
+== APP - order-processor == Getting Order: {"orderId":2}
+== APP - order-processor == 2022/04/01 09:16:03 Deleting Order: {"orderId":2}
+== APP - order-processor == 2022/04/01 09:16:03 Saving Order: {"orderId":3}
+== APP - order-processor == Getting Order: {"orderId":3}
+== APP - order-processor == 2022/04/01 09:16:03 Deleting Order: {"orderId":3}
+== APP - order-processor == 2022/04/01 09:16:03 Saving Order: {"orderId":4}
+== APP - order-processor == Getting Order: {"orderId":4}
+== APP - order-processor == 2022/04/01 09:16:03 Deleting Order: {"orderId":4}
+== APP - order-processor == 2022/04/01 09:16:03 Saving Order: {"orderId":5}
+== APP - order-processor == Getting Order: {"orderId":5}
+== APP - order-processor == 2022/04/01 09:16:03 Deleting Order: {"orderId":5}
 ```
 
 ##### `dapr.yaml` Multi-App Run template file
@@ -765,18 +765,18 @@ Notice, as specified in the code above, the code saves application state in the 
 
 Order-processor output:
 ```
-== APP == INFO:root:Saving Order: {'orderId': '1'}
-== APP == INFO:root:Result after get: b"{'orderId': '1'}"
-== APP == INFO:root:Deleting Order: {'orderId': '1'}
-== APP == INFO:root:Saving Order: {'orderId': '2'}
-== APP == INFO:root:Result after get: b"{'orderId': '2'}"
-== APP == INFO:root:Deleting Order: {'orderId': '2'}
-== APP == INFO:root:Saving Order: {'orderId': '3'}
-== APP == INFO:root:Result after get: b"{'orderId': '3'}"
-== APP == INFO:root:Deleting Order: {'orderId': '3'}
-== APP == INFO:root:Saving Order: {'orderId': '4'}
-== APP == INFO:root:Result after get: b"{'orderId': '4'}"
-== APP == INFO:root:Deleting Order: {'orderId': '4'}
+INFO:root:Saving Order: {'orderId': '1'}
+INFO:root:Result after get: b"{'orderId': '1'}"
+INFO:root:Deleting Order: {'orderId': '1'}
+INFO:root:Saving Order: {'orderId': '2'}
+INFO:root:Result after get: b"{'orderId': '2'}"
+INFO:root:Deleting Order: {'orderId': '2'}
+INFO:root:Saving Order: {'orderId': '3'}
+INFO:root:Result after get: b"{'orderId': '3'}"
+INFO:root:Deleting Order: {'orderId': '3'}
+INFO:root:Saving Order: {'orderId': '4'}
+INFO:root:Result after get: b"{'orderId': '4'}"
+INFO:root:Deleting Order: {'orderId': '4'}
 ```
 
 ##### `statestore.yaml` component file
@@ -884,23 +884,23 @@ Notice, as specified in the code above, the code saves application state in the 
 
 Order-processor output:
 ```
-== APP == > order-processor@1.0.0 start
-== APP == > node index.js
-== APP == Saving Order:  { orderId: 1 }
-== APP == Saving Order:  { orderId: 2 }
-== APP == Saving Order:  { orderId: 3 }
-== APP == Saving Order:  { orderId: 4 }
-== APP == Saving Order:  { orderId: 5 }
-== APP == Getting Order:  { orderId: 1 }
-== APP == Deleting Order:  { orderId: 1 }
-== APP == Getting Order:  { orderId: 2 }
-== APP == Deleting Order:  { orderId: 2 }
-== APP == Getting Order:  { orderId: 3 }
-== APP == Deleting Order:  { orderId: 3 }
-== APP == Getting Order:  { orderId: 4 }
-== APP == Deleting Order:  { orderId: 4 }
-== APP == Getting Order:  { orderId: 5 }
-== APP == Deleting Order:  { orderId: 5 }
+> order-processor@1.0.0 start
+> node index.js
+Saving Order:  { orderId: 1 }
+Saving Order:  { orderId: 2 }
+Saving Order:  { orderId: 3 }
+Saving Order:  { orderId: 4 }
+Saving Order:  { orderId: 5 }
+Getting Order:  { orderId: 1 }
+Deleting Order:  { orderId: 1 }
+Getting Order:  { orderId: 2 }
+Deleting Order:  { orderId: 2 }
+Getting Order:  { orderId: 3 }
+Deleting Order:  { orderId: 3 }
+Getting Order:  { orderId: 4 }
+Deleting Order:  { orderId: 4 }
+Getting Order:  { orderId: 5 }
+Deleting Order:  { orderId: 5 }
 ```
 
 ##### `statestore.yaml` component file
@@ -1008,21 +1008,21 @@ Notice, as specified in the code above, the code saves application state in the 
 
 Order-processor output:
 ```
-== APP == Saving Order: Order { orderId = 1 }
-== APP == Getting Order: {"orderId":1}
-== APP == Deleting Order: Order { orderId = 1 }
-== APP == Saving Order: Order { orderId = 2 }
-== APP == Getting Order: {"orderId":2}
-== APP == Deleting Order: Order { orderId = 2 }
-== APP == Saving Order: Order { orderId = 3 }
-== APP == Getting Order: {"orderId":3}
-== APP == Deleting Order: Order { orderId = 3 }
-== APP == Saving Order: Order { orderId = 4 }
-== APP == Getting Order: {"orderId":4}
-== APP == Deleting Order: Order { orderId = 4 }
-== APP == Saving Order: Order { orderId = 5 }
-== APP == Getting Order: {"orderId":5}
-== APP == Deleting Order: Order { orderId = 5 }
+Saving Order: Order { OrderId = 1 }
+Getting Order: {"orderId":1}
+Deleting Order: Order { OrderId = 1 }
+Saving Order: Order { OrderId = 2 }
+Getting Order: {"orderId":2}
+Deleting Order: Order { OrderId = 2 }
+Saving Order: Order { OrderId = 3 }
+Getting Order: {"orderId":3}
+Deleting Order: Order { OrderId = 3 }
+Saving Order: Order { OrderId = 4 }
+Getting Order: {"orderId":4}
+Deleting Order: Order { OrderId = 4 }
+Saving Order: Order { OrderId = 5 }
+Getting Order: {"orderId":5}
+Deleting Order: Order { OrderId = 5 }
 ```
 
 ##### `statestore.yaml` component file
@@ -1115,15 +1115,15 @@ try (DaprClient client = new DaprClientBuilder().build()) {
 
     // Save state into the state store
     client.saveState(DAPR_STATE_STORE, String.valueOf(orderId), order).block();
-    LOGGER.info("Saving Order: " + order.getOrderId());
+    System.out.println("Saving Order: " + order.getOrderId());
 
     // Get state from the state store
     State<Order> response = client.getState(DAPR_STATE_STORE, String.valueOf(orderId), Order.class).block();
-    LOGGER.info("Getting Order: " + response.getValue().getOrderId());
+    System.out.println("Getting Order: " + response.getValue().getOrderId());
 
     // Delete state from the state store
     client.deleteState(DAPR_STATE_STORE, String.valueOf(orderId)).block();
-    LOGGER.info("Deleting Order: " + orderId);
+    System.out.println("Deleting Order: " + orderId);
     TimeUnit.MILLISECONDS.sleep(1000);
   }
 ```
@@ -1133,18 +1133,18 @@ Notice, as specified in the code above, the code saves application state in the 
 
 Order-processor output:
 ```
-== APP == Saving Order: 1
-== APP == Getting Order: 1
-== APP == Deleting Order: 1
-== APP == Saving Order: 2
-== APP == Getting Order: 2
-== APP == Deleting Order: 2
-== APP == Saving Order: 3
-== APP == Getting Order: 3
-== APP == Deleting Order: 3
-== APP == Saving Order: 4
-== APP == Getting Order: 4
-== APP == Deleting Order: 4
+Saving Order: 1
+Getting Order: 1
+Deleting Order: 1
+Saving Order: 2
+Getting Order: 2
+Deleting Order: 2
+Saving Order: 3
+Getting Order: 3
+Deleting Order: 3
+Saving Order: 4
+Getting Order: 4
+Deleting Order: 4
 ```
 
 ##### `statestore.yaml` component file
@@ -1247,22 +1247,22 @@ Notice, as specified in the code above, the code saves application state in the 
 
 Order-processor output:
 ```
-== APP == dapr client initializing for: 127.0.0.1:53689
-== APP == 2022/04/01 09:16:03 Saving Order: {"orderId":1}
-== APP == Getting Order: {"orderId":1}
-== APP == 2022/04/01 09:16:03 Deleting Order: {"orderId":1}
-== APP == 2022/04/01 09:16:03 Saving Order: {"orderId":2}
-== APP == Getting Order: {"orderId":2}
-== APP == 2022/04/01 09:16:03 Deleting Order: {"orderId":2}
-== APP == 2022/04/01 09:16:03 Saving Order: {"orderId":3}
-== APP == Getting Order: {"orderId":3}
-== APP == 2022/04/01 09:16:03 Deleting Order: {"orderId":3}
-== APP == 2022/04/01 09:16:03 Saving Order: {"orderId":4}
-== APP == Getting Order: {"orderId":4}
-== APP == 2022/04/01 09:16:03 Deleting Order: {"orderId":4}
-== APP == 2022/04/01 09:16:03 Saving Order: {"orderId":5}
-== APP == Getting Order: {"orderId":5}
-== APP == 2022/04/01 09:16:03 Deleting Order: {"orderId":5}
+dapr client initializing for: 127.0.0.1:53689
+2022/04/01 09:16:03 Saving Order: {"orderId":1}
+Getting Order: {"orderId":1}
+2022/04/01 09:16:03 Deleting Order: {"orderId":1}
+2022/04/01 09:16:03 Saving Order: {"orderId":2}
+Getting Order: {"orderId":2}
+2022/04/01 09:16:03 Deleting Order: {"orderId":2}
+2022/04/01 09:16:03 Saving Order: {"orderId":3}
+Getting Order: {"orderId":3}
+2022/04/01 09:16:03 Deleting Order: {"orderId":3}
+2022/04/01 09:16:03 Saving Order: {"orderId":4}
+Getting Order: {"orderId":4}
+2022/04/01 09:16:03 Deleting Order: {"orderId":4}
+2022/04/01 09:16:03 Saving Order: {"orderId":5}
+Getting Order: {"orderId":5}
+2022/04/01 09:16:03 Deleting Order: {"orderId":5}
 ```
 
 ##### `statestore.yaml` component file

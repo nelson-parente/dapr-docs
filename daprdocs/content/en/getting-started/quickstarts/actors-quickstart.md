@@ -61,14 +61,14 @@ dapr run --app-id actorservice --app-port 5001 --dapr-http-port 3500 --resources
 Expected output:
 
 ```bash
-== APP == info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-== APP ==       Request starting HTTP/1.1 GET http://127.0.0.1:5001/dapr/config - application/json -
-== APP == info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
-== APP ==       Executing endpoint 'Dapr Actors Config'
-== APP == info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
-== APP ==       Executed endpoint 'Dapr Actors Config'
-== APP == info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-== APP ==       Request finished HTTP/1.1 GET http://127.0.0.1:5001/dapr/config - 200 - application/json 53.2233ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5001/dapr/config - application/json -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'Dapr Actors Config'
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'Dapr Actors Config'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5001/dapr/config - 200 - application/json 53.2233ms
 ```
 
 ### Step 3: Run the client app
@@ -89,23 +89,23 @@ dapr run --app-id actorclient -- dotnet run
 Expected output:
 
 ```bash
-== APP == Startup up...
-== APP == Calling SetDataAsync on SmokeDetectorActor:1...
-== APP == Got response: Success
-== APP == Calling GetDataAsync on SmokeDetectorActor:1...
-== APP == Device 1 state: Location: First Floor, Status: Ready
-== APP == Calling SetDataAsync on SmokeDetectorActor:2...
-== APP == Got response: Success
-== APP == Calling GetDataAsync on SmokeDetectorActor:2...
-== APP == Device 2 state: Location: Second Floor, Status: Ready
-== APP == Registering the IDs of both Devices...
-== APP == Registered devices: 1, 2
-== APP == Detecting smoke on Device 1...
-== APP == Device 1 state: Location: First Floor, Status: Alarm
-== APP == Device 2 state: Location: Second Floor, Status: Alarm
-== APP == Sleeping for 16 seconds before checking status again to see reminders fire and clear alarms
-== APP == Device 1 state: Location: First Floor, Status: Ready
-== APP == Device 2 state: Location: Second Floor, Status: Ready
+Startup up...
+Calling SetDataAsync on SmokeDetectorActor:1...
+Got response: Success
+Calling GetDataAsync on SmokeDetectorActor:1...
+Device 1 state: Location: First Floor, Status: Ready
+Calling SetDataAsync on SmokeDetectorActor:2...
+Got response: Success
+Calling GetDataAsync on SmokeDetectorActor:2...
+Device 2 state: Location: Second Floor, Status: Ready
+Registering the IDs of both Devices...
+Registered devices: 1, 2
+Detecting smoke on Device 1...
+Device 1 state: Location: First Floor, Status: Alarm
+Device 2 state: Location: Second Floor, Status: Alarm
+Sleeping for 16 seconds before checking status again to see reminders fire and clear alarms
+Device 1 state: Location: First Floor, Status: Ready
+Device 2 state: Location: Second Floor, Status: Ready
 ```
 
 ### (Optional) Step 4: View in Zipkin

@@ -153,7 +153,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM. The code on this page uses the `echo` component.
 
 ### Step 2: Set up the environment
 
@@ -383,7 +383,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM. The code on this page uses the `echo` component.
 
 ### Step 2: Set up the environment
 
@@ -591,7 +591,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM. The code on this page uses the `echo` component.
 
 ### Step 2: Set up the environment
 
@@ -728,7 +728,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM. The code on this page uses the `echo` component.
 
 ### Step 2: Set up the environment
 
@@ -1015,8 +1015,8 @@ dapr run --app-id conversation --resources-path ../../../components -- uv run py
 **Expected output**
 
 ```
-== APP - conversation == Input sent: What is dapr?
-== APP - conversation == Output response: What is dapr?
+Input sent: What is dapr?
+Output response: What is dapr?
 ```
 
 {{% /tab %}}
@@ -1034,7 +1034,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM. The code on this page uses the `echo` component.
 
 ### Step 2: Set up the environment
 
@@ -1066,15 +1066,15 @@ dapr run --app-id conversation --resources-path ../../../components -- npm run s
 **Expected output**
 
 ```
-== APP == Conversation input sent: What is dapr?
-== APP == Usage: prompt_tokens=3 completion_tokens=3 total_tokens=6
-== APP == Output response: What is dapr?
-== APP == Tool calling input sent: What is the weather like in San Francisco in celsius?
-== APP == Usage: prompt_tokens=10 completion_tokens=10 total_tokens=20
-== APP == Output message: What is the weather like in San Francisco in celsius?
-== APP == Tool calls detected:
-== APP ==   Function: get_weather
-== APP ==   Arguments: location,unit
+Conversation input sent: What is dapr?
+Usage: prompt_tokens=3 completion_tokens=3 total_tokens=6
+Output response: What is dapr?
+Tool calling input sent: What is the weather like in San Francisco in celsius?
+Usage: prompt_tokens=10 completion_tokens=10 total_tokens=20
+Output message: What is the weather like in San Francisco in celsius?
+Tool calls detected:
+  Function: get_weather
+  Arguments: location,unit
 ```
 
 {{% /tab %}}
@@ -1092,7 +1092,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM. The code on this page uses the `echo` component.
 
 ### Step 2: Set up the environment
 
@@ -1125,14 +1125,14 @@ dapr run --app-id conversation --resources-path ../../../components/ -- dotnet r
 **Expected output**
 
 ```
-== APP == Conversation input sent: What is dapr?
-== APP == Output response: What is dapr?
-== APP == Tool calling input sent: What is the weather like in San Francisco in celsius?
-== APP == Output message: What is the weather like in San Francisco in celsius?
-== APP == Tool calls detected:
-== APP == Tool call: {"id":0,"function":{"name":"get_weather","arguments":"location,unit"}}
-== APP == Function name: get_weather
-== APP == Function arguments: location,unit
+Conversation input sent: What is dapr?
+Output response: What is dapr?
+Tool calling input sent: What is the weather like in San Francisco in celsius?
+Output message: What is the weather like in San Francisco in celsius?
+Tool calls detected:
+Tool call: {"id":0,"function":{"name":"get_weather","arguments":"location,unit"}}
+Function name: get_weather
+Function arguments: location,unit
 ```
 
 {{% /tab %}}
@@ -1153,7 +1153,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM. The code on this page uses the `echo` component.
 
 ### Step 2: Set up the environment
 
@@ -1186,17 +1186,17 @@ dapr run --app-id conversation --resources-path ../../../components/ -- java -ja
 **Expected output**
 
 ```
-== APP == === Simple Conversation ===
-== APP == Conversation input sent: What is dapr?
-== APP == Output response: What is dapr?
-== APP ==
-== APP == === Tool Calling ===
-== APP == Tool calling input sent: What is the weather like in San Francisco in celsius?
-== APP == Output message: What is the weather like in San Francisco in celsius?
-== APP == Tool calls detected:
-== APP == Tool call: {"id": "0", "function": {"name": "get_weather", "arguments": location,unit}}
-== APP == Function name: get_weather
-== APP == Function arguments: location,unit
+=== Simple Conversation ===
+Conversation input sent: What is dapr?
+Output response: What is dapr?
+
+=== Tool Calling ===
+Tool calling input sent: What is the weather like in San Francisco in celsius?
+Output message: What is the weather like in San Francisco in celsius?
+Tool calls detected:
+Tool call: {"id": "0", "function": {"name": "get_weather", "arguments": location,unit}}
+Function name: get_weather
+Function arguments: location,unit
 ```
 
 {{% /tab %}}
@@ -1214,7 +1214,7 @@ For this example, you will need:
 <!-- IGNORE_LINKS -->
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 <!-- END_IGNORE -->
-- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM.
+- [Ollama](https://ollama.com/) installed and running, with the `llama3.2:latest` model pulled (`ollama pull llama3.2:latest`). The sample sends its input to the `ollama` conversation component, so the response comes from the model. It differs from the expected output below, which comes from the echo mock LLM. The code on this page uses the `echo` component.
 
 ### Step 2: Set up the environment
 
@@ -1247,12 +1247,12 @@ dapr run --app-id conversation --resources-path ../../../components/ -- go run .
 **Expected output**
 
 ```
-== APP == dapr client initializing for: 127.0.0.1:53826
-== APP == Input sent: What is dapr?
-== APP == Output response: What is dapr?
-== APP == Tool calling input sent: What is the weather like in San Francisco in celsius?'
-== APP == Tool Call: Name: getWeather - Arguments: location,unit
-== APP == Tool Call Output: The weather in San Francisco is 25 degrees Celsius
+dapr client initializing for: 127.0.0.1:53826
+Input sent: What is dapr?
+Output response: What is dapr?
+Tool calling input sent: What is the weather like in San Francisco in celsius?'
+Tool Call: Name: getWeather - Arguments: location,unit
+Tool Call Output: The weather in San Francisco is 25 degrees Celsius
 ```
 
 {{% /tab %}}

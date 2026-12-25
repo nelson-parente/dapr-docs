@@ -121,7 +121,7 @@ As specified in the application code above, the `order-processor` service retrie
 Order-processor output:
 
 ```
-== APP == INFO:root:Fetched Secret: {'secret': 'YourPasskeyHere'}
+INFO:root:Fetched Secret: {'secret': 'YourPasskeyHere'}
 ```
 
 {{% /tab %}}
@@ -230,11 +230,11 @@ As specified in the application code above, the `order-processor` service retrie
 Order-processor output:
 
 ```
-== APP ==
-== APP == > order-processor@1.0.0 start
-== APP == > node index.js
-== APP ==
-== APP == Fetched Secret: {"secret":"YourPasskeyHere"}
+
+> order-processor@1.0.0 start
+> node index.js
+
+Fetched Secret: {"secret":"YourPasskeyHere"}
 ```
 
 {{% /tab %}}
@@ -342,7 +342,7 @@ As specified in the application code above, the `order-processor` service retrie
 Order-processor output:
 
 ```
-== APP == Fetched secret via client: [secret, YourPasskeyHere]
+Fetched secret via client: [secret, YourPasskeyHere]
 ```
 
 {{% /tab %}}
@@ -450,7 +450,7 @@ As specified in the application code above, the `order-processor` service retrie
 Order-processor output:
 
 ```
-== APP == Fetched Secret: {secret=YourPasskeyHere}
+Fetched Secret: {secret=YourPasskeyHere}
 ```
 
 {{% /tab %}}
@@ -557,7 +557,7 @@ As specified in the application code above, the `order-processor` service retrie
 Order-processor output:
 
 ```
-== APP == Fetched Secret:  YourPasskeyHere
+Fetched Secret:  YourPasskeyHere
 ```
 
 {{% /tab %}}

@@ -478,11 +478,11 @@ dapr run --app-id job-service-sdk --app-port 6200 --dapr-grpc-port 6281 --app-pr
 **Expected output**
 
 ```text
-== APP == dapr client initializing for: 127.0.0.1:6281
-== APP == Registered job handler for:  R2-D2
-== APP == Registered job handler for:  C-3PO
-== APP == Registered job handler for:  BB-8
-== APP == Starting server on port: 6200
+dapr client initializing for: 127.0.0.1:6281
+Registered job handler for:  R2-D2
+Registered job handler for:  C-3PO
+Registered job handler for:  BB-8
+Starting server on port: 6200
 ```
 
 In a new terminal window, from the root of the Quickstarts directory, navigate to the `job-scheduler` directory and run the `job-scheduler` app:
@@ -495,22 +495,22 @@ dapr run --app-id job-scheduler-sdk --app-port 6300 -- go run .
 **Expected output**
 
 ```text
-== APP == dapr client initializing for: 
-== APP == Get job response:  {"droid":"C-3PO","Task":"Memory Wipe"}
-== APP == Get job response:  {"droid":"BB-8","Task":"Internal Gyroscope Check"}
-== APP == Job deleted:  BB-8
+dapr client initializing for: 
+Get job response:  {"droid":"C-3PO","Task":"Memory Wipe"}
+Get job response:  {"droid":"BB-8","Task":"Internal Gyroscope Check"}
+Job deleted:  BB-8
 ```
 
 Return to the `job-service` app terminal window. The output should be:
 
 ```text
-== APP == Job scheduled:  R2-D2
-== APP == Job scheduled:  C-3PO
-== APP == Job scheduled:  BB-8
-== APP == Starting droid: R2-D2
-== APP == Executing maintenance job: Oil Change
-== APP == Starting droid: C-3PO
-== APP == Executing maintenance job: Memory Wipe
+Job scheduled:  R2-D2
+Job scheduled:  C-3PO
+Job scheduled:  BB-8
+Starting droid: R2-D2
+Executing maintenance job: Oil Change
+Starting droid: C-3PO
+Executing maintenance job: Memory Wipe
 ```
 
 Unpack what happened in the [`job-service`]({{% ref "#job-service-app" %}}) and [`job-scheduler`]({{% ref "#job-scheduler-app" %}}) applications when you ran `dapr run`.

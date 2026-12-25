@@ -844,31 +844,31 @@ Dapr invokes an application on any Dapr instance. In the code, the sidecar progr
 `checkout` service output:
 
 ```
-== APP == Order passed: {"orderId": 1}
-== APP == Order passed: {"orderId": 2}
-== APP == Order passed: {"orderId": 3}
-== APP == Order passed: {"orderId": 4}
-== APP == Order passed: {"orderId": 5}
-== APP == Order passed: {"orderId": 6}
-== APP == Order passed: {"orderId": 7}
-== APP == Order passed: {"orderId": 8}
-== APP == Order passed: {"orderId": 9}
-== APP == Order passed: {"orderId": 10}
+== APP - checkout == Order passed: {"orderId": 1}
+== APP - checkout == Order passed: {"orderId": 2}
+== APP - checkout == Order passed: {"orderId": 3}
+== APP - checkout == Order passed: {"orderId": 4}
+== APP - checkout == Order passed: {"orderId": 5}
+== APP - checkout == Order passed: {"orderId": 6}
+== APP - checkout == Order passed: {"orderId": 7}
+== APP - checkout == Order passed: {"orderId": 8}
+== APP - checkout == Order passed: {"orderId": 9}
+== APP - checkout == Order passed: {"orderId": 10}
 ```
 
 `order-processor` service output:
 
 ```
-== APP == Order received: {"orderId": 1}
-== APP == Order received: {"orderId": 2}
-== APP == Order received: {"orderId": 3}
-== APP == Order received: {"orderId": 4}
-== APP == Order received: {"orderId": 5}
-== APP == Order received: {"orderId": 6}
-== APP == Order received: {"orderId": 7}
-== APP == Order received: {"orderId": 8}
-== APP == Order received: {"orderId": 9}
-== APP == Order received: {"orderId": 10}
+== APP - order-processor == Order received: {"orderId": 1}
+== APP - order-processor == Order received: {"orderId": 2}
+== APP - order-processor == Order received: {"orderId": 3}
+== APP - order-processor == Order received: {"orderId": 4}
+== APP - order-processor == Order received: {"orderId": 5}
+== APP - order-processor == Order received: {"orderId": 6}
+== APP - order-processor == Order received: {"orderId": 7}
+== APP - order-processor == Order received: {"orderId": 8}
+== APP - order-processor == Order received: {"orderId": 9}
+== APP - order-processor == Order received: {"orderId": 10}
 ```
 
 {{% /tab %}}
@@ -977,31 +977,31 @@ Dapr invokes an application on any Dapr instance. In the code, the sidecar progr
 `checkout` service output:
 
 ```
-== APP == Order passed: {"orderId": 1}
-== APP == Order passed: {"orderId": 2}
-== APP == Order passed: {"orderId": 3}
-== APP == Order passed: {"orderId": 4}
-== APP == Order passed: {"orderId": 5}
-== APP == Order passed: {"orderId": 6}
-== APP == Order passed: {"orderId": 7}
-== APP == Order passed: {"orderId": 8}
-== APP == Order passed: {"orderId": 9}
-== APP == Order passed: {"orderId": 10}
+== APP - checkout == Order passed: {"orderId": 1}
+== APP - checkout == Order passed: {"orderId": 2}
+== APP - checkout == Order passed: {"orderId": 3}
+== APP - checkout == Order passed: {"orderId": 4}
+== APP - checkout == Order passed: {"orderId": 5}
+== APP - checkout == Order passed: {"orderId": 6}
+== APP - checkout == Order passed: {"orderId": 7}
+== APP - checkout == Order passed: {"orderId": 8}
+== APP - checkout == Order passed: {"orderId": 9}
+== APP - checkout == Order passed: {"orderId": 10}
 ```
 
 `order-processor` service output:
 
 ```
-== APP == Order received: {"orderId": 1}
-== APP == Order received: {"orderId": 2}
-== APP == Order received: {"orderId": 3}
-== APP == Order received: {"orderId": 4}
-== APP == Order received: {"orderId": 5}
-== APP == Order received: {"orderId": 6}
-== APP == Order received: {"orderId": 7}
-== APP == Order received: {"orderId": 8}
-== APP == Order received: {"orderId": 9}
-== APP == Order received: {"orderId": 10}
+== APP - order-processor == Order received: {"orderId": 1}
+== APP - order-processor == Order received: {"orderId": 2}
+== APP - order-processor == Order received: {"orderId": 3}
+== APP - order-processor == Order received: {"orderId": 4}
+== APP - order-processor == Order received: {"orderId": 5}
+== APP - order-processor == Order received: {"orderId": 6}
+== APP - order-processor == Order received: {"orderId": 7}
+== APP - order-processor == Order received: {"orderId": 8}
+== APP - order-processor == Order received: {"orderId": 9}
+== APP - order-processor == Order received: {"orderId": 10}
 ```
 
 {{% /tab %}}
@@ -1113,31 +1113,31 @@ Dapr invokes an application on any Dapr instance. In the code, the sidecar progr
 `checkout` service output:
 
 ```
-== APP == Order passed: Order { OrderId: 1 }
-== APP == Order passed: Order { OrderId: 2 }
-== APP == Order passed: Order { OrderId: 3 }
-== APP == Order passed: Order { OrderId: 4 }
-== APP == Order passed: Order { OrderId: 5 }
-== APP == Order passed: Order { OrderId: 6 }
-== APP == Order passed: Order { OrderId: 7 }
-== APP == Order passed: Order { OrderId: 8 }
-== APP == Order passed: Order { OrderId: 9 }
-== APP == Order passed: Order { OrderId: 10 }
+== APP - checkout == Order passed: Order { OrderId: 1 }
+== APP - checkout == Order passed: Order { OrderId: 2 }
+== APP - checkout == Order passed: Order { OrderId: 3 }
+== APP - checkout == Order passed: Order { OrderId: 4 }
+== APP - checkout == Order passed: Order { OrderId: 5 }
+== APP - checkout == Order passed: Order { OrderId: 6 }
+== APP - checkout == Order passed: Order { OrderId: 7 }
+== APP - checkout == Order passed: Order { OrderId: 8 }
+== APP - checkout == Order passed: Order { OrderId: 9 }
+== APP - checkout == Order passed: Order { OrderId: 10 }
 ```
 
 `order-processor` service output:
 
 ```
-== APP == Order received: Order { OrderId: 1 }
-== APP == Order received: Order { OrderId: 2 }
-== APP == Order received: Order { OrderId: 3 }
-== APP == Order received: Order { OrderId: 4 }
-== APP == Order received: Order { OrderId: 5 }
-== APP == Order received: Order { OrderId: 6 }
-== APP == Order received: Order { OrderId: 7 }
-== APP == Order received: Order { OrderId: 8 }
-== APP == Order received: Order { OrderId: 9 }
-== APP == Order received: Order { OrderId: 10 }
+== APP - order-processor == Order received: Order { OrderId: 1 }
+== APP - order-processor == Order received: Order { OrderId: 2 }
+== APP - order-processor == Order received: Order { OrderId: 3 }
+== APP - order-processor == Order received: Order { OrderId: 4 }
+== APP - order-processor == Order received: Order { OrderId: 5 }
+== APP - order-processor == Order received: Order { OrderId: 6 }
+== APP - order-processor == Order received: Order { OrderId: 7 }
+== APP - order-processor == Order received: Order { OrderId: 8 }
+== APP - order-processor == Order received: Order { OrderId: 9 }
+== APP - order-processor == Order received: Order { OrderId: 10 }
 ```
 
 {{% /tab %}}
@@ -1247,31 +1247,31 @@ Dapr invokes an application on any Dapr instance. In the code, the sidecar progr
 `checkout` service output:
 
 ```
-== APP == Order passed: 1
-== APP == Order passed: 2
-== APP == Order passed: 3
-== APP == Order passed: 4
-== APP == Order passed: 5
-== APP == Order passed: 6
-== APP == Order passed: 7
-== APP == Order passed: 8
-== APP == Order passed: 9
-== APP == Order passed: 10
+== APP - checkout == Order passed: 1
+== APP - checkout == Order passed: 2
+== APP - checkout == Order passed: 3
+== APP - checkout == Order passed: 4
+== APP - checkout == Order passed: 5
+== APP - checkout == Order passed: 6
+== APP - checkout == Order passed: 7
+== APP - checkout == Order passed: 8
+== APP - checkout == Order passed: 9
+== APP - checkout == Order passed: 10
 ```
 
 `order-processor` service output:
 
 ```
-== APP == Order received: 1
-== APP == Order received: 2
-== APP == Order received: 3
-== APP == Order received: 4
-== APP == Order received: 5
-== APP == Order received: 6
-== APP == Order received: 7
-== APP == Order received: 8
-== APP == Order received: 9
-== APP == Order received: 10
+== APP - order-processor == Order received: 1
+== APP - order-processor == Order received: 2
+== APP - order-processor == Order received: 3
+== APP - order-processor == Order received: 4
+== APP - order-processor == Order received: 5
+== APP - order-processor == Order received: 6
+== APP - order-processor == Order received: 7
+== APP - order-processor == Order received: 8
+== APP - order-processor == Order received: 9
+== APP - order-processor == Order received: 10
 ```
 
 {{% /tab %}}
@@ -1383,31 +1383,31 @@ Dapr invokes an application on any Dapr instance. In the code, the sidecar progr
 `checkout` service output:
 
 ```
-== APP == Order passed:  {"orderId":1}
-== APP == Order passed:  {"orderId":2}
-== APP == Order passed:  {"orderId":3}
-== APP == Order passed:  {"orderId":4}
-== APP == Order passed:  {"orderId":5}
-== APP == Order passed:  {"orderId":6}
-== APP == Order passed:  {"orderId":7}
-== APP == Order passed:  {"orderId":8}
-== APP == Order passed:  {"orderId":9}
-== APP == Order passed:  {"orderId":10}
+== APP - checkout == Order passed:  {"orderId":1}
+== APP - checkout == Order passed:  {"orderId":2}
+== APP - checkout == Order passed:  {"orderId":3}
+== APP - checkout == Order passed:  {"orderId":4}
+== APP - checkout == Order passed:  {"orderId":5}
+== APP - checkout == Order passed:  {"orderId":6}
+== APP - checkout == Order passed:  {"orderId":7}
+== APP - checkout == Order passed:  {"orderId":8}
+== APP - checkout == Order passed:  {"orderId":9}
+== APP - checkout == Order passed:  {"orderId":10}
 ```
 
 `order-processor` service output:
 
 ```
-== APP == Order received :  {"orderId":1}
-== APP == Order received :  {"orderId":2}
-== APP == Order received :  {"orderId":3}
-== APP == Order received :  {"orderId":4}
-== APP == Order received :  {"orderId":5}
-== APP == Order received :  {"orderId":6}
-== APP == Order received :  {"orderId":7}
-== APP == Order received :  {"orderId":8}
-== APP == Order received :  {"orderId":9}
-== APP == Order received :  {"orderId":10}
+== APP - order-processor == Order received :  {"orderId":1}
+== APP - order-processor == Order received :  {"orderId":2}
+== APP - order-processor == Order received :  {"orderId":3}
+== APP - order-processor == Order received :  {"orderId":4}
+== APP - order-processor == Order received :  {"orderId":5}
+== APP - order-processor == Order received :  {"orderId":6}
+== APP - order-processor == Order received :  {"orderId":7}
+== APP - order-processor == Order received :  {"orderId":8}
+== APP - order-processor == Order received :  {"orderId":9}
+== APP - order-processor == Order received :  {"orderId":10}
 ```
 
 

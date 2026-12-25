@@ -72,11 +72,11 @@ dapr run --app-id order-processor --resources-path ../../../components/ --app-po
 The expected output:
 
 ```
-== APP == Configuration for orderId1 : value: "101"
-== APP ==
-== APP == Configuration for orderId2 : value: "102"
-== APP ==
-== APP == App unsubscribed from config changes
+Configuration for orderId1 : value: "101"
+
+Configuration for orderId2 : value: "102"
+
+App unsubscribed from config changes
 ```
 
 ### (Optional) Step 3: Update configuration item values
@@ -97,10 +97,10 @@ dapr run --app-id order-processor --resources-path ../../../components/ --app-po
 The app will return the updated configuration values:
 
 ```
-== APP == Configuration for orderId1 : value: "103"
-== APP ==
-== APP == Configuration for orderId2 : value: "104"
-== APP ==
+Configuration for orderId1 : value: "103"
+
+Configuration for orderId2 : value: "104"
+
 ```
 
 ### The `order-processor` service
@@ -194,9 +194,9 @@ dapr run --app-id order-processor --resources-path ../../../components/ --app-pr
 The expected output:
 
 ```
-== APP == Configuration for orderId1: {"key":"orderId1","value":"101","version":"","metadata":{}}
-== APP == Configuration for orderId2: {"key":"orderId2","value":"102","version":"","metadata":{}}
-== APP == App unsubscribed to config changes
+Configuration for orderId1: {"key":"orderId1","value":"101","version":"","metadata":{}}
+Configuration for orderId2: {"key":"orderId2","value":"102","version":"","metadata":{}}
+App unsubscribed to config changes
 ```
 
 ### (Optional) Step 3: Update configuration item values
@@ -216,8 +216,8 @@ dapr run --app-id order-processor --resources-path ../../../components/ --app-pr
 The app will return the updated configuration values:
 
 ```
-== APP == Configuration for orderId1: {"key":"orderId1","value":"103","version":"","metadata":{}}
-== APP == Configuration for orderId2: {"key":"orderId2","value":"104","version":"","metadata":{}}
+Configuration for orderId1: {"key":"orderId1","value":"103","version":"","metadata":{}}
+Configuration for orderId2: {"key":"orderId2","value":"104","version":"","metadata":{}}
 ```
 
 ### The `order-processor` service
@@ -316,9 +316,9 @@ dapr run --app-id order-processor-http --resources-path ../../../components/ --a
 The expected output:
 
 ```
-== APP == Configuration for orderId1: {"Value":"101","Version":"","Metadata":{}}
-== APP == Configuration for orderId2: {"Value":"102","Version":"","Metadata":{}}
-== APP == App unsubscribed from config changes
+Configuration for orderId1: {"Value":"101","Version":"","Metadata":{}}
+Configuration for orderId2: {"Value":"102","Version":"","Metadata":{}}
+App unsubscribed from config changes
 ```
 
 ### (Optional) Step 3: Update configuration item values
@@ -338,8 +338,8 @@ dapr run --app-id order-processor-http --resources-path ../../../components/ --a
 The app will return the updated configuration values:
 
 ```
-== APP == Configuration for orderId1: {"Value":"103","Version":"","Metadata":{}}
-== APP == Configuration for orderId2: {"Value":"104","Version":"","Metadata":{}}
+Configuration for orderId1: {"Value":"103","Version":"","Metadata":{}}
+Configuration for orderId2: {"Value":"104","Version":"","Metadata":{}}
 ```
 
 ### The `order-processor` service
@@ -435,9 +435,9 @@ dapr run --app-id order-processor --resources-path ../../../components -- java -
 The expected output:
 
 ```
-== APP == Configuration for orderId1: {'value':'101'}
-== APP == Configuration for orderId2: {'value':'102'}
-== APP == App unsubscribed to config changes
+Configuration for orderId1: {'value':'101'}
+Configuration for orderId2: {'value':'102'}
+App unsubscribed to config changes
 ```
 
 ### (Optional) Step 3: Update configuration item values
@@ -457,8 +457,8 @@ dapr run --app-id order-processor --resources-path ../../../components -- java -
 The app will return the updated configuration values:
 
 ```
-== APP == Configuration for orderId1: {'value':'103'}
-== APP == Configuration for orderId2: {'value':'104'}
+Configuration for orderId1: {'value':'103'}
+Configuration for orderId2: {'value':'104'}
 ```
 
 ### The `order-processor` service
@@ -544,9 +544,9 @@ dapr run --app-id order-processor --app-port 6001 --resources-path ../../../comp
 The expected output:
 
 ```
-== APP == Configuration for orderId1: {"Value":"101","Version":"","Metadata":null}
-== APP == Configuration for orderId2: {"Value":"102","Version":"","Metadata":null}
-== APP == App subscribed to config changes with subscription id: <subscription-id>
+Configuration for orderId1: {"Value":"101","Version":"","Metadata":null}
+Configuration for orderId2: {"Value":"102","Version":"","Metadata":null}
+App subscribed to config changes with subscription id: <subscription-id>
 ```
 
 ### (Optional) Step 3: Update configuration item values
@@ -566,8 +566,8 @@ dapr run --app-id order-processor --app-port 6001 --resources-path ../../../comp
 The app will return the updated configuration values:
 
 ```
-== APP == Configuration for orderId1: {"Value":"103","Version":"","Metadata":null}
-== APP == Configuration for orderId2: {"Value":"104","Version":"","Metadata":null}
+Configuration for orderId1: {"Value":"103","Version":"","Metadata":null}
+Configuration for orderId2: {"Value":"104","Version":"","Metadata":null}
 ```
 
 ### The `order-processor` service

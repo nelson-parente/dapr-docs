@@ -146,7 +146,6 @@ In the component YAML file:
 
 - `metadata/name` is how your application talks to the component.
 - `spec/metadata` defines the connection to the instance of the component.
-- `scopes` specify which application can use the component.
 
 ##### `order-processor` subscriber
 
@@ -321,7 +320,6 @@ In the component YAML file:
 
 - `metadata/name` is how your application talks to the component.
 - `spec/metadata` defines the connection to the instance of the component.
-- `scopes` specify which application can use the component.
 
 ##### `order-processor` subscriber
 
@@ -470,7 +468,6 @@ In the component YAML file:
 
 - `metadata/name` is how your application talks to the component.
 - `spec/metadata` defines the connection to the instance of the component.
-- `scopes` specify which application can use the component.
 
 ##### `order-processor` subscriber
 
@@ -626,7 +623,6 @@ In the component YAML file:
 
 - `metadata/name` is how your application talks to the component.
 - `spec/metadata` defines the connection to the instance of the component.
-- `scopes` specify which application can use the component.
 
 ##### `order-processor` subscriber
 
@@ -786,7 +782,6 @@ In the component YAML file:
 
 - `metadata/name` is how your application talks to the component.
 - `spec/metadata` defines the connection to the instance of the component.
-- `scopes` specify which application can use the component.
 
 ##### `order-processor` subscriber
 
@@ -936,31 +931,31 @@ The publisher sends orders to the Dapr sidecar while the subscriber receives the
 Publisher output:
 
 ```
-== APP == INFO:root:Published data: {"orderId": 1}
-== APP == INFO:root:Published data: {"orderId": 2}
-== APP == INFO:root:Published data: {"orderId": 3}
-== APP == INFO:root:Published data: {"orderId": 4}
-== APP == INFO:root:Published data: {"orderId": 5}
-== APP == INFO:root:Published data: {"orderId": 6}
-== APP == INFO:root:Published data: {"orderId": 7}
-== APP == INFO:root:Published data: {"orderId": 8}
-== APP == INFO:root:Published data: {"orderId": 9}
-== APP == INFO:root:Published data: {"orderId": 10}
+INFO:root:Published data: {"orderId": 1}
+INFO:root:Published data: {"orderId": 2}
+INFO:root:Published data: {"orderId": 3}
+INFO:root:Published data: {"orderId": 4}
+INFO:root:Published data: {"orderId": 5}
+INFO:root:Published data: {"orderId": 6}
+INFO:root:Published data: {"orderId": 7}
+INFO:root:Published data: {"orderId": 8}
+INFO:root:Published data: {"orderId": 9}
+INFO:root:Published data: {"orderId": 10}
 ```
 
 Subscriber output:
 
 ```
-== APP == INFO:root:Subscriber received: {"orderId": 1}
-== APP == INFO:root:Subscriber received: {"orderId": 2}
-== APP == INFO:root:Subscriber received: {"orderId": 3}
-== APP == INFO:root:Subscriber received: {"orderId": 4}
-== APP == INFO:root:Subscriber received: {"orderId": 5}
-== APP == INFO:root:Subscriber received: {"orderId": 6}
-== APP == INFO:root:Subscriber received: {"orderId": 7}
-== APP == INFO:root:Subscriber received: {"orderId": 8}
-== APP == INFO:root:Subscriber received: {"orderId": 9}
-== APP == INFO:root:Subscriber received: {"orderId": 10}
+INFO:root:Subscriber received: {"orderId": 1}
+INFO:root:Subscriber received: {"orderId": 2}
+INFO:root:Subscriber received: {"orderId": 3}
+INFO:root:Subscriber received: {"orderId": 4}
+INFO:root:Subscriber received: {"orderId": 5}
+INFO:root:Subscriber received: {"orderId": 6}
+INFO:root:Subscriber received: {"orderId": 7}
+INFO:root:Subscriber received: {"orderId": 8}
+INFO:root:Subscriber received: {"orderId": 9}
+INFO:root:Subscriber received: {"orderId": 10}
 ```
 
 ##### `pubsub.yaml` component file
@@ -993,7 +988,6 @@ In the YAML file:
 
 - `metadata/name` is how your application talks to the component.
 - `spec/metadata` defines the connection to the instance of the component.
-- `scopes` specify which application can use the component.
 
 {{% /tab %}}
 
@@ -1092,32 +1086,32 @@ Notice, as specified in the code above, the publisher pushes a numbered message 
 Publisher output:
 
 ```cli
-== APP == Published data: {"orderId":1}
-== APP == Published data: {"orderId":2}
-== APP == Published data: {"orderId":3}
-== APP == Published data: {"orderId":4}
-== APP == Published data: {"orderId":5}
-== APP == Published data: {"orderId":6}
-== APP == Published data: {"orderId":7}
-== APP == Published data: {"orderId":8}
-== APP == Published data: {"orderId":9}
-== APP == Published data: {"orderId":10}
+Published data: {"orderId":1}
+Published data: {"orderId":2}
+Published data: {"orderId":3}
+Published data: {"orderId":4}
+Published data: {"orderId":5}
+Published data: {"orderId":6}
+Published data: {"orderId":7}
+Published data: {"orderId":8}
+Published data: {"orderId":9}
+Published data: {"orderId":10}
 
 ```
 
 Subscriber output:
 
 ```cli
-== APP == Subscriber received: {"orderId":1}
-== APP == Subscriber received: {"orderId":2}
-== APP == Subscriber received: {"orderId":3}
-== APP == Subscriber received: {"orderId":4}
-== APP == Subscriber received: {"orderId":5}
-== APP == Subscriber received: {"orderId":6}
-== APP == Subscriber received: {"orderId":7}
-== APP == Subscriber received: {"orderId":8}
-== APP == Subscriber received: {"orderId":9}
-== APP == Subscriber received: {"orderId":10}
+Subscriber received: {"orderId":1}
+Subscriber received: {"orderId":2}
+Subscriber received: {"orderId":3}
+Subscriber received: {"orderId":4}
+Subscriber received: {"orderId":5}
+Subscriber received: {"orderId":6}
+Subscriber received: {"orderId":7}
+Subscriber received: {"orderId":8}
+Subscriber received: {"orderId":9}
+Subscriber received: {"orderId":10}
 
 ```
 
@@ -1151,7 +1145,6 @@ In the YAML file:
 
 - `metadata/name` is how your application talks to the component.
 - `spec/metadata` defines the connection to the instance of the component.
-- `scopes` specify which application can use the component.
 
 {{% /tab %}}
 
@@ -1247,31 +1240,31 @@ Notice, as specified in the code above, the publisher pushes a numbered message 
 Publisher output:
 
 ```dotnetcli
-== APP == Published data: Order { OrderId = 1 }
-== APP == Published data: Order { OrderId = 2 }
-== APP == Published data: Order { OrderId = 3 }
-== APP == Published data: Order { OrderId = 4 }
-== APP == Published data: Order { OrderId = 5 }
-== APP == Published data: Order { OrderId = 6 }
-== APP == Published data: Order { OrderId = 7 }
-== APP == Published data: Order { OrderId = 8 }
-== APP == Published data: Order { OrderId = 9 }
-== APP == Published data: Order { OrderId = 10 }
+Published data: Order { OrderId = 1 }
+Published data: Order { OrderId = 2 }
+Published data: Order { OrderId = 3 }
+Published data: Order { OrderId = 4 }
+Published data: Order { OrderId = 5 }
+Published data: Order { OrderId = 6 }
+Published data: Order { OrderId = 7 }
+Published data: Order { OrderId = 8 }
+Published data: Order { OrderId = 9 }
+Published data: Order { OrderId = 10 }
 ```
 
 Subscriber output:
 
 ```dotnetcli
-== APP == Subscriber received: Order { OrderId = 1 }
-== APP == Subscriber received: Order { OrderId = 2 }
-== APP == Subscriber received: Order { OrderId = 3 }
-== APP == Subscriber received: Order { OrderId = 4 }
-== APP == Subscriber received: Order { OrderId = 5 }
-== APP == Subscriber received: Order { OrderId = 6 }
-== APP == Subscriber received: Order { OrderId = 7 }
-== APP == Subscriber received: Order { OrderId = 8 }
-== APP == Subscriber received: Order { OrderId = 9 }
-== APP == Subscriber received: Order { OrderId = 10 }
+Subscriber received: Order { OrderId = 1 }
+Subscriber received: Order { OrderId = 2 }
+Subscriber received: Order { OrderId = 3 }
+Subscriber received: Order { OrderId = 4 }
+Subscriber received: Order { OrderId = 5 }
+Subscriber received: Order { OrderId = 6 }
+Subscriber received: Order { OrderId = 7 }
+Subscriber received: Order { OrderId = 8 }
+Subscriber received: Order { OrderId = 9 }
+Subscriber received: Order { OrderId = 10 }
 ```
 
 ##### `pubsub.yaml` component file
@@ -1304,7 +1297,6 @@ In the YAML file:
 
 - `metadata/name` is how your application talks to the component.
 - `spec/metadata` defines the connection to the instance of the component.
-- `scopes` specify which application can use the component.
 
 {{% /tab %}}
 
@@ -1409,31 +1401,31 @@ Notice, as specified in the code above, the publisher pushes a numbered message 
 Publisher output:
 
 ```
-== APP == 7194 [main] INFO com.service.CheckoutServiceApplication - Published data: 1
-== APP == 12213 [main] INFO com.service.CheckoutServiceApplication - Published data: 2
-== APP == 17233 [main] INFO com.service.CheckoutServiceApplication - Published data: 3
-== APP == 22252 [main] INFO com.service.CheckoutServiceApplication - Published data: 4
-== APP == 27276 [main] INFO com.service.CheckoutServiceApplication - Published data: 5
-== APP == 32320 [main] INFO com.service.CheckoutServiceApplication - Published data: 6
-== APP == 37340 [main] INFO com.service.CheckoutServiceApplication - Published data: 7
-== APP == 42356 [main] INFO com.service.CheckoutServiceApplication - Published data: 8
-== APP == 47386 [main] INFO com.service.CheckoutServiceApplication - Published data: 9
-== APP == 52410 [main] INFO com.service.CheckoutServiceApplication - Published data: 10
+7194 [main] INFO com.service.CheckoutServiceApplication - Published data: 1
+12213 [main] INFO com.service.CheckoutServiceApplication - Published data: 2
+17233 [main] INFO com.service.CheckoutServiceApplication - Published data: 3
+22252 [main] INFO com.service.CheckoutServiceApplication - Published data: 4
+27276 [main] INFO com.service.CheckoutServiceApplication - Published data: 5
+32320 [main] INFO com.service.CheckoutServiceApplication - Published data: 6
+37340 [main] INFO com.service.CheckoutServiceApplication - Published data: 7
+42356 [main] INFO com.service.CheckoutServiceApplication - Published data: 8
+47386 [main] INFO com.service.CheckoutServiceApplication - Published data: 9
+52410 [main] INFO com.service.CheckoutServiceApplication - Published data: 10
 ```
 
 Subscriber output:
 
 ```
-== APP == 2022-03-07 13:31:19.551  INFO 43512 --- [nio-8080-exec-5] c.s.c.OrderProcessingServiceController   : Subscriber received: 1
-== APP == 2022-03-07 13:31:19.552  INFO 43512 --- [nio-8080-exec-9] c.s.c.OrderProcessingServiceController   : Subscriber received: 2
-== APP == 2022-03-07 13:31:19.551  INFO 43512 --- [nio-8080-exec-6] c.s.c.OrderProcessingServiceController   : Subscriber received: 3
-== APP == 2022-03-07 13:31:19.552  INFO 43512 --- [nio-8080-exec-2] c.s.c.OrderProcessingServiceController   : Subscriber received: 4
-== APP == 2022-03-07 13:31:19.553  INFO 43512 --- [nio-8080-exec-2] c.s.c.OrderProcessingServiceController   : Subscriber received: 5
-== APP == 2022-03-07 13:31:19.553  INFO 43512 --- [nio-8080-exec-9] c.s.c.OrderProcessingServiceController   : Subscriber received: 6
-== APP == 2022-03-07 13:31:22.849  INFO 43512 --- [nio-8080-exec-3] c.s.c.OrderProcessingServiceController   : Subscriber received: 7
-== APP == 2022-03-07 13:31:27.866  INFO 43512 --- [nio-8080-exec-6] c.s.c.OrderProcessingServiceController   : Subscriber received: 8
-== APP == 2022-03-07 13:31:32.895  INFO 43512 --- [nio-8080-exec-6] c.s.c.OrderProcessingServiceController   : Subscriber received: 9
-== APP == 2022-03-07 13:31:37.919  INFO 43512 --- [nio-8080-exec-2] c.s.c.OrderProcessingServiceController   : Subscriber received: 10
+2022-03-07 13:31:19.551  INFO 43512 --- [nio-8080-exec-5] c.s.c.OrderProcessingServiceController   : Subscriber received: 1
+2022-03-07 13:31:19.552  INFO 43512 --- [nio-8080-exec-9] c.s.c.OrderProcessingServiceController   : Subscriber received: 2
+2022-03-07 13:31:19.551  INFO 43512 --- [nio-8080-exec-6] c.s.c.OrderProcessingServiceController   : Subscriber received: 3
+2022-03-07 13:31:19.552  INFO 43512 --- [nio-8080-exec-2] c.s.c.OrderProcessingServiceController   : Subscriber received: 4
+2022-03-07 13:31:19.553  INFO 43512 --- [nio-8080-exec-2] c.s.c.OrderProcessingServiceController   : Subscriber received: 5
+2022-03-07 13:31:19.553  INFO 43512 --- [nio-8080-exec-9] c.s.c.OrderProcessingServiceController   : Subscriber received: 6
+2022-03-07 13:31:22.849  INFO 43512 --- [nio-8080-exec-3] c.s.c.OrderProcessingServiceController   : Subscriber received: 7
+2022-03-07 13:31:27.866  INFO 43512 --- [nio-8080-exec-6] c.s.c.OrderProcessingServiceController   : Subscriber received: 8
+2022-03-07 13:31:32.895  INFO 43512 --- [nio-8080-exec-6] c.s.c.OrderProcessingServiceController   : Subscriber received: 9
+2022-03-07 13:31:37.919  INFO 43512 --- [nio-8080-exec-2] c.s.c.OrderProcessingServiceController   : Subscriber received: 10
 ```
 
 ##### `pubsub.yaml` component file
@@ -1466,7 +1458,6 @@ In the YAML file:
 
 - `metadata/name` is how your application talks to the component.
 - `spec/metadata` defines the connection to the instance of the component.
-- `scopes` specify which application can use the component.
 
 {{% /tab %}}
 
@@ -1561,32 +1552,32 @@ Notice, as specified in the code above, the publisher pushes a numbered message 
 Publisher output:
 
 ```
-== APP == dapr client initializing for: 127.0.0.1:63293
-== APP == Published data:  {"orderId":1}
-== APP == Published data:  {"orderId":2}
-== APP == Published data:  {"orderId":3}
-== APP == Published data:  {"orderId":4}
-== APP == Published data:  {"orderId":5}
-== APP == Published data:  {"orderId":6}
-== APP == Published data:  {"orderId":7}
-== APP == Published data:  {"orderId":8}
-== APP == Published data:  {"orderId":9}
-== APP == Published data:  {"orderId":10}
+dapr client initializing for: 127.0.0.1:63293
+Published data:  {"orderId":1}
+Published data:  {"orderId":2}
+Published data:  {"orderId":3}
+Published data:  {"orderId":4}
+Published data:  {"orderId":5}
+Published data:  {"orderId":6}
+Published data:  {"orderId":7}
+Published data:  {"orderId":8}
+Published data:  {"orderId":9}
+Published data:  {"orderId":10}
 ```
 
 Subscriber output:
 
 ```
-== APP == Subscriber received:  {"orderId":1}
-== APP == Subscriber received:  {"orderId":2}
-== APP == Subscriber received:  {"orderId":3}
-== APP == Subscriber received:  {"orderId":4}
-== APP == Subscriber received:  {"orderId":5}
-== APP == Subscriber received:  {"orderId":6}
-== APP == Subscriber received:  {"orderId":7}
-== APP == Subscriber received:  {"orderId":8}
-== APP == Subscriber received:  {"orderId":9}
-== APP == Subscriber received:  {"orderId":10}
+Subscriber received:  {"orderId":1}
+Subscriber received:  {"orderId":2}
+Subscriber received:  {"orderId":3}
+Subscriber received:  {"orderId":4}
+Subscriber received:  {"orderId":5}
+Subscriber received:  {"orderId":6}
+Subscriber received:  {"orderId":7}
+Subscriber received:  {"orderId":8}
+Subscriber received:  {"orderId":9}
+Subscriber received:  {"orderId":10}
 ```
 
 Note: the order in which they are received may vary.
@@ -1621,7 +1612,6 @@ In the YAML file:
 
 - `metadata/name` is how your application talks to the component.
 - `spec/metadata` defines the connection to the instance of the component.
-- `scopes` specify which application can use the component.
 
 {{% /tab %}}
 

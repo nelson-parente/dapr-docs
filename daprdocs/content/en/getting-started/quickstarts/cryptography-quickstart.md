@@ -21,7 +21,7 @@ Let's take a look at the Dapr [cryptography building block]({{% ref cryptography
 This example uses the Dapr SDK, which leverages gRPC and is **strongly** recommended when using cryptographic APIs to encrypt and decrypt messages.
 {{% /alert %}}
 
-Currently, you can experience the cryptography API using the JavaScript and Go SDKs.
+This page uses the JavaScript and Go SDKs. The Quickstarts repo also has a [Python sample](https://github.com/dapr/quickstarts/tree/master/cryptography/python/sdk).
 
 {{< tabpane text=true >}}
 
@@ -93,35 +93,35 @@ dapr run --app-id crypto-quickstart --resources-path ../../../components/ -- npm
 **Expected output**
 
 ```
-== APP == == Using gRPC
-== APP == 2023-10-25T14:30:50.435Z INFO [GRPCClient, GRPCClient] Opening connection to 127.0.0.1:58173
-== APP == == Encrypting message using buffers
-== APP == Encrypted the message
-== APP == == Decrypting message using buffers
-== APP == Decrypted the message, got 24 bytes
-== APP == The secret is "passw0rd"
-== APP == == Encrypting message using streams
-== APP == Encrypting federico-di-dio-photography-Q4g0Q-eVVEg-unsplash.jpg to encrypted.out
-== APP == Encrypted the message to encrypted.out
-== APP == == Decrypting message using streams
-== APP == Decrypting encrypted.out to decrypted.out.jpg
-== APP == Decrypted the message to decrypted.out.jpg
-== APP == Decrypted file matches original file
-== APP == gRPC round trips verified
-== APP == == Using HTTP
-== APP == == Encrypting message using buffers
-== APP == Encrypted the message
-== APP == == Decrypting message using buffers
-== APP == Decrypted the message, got 24 bytes
-== APP == The secret is "passw0rd"
-== APP == == Encrypting message using streams
-== APP == Encrypting federico-di-dio-photography-Q4g0Q-eVVEg-unsplash.jpg to encrypted.out
-== APP == Encrypted the message to encrypted.out
-== APP == == Decrypting message using streams
-== APP == Decrypting encrypted.out to decrypted.out.jpg
-== APP == Decrypted the message to decrypted.out.jpg
-== APP == Decrypted file matches original file
-== APP == HTTP round trips verified
+== Using gRPC
+2023-10-25T14:30:50.435Z INFO [GRPCClient, GRPCClient] Opening connection to 127.0.0.1:58173
+== Encrypting message using buffers
+Encrypted the message
+== Decrypting message using buffers
+Decrypted the message, got 24 bytes
+The secret is "passw0rd"
+== Encrypting message using streams
+Encrypting federico-di-dio-photography-Q4g0Q-eVVEg-unsplash.jpg to encrypted.out
+Encrypted the message to encrypted.out
+== Decrypting message using streams
+Decrypting encrypted.out to decrypted.out.jpg
+Decrypted the message to decrypted.out.jpg
+Decrypted file matches original file
+gRPC round trips verified
+== Using HTTP
+== Encrypting message using buffers
+Encrypted the message
+== Decrypting message using buffers
+Decrypted the message, got 24 bytes
+The secret is "passw0rd"
+== Encrypting message using streams
+Encrypting federico-di-dio-photography-Q4g0Q-eVVEg-unsplash.jpg to encrypted.out
+Encrypted the message to encrypted.out
+== Decrypting message using streams
+Decrypting encrypted.out to decrypted.out.jpg
+Decrypted the message to decrypted.out.jpg
+Decrypted file matches original file
+HTTP round trips verified
 ```
 
 ### What happened?
@@ -314,12 +314,12 @@ dapr run --app-id crypto-quickstart --resources-path ../../../components/ -- go 
 **Expected output**
 
 ```
-== APP == dapr client initializing for: 127.0.0.1:52407
-== APP == Encrypted the message, got 856 bytes
-== APP == Decrypted the message, got 24 bytes
-== APP == The secret is "passw0rd"
-== APP == Wrote decrypted data to encrypted.out
-== APP == Wrote decrypted data to decrypted.out.jpg
+dapr client initializing for: 127.0.0.1:52407
+Encrypted the message, got 856 bytes
+Decrypted the message, got 24 bytes
+The secret is "passw0rd"
+Wrote decrypted data to encrypted.out
+Wrote decrypted data to decrypted.out.jpg
 ```
 
 ### What happened?
