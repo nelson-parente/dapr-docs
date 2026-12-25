@@ -190,7 +190,6 @@ import (
   "fmt"
   "strings"
   "net/http"
-  "io/ioutil"
 )
 
 const (
