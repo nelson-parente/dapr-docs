@@ -155,7 +155,9 @@ java -Ddapr.api.maxRetries=not-a-number -jar myapp.jar
 export DAPR_API_MAX_RETRIES=3
 ```
 
-In this case, the environment variable is used because the system property value is invalid. Boolean properties are different: the SDK reads any value other than `true` as `false`, without a warning. However, if both values are valid, the system property takes precedence:
+In this case, the environment variable is used because the system property value is invalid. Boolean properties are different: the SDK reads any value other than `true` (in any letter case) as `false`, without a warning.
+
+If both values are valid, the system property takes precedence:
 
 ```bash
 # Valid boolean value - will be used

@@ -23,7 +23,7 @@ Dapr offers a variety of packages to help with the development of Java applicati
     - [OpenJDK](https://openjdk.org/)
 - Install one of the following build tools for Java:
     - [Maven 3.x](https://maven.apache.org/install.html)
-    - [Gradle 7.3 or later](https://gradle.org/install/)
+    - [Gradle 7.3 or later](https://gradle.org/install/). The Spring Boot 4.0 Gradle plugin needs Gradle 8.14 or later.
 
 ## Import Dapr's Java SDK
 

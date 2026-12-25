@@ -378,7 +378,7 @@ spec:
 | Rate limiting | `beforeCallTool` | `false` | Look up budget keyed by `toolName`; return error when exhausted. |
 | PII redaction (request) | `beforeCallTool` | `true` | Transform `arguments`, return the cleaned shape. |
 | Audit logging | `afterCallTool` | `false` | Emit `{toolName, arguments, result.isError}` (decode `result` from base64 first) to a state store / log sink. |
-| Response filtering | `afterCallTool` | `true` | Strip / mask fields inside the decoded `CallToolResult` `content`, then encode as JSON and base64, and return. |
+| Response filtering | `afterCallTool` | `true` | Strip / mask fields inside the decoded `CallToolResult`, then encode as JSON and base64, and return. Filter both `content` and `structuredContent`, because a server can return the same data in both fields. |
 | Tool list filtering | `afterListTools` | `true` | Drop tools the caller isn't entitled to discover, return the updated `ListToolsResult` as base64-encoded JSON. |
 
 Each pattern is a single workflow with the input/output shape from [Hook input shapes](#hook-input-shapes) above. See the [MCPServer spec]({{% ref mcpserver-schema %}}) for the full middleware field reference.

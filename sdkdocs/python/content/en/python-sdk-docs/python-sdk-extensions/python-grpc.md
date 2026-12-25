@@ -75,7 +75,7 @@ from dapr.clients.grpc._response import TopicEventResponse
 app = App()
 
 # Default subscription for a topic
-@app.subscribe(pubsub_name='pubsub', topic='TOPIC_A')
+@app.subscribe(pubsub_name='pubsub', topic='TOPIC_A', rule=Rule('true', 2))
 def mytopic(event: SubscriptionMessage) -> Optional[TopicEventResponse]:
     print(event.data(),flush=True)
     # Returning None (or not doing a return explicitly) is equivalent

@@ -326,7 +326,7 @@ public Task RefreshPrices(byte[] data) { … }   // 0 or 1 param, must return Ta
 
 ```csharp
 // After — inject the scheduler; route to a named operation with a typed argument
-// ICartActor must declare RefreshPrices, or the callback is not dispatched.
+// ICartActor must declare RefreshPrices, or the build fails with error DAPR1431.
 [DaprActor("Cart")]
 public sealed class CartActor(ActorActivationContext context, IActorTimerScheduler timers)
     : Actor, ICartActor
@@ -389,7 +389,7 @@ public class CartActor : Actor, ICartActor, IRemindable
 
 ```csharp
 // After — schedule through the injected scheduler; the reminder name IS the operation
-// ICartActor must declare AbandonCart, or the callback is not dispatched.
+// ICartActor must declare AbandonCart, or the build fails with error DAPR1431.
 [DaprActor("Cart")]
 public sealed class CartActor(ActorActivationContext context, IActorReminderScheduler reminders)
     : Actor, ICartActor

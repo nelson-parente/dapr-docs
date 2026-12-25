@@ -30,7 +30,7 @@ The [Vector SDK overview]({{% ref dotnet-vector %}}) describes the alpha API and
 
 ## Configure a vector component
 
-Create `components\vectorstore.yaml` in your application directory:
+Create `components/vectorstore.yaml` in your application directory:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -72,7 +72,7 @@ public sealed record Product(string Title);
 Run the application with a sidecar:
 
 ```sh
-dapr run --app-id vector-example --resources-path .\components -- dotnet run
+dapr run --app-id vector-example --resources-path ./components -- dotnet run
 ```
 
 The client reads its endpoint and API token from configuration or the environment and uses gRPC. It is separate from `DaprClient` and does not require `AddDaprClient()`.

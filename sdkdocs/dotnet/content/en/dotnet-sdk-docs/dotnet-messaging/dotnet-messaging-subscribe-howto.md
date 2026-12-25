@@ -109,7 +109,7 @@ public async Task<TopicResponseAction> HandleAsync(Order message, TopicContext c
     var topicName = context.TopicName;         // Name of the topic
     var messageId = context.MessageId;         // Unique message identifier
     var metadata = context.Metadata;           // Not populated by the SDK in 1.19
-    var headers = context.Headers;             // CloudEvent attributes: id, source, type, specversion, datacontenttype, topic, pubsubname
+    var headers = context.Headers;             // CloudEvent attributes: id, source, type, specversion, datacontenttype, topic, pubsubname (empty in a bulk handler)
     var rawBytes = context.RawPayload;         // Payload bytes passed to the deserializer
     var cloudEvent = context.CloudEvent;       // Not populated by the SDK in 1.19: use Headers
     

@@ -42,7 +42,6 @@ async def main():
         memory = AgentMemoryConfig(
             store=ConversationDaprStateMemory(
                 store_name="historystore",
-                session_id="some-id",
             )
         ),
     )
@@ -55,7 +54,7 @@ This example shows how to create a simple agent with tool integration. The agent
 
 ### Durable Agent
 
-The `DurableAgent` class is a workflow-based agent that extends the standard Agent with Dapr Workflows for long-running, fault-tolerant, and durable execution. It provides persistent state management, automatic retry mechanisms, and deterministic execution across failures.
+The `DurableAgent` class is a workflow-based agent that uses Dapr Workflows for long-running, fault-tolerant, and durable execution. It provides persistent state management, automatic retry mechanisms, and deterministic execution across failures.
 
 ```python
 
@@ -506,7 +505,7 @@ client.wait_for_workflow_completion(instance_id, timeout_in_seconds=60)
 wfr.shutdown()
 ```
 
-Here the `call_child_workflow` is used to invoke the workflow of two Dapr Agents and pass output from one as input to the other. The workflow of an agent has the name `dapr.agents.<agent name>.workflow`. This requires the `DurableAgent` to run as:
+Here the `call_child_workflow` is used to invoke the workflow of two Dapr Agents and pass output from one as input to the other. The workflow of an agent has the name `dapr.agents.<agent name>.workflow`. Dapr Agents removes characters other than letters, digits, `_` and `-` from the agent name, so `Ops Agent` becomes `OpsAgent`. This requires the `DurableAgent` to run as:
 
 ```python
 from dapr_agents import DurableAgent
@@ -595,6 +594,7 @@ Each agent runs as an independent service with its own lifecycle, configured as 
 ```python
 import asyncio
 
+from dapr_agents import DurableAgent
 from dapr_agents.agents.configs import (
     AgentMemoryConfig,
     AgentProfileConfig,

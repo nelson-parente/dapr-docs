@@ -73,7 +73,7 @@ var app = builder.Build();
 Start the application from its project directory with its Dapr sidecar, loading the in-memory component from `components`:
 
 ```sh
-dapr run --app-id binary-store-example --resources-path .\components -- dotnet run
+dapr run --app-id binary-store-example --resources-path ./components -- dotnet run
 ```
 
 If you need to override the endpoint, configure the client builder:

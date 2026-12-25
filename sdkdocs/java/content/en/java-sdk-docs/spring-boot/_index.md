@@ -91,6 +91,7 @@ public class DemoRestController {
   }
 }
 
+// @Id is org.springframework.data.annotation.Id
 record Order(@Id String orderId, Integer amount){}
 ```
 

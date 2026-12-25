@@ -188,7 +188,7 @@ function* approver(ctx, instanceId) {
 }
 ```
 
-{{% alert title="Do not use `ctx.sendEvent`" color="warning" %}}
+{{% alert title="Do not use ctx.sendEvent" color="warning" %}}
 The Dapr 1.19 runtime does not support the action that `ctx.sendEvent` records. The target instance does not
 receive the event, and the workflow that calls `sendEvent` cannot make progress.
 {{% /alert %}}

@@ -306,7 +306,7 @@ await foreach (var items in subscribeConfigurationResponse.Source.WithCancellati
 {
     foreach (var item in items)
     {
-        Console.WriteLine($"{item.Key} -> {item.Value}");
+        Console.WriteLine($"{item.Key} -> {item.Value.Value}");
     }
 }
 ```

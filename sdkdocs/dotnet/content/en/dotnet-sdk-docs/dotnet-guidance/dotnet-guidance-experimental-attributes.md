@@ -12,7 +12,7 @@ description: Learn about why we mark some methods with the `[Experimental]` attr
 
 With the release of .NET 8, C# 12 introduced the `[Experimental]` attribute, which provides a standardized way to mark 
 APIs that are still in development or experimental. This attribute is defined in the `System.Diagnostics.CodeAnalysis` 
-namespace and requires a diagnostic ID parameter used to generate compiler warnings when the experimental API 
+namespace and requires a diagnostic ID parameter used to generate compiler errors when the experimental API 
 is used.
 
 {{% alert title=".NET framework support" color="warning" %}}

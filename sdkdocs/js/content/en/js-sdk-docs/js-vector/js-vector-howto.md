@@ -139,7 +139,7 @@ dapr run --app-id vector-example --dapr-http-port 3500 --dapr-grpc-port 50001 --
 {{% /tab %}}
 {{% tab "Windows" %}}
 ```powershell
-dapr run --app-id vector-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path .\components -- node app.mjs
+dapr run --app-id vector-example --dapr-http-port 3500 --dapr-grpc-port 50001 --resources-path ./components -- node app.mjs
 ```
 {{% /tab %}}
 {{< /tabpane >}}

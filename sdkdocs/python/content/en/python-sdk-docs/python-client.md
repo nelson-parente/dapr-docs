@@ -344,8 +344,9 @@ from dapr.ext.grpc import App, Rule, SubscriptionMessage
 
 app = App()
 
-# Default subscription for a topic
-@app.subscribe(pubsub_name='pubsub', topic='TOPIC_A')
+# Default subscription for a topic. The rule matches each event that no other rule matches.
+# A handler without a rule gets no events when the topic also has a handler with a rule.
+@app.subscribe(pubsub_name='pubsub', topic='TOPIC_A', rule=Rule('true', 2))
 def mytopic(event: SubscriptionMessage) -> None:
     data = event.data()
     print(f'Received: id={data["id"]}, message="{data ["message"]}"' 

@@ -552,7 +552,7 @@ job := dapr.NewJob("recurring-job",
     dapr.WithJobData(data),
     dapr.WithJobSchedule("0 0 9 * * *"), // Run at 9 AM every day. The first field is the seconds.
     dapr.WithJobRepeats(10),            // Repeat 10 times
-    dapr.WithJobTTL("1h"),              // Job expires after 1 hour
+    dapr.WithJobTTL("240h"),            // Job expires after 10 days
 )
 
 err = client.ScheduleJob(ctx, job)

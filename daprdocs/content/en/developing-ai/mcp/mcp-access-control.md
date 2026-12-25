@@ -158,7 +158,7 @@ spec:
         #   {"jsonrpc":"2.0","id":1,"method":"tools/call",
         #    "params":{"name":"get_inventory","arguments":{...}}}
         #
-        # `input.request.headers["Dapr-Caller-App-Id"]` is the verified caller App ID.
+        # `input.request.headers["Dapr-Caller-App-Id"]` is the caller App ID. Dapr verifies it only when mTLS is on.
         # OPA receives header names in canonical form, so the case matters here.
         body := json.unmarshal(input.request.body)
         caller := input.request.headers["Dapr-Caller-App-Id"]

@@ -30,7 +30,7 @@ The [Search SDK overview]({{% ref dotnet-search %}}) describes the alpha API and
 
 ## Configure a search component
 
-Create `components\searchstore.yaml` in your application directory:
+Create `components/searchstore.yaml` in your application directory:
 
 ```yaml
 apiVersion: dapr.io/v1alpha1
@@ -73,7 +73,7 @@ public sealed record Article(string Title, string Category, decimal Price);
 Run the application with a sidecar that loads the component:
 
 ```sh
-dapr run --app-id search-example --resources-path .\components -- dotnet run
+dapr run --app-id search-example --resources-path ./components -- dotnet run
 ```
 
 The .NET Search client uses gRPC; it is separate from `DaprClient` and does not require `AddDaprClient()`.

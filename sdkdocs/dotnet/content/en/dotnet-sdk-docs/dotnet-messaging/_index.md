@@ -55,14 +55,14 @@ The Dapr .NET SDK originally distributed messaging capabilities across multiple 
 | Native AOT & Trimming | Not supported | Requires explicit validation |
 | Compile-time analyzers | None | Built-in Roslyn analyzers and code fixes (`DAPR16xx`) |
 | Configuration | Custom builder methods | Standard `Microsoft.Extensions.Options` pattern (`DaprMessagingOptions`) |
-| CloudEvents support | Manual deserialization or controller bindings | Strongly-typed `CloudEvent`, `CloudEvent<TData>`, and `TopicContext.CloudEvent` |
+| CloudEvents support | Manual deserialization or controller bindings | Strongly-typed `CloudEvent` and `CloudEvent<TData>` to publish, and `TopicContext.Headers` to read the attributes |
 
 ## Core concepts
 
 - **[Tutorial: Dapr.Messaging by example]({{< ref "tutorial/_index.md" >}})**: Seven runnable examples covering publishing, streaming, routing, bulk subscriptions, gRPC push, HTTP push, dynamic streaming, and their unit and integration testing patterns.
 - **[Publish events how-to]({{< ref dotnet-messaging-publish-howto.md >}})**: Step-by-step guide to publishing JSON events, CloudEvents, raw payloads, and bulk message batches using `IDaprPublishSubscribeClient`.
 - **[Subscribe to topics how-to]({{< ref dotnet-messaging-subscribe-howto.md >}})**: Step-by-step guide to authoring `ITopicHandler<TMessage>` subscribers, choosing delivery modes with `[DaprTopic]`, compile-time source generation, dynamic streaming subscriptions, and compiler diagnostics.
-- **[Configuration and usage guide]({{< ref dotnet-messaging-pubsub-usage.md >}})**: Lifetime management, DI options configuration, advanced features (bulk pub/sub, dead-letter topics, CEL routing), and AOT/trimming considerations.
+- **[Configuration and usage guide]({{< ref dotnet-messaging-pubsub-usage.md >}})**: Lifetime management, DI options configuration, advanced features (bulk pub/sub, dead-letter topics, CloudEvents), and AOT/trimming considerations.
 
 ## Next steps
 
